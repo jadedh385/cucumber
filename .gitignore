@@ -22,3 +22,5 @@ cucumber.code-workspace
 cucumber/core/static/core/cucumber.css
 # G5 pictures of staging show real staff addresses; the repo is public (U0.10a G5, Q-G5-g)
 docs/roadmap/units/*-g5-screenshots/
+# Graphify (code graph; generated, personal)
+graphify-out/

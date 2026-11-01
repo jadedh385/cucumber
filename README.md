@@ -50,7 +50,7 @@ GitHub runs the same script on every pull request (`.github/workflows/ci.yml`).
 | `e2e/` | Browser tests at phone width (Playwright) |
 | `scripts/` | `check.sh` and the release-notes helpers |
 | `docker/postgres/init/` | Creates the two database users, `cucumber_owner` and `cucumber_app` |
-| `docs/` | Roadmap, decisions, runbooks |
+| `docs/` | Roadmap, decisions, runbooks, [developer tools](docs/dev-tools.md) |
 
 ## Pull requests and releases
 
