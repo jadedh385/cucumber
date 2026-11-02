@@ -54,7 +54,7 @@ ADDRESS = {
     "practice": PRACTICE,
     "account": ACCOUNT,
 }
-MOST_ITEMS = 4  # AC6: the bottom bar holds at most four
+MOST_ITEMS = 5  # AC6 was four; Owner 2026-11-02: five, more later
 
 
 def person(role: Role | None) -> User:
@@ -169,7 +169,7 @@ def test_each_role_is_given_exactly_the_items_its_rows_allow(role: Role | None) 
 
 
 @pytest.mark.parametrize("role", ROLES, ids=str)
-def test_no_one_gets_more_than_four_items(role: Role | None) -> None:
+def test_no_one_gets_more_than_five_items(role: Role | None) -> None:
     assert len(menu(request_from(person(role)))["menu"]) <= MOST_ITEMS
 
 
