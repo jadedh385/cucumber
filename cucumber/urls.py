@@ -52,7 +52,11 @@ urlpatterns = [
     path("staff/<int:account_id>/unlock/", accounts.staff_unlock, name="staff_unlock"),
     # U0.10b §4: the reference lists, Admin only.
     path("lists/", references.lists, name="lists"),
-    path("lists/<str:list_name>/new/", references.list_item_new, name="list_item_new"),
+    path(
+        "lists/<str:list_name>/new-item/",
+        references.list_item_new,
+        name="list_item_new",
+    ),
     path("lists/<str:list_name>/<str:code>/", references.list_item, name="list_item"),
     path(
         "lists/<str:list_name>/<str:code>/label/",

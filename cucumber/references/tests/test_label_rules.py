@@ -37,6 +37,16 @@ from cucumber.references.tests.support import (
 M, G, C = ListName.MEDIA_CODES, ListName.GENERA, ListName.CONTAINER_TYPES
 EDITABLE = list(SEEDED)
 HIDDEN_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
+# Drawn as nothing though not in those categories (G4b-2).
+BLANK_POINTS = {0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0}
+
+
+def is_hidden(point: int) -> bool:
+    return (
+        point in BLANK_POINTS or unicodedata.category(chr(point)) in HIDDEN_CATEGORIES
+    )
+
+
 CHARS_MESSAGE = "This label has a hidden or control character. Remove it and try again."
 UNIQUE_MESSAGE = "Another item in this list already has this label."
 QA = "क़"  # NFC turns it into two characters (a composition exclusion)
@@ -69,6 +79,11 @@ HIDDEN_INSIDE = {
     "byte order mark at the start": "\ufeffAgar",  # strip() keeps it
     "zero-width space at the end": "Agar\u200b",  # strip() keeps it
     "tag character": "Agar\U000e0041mix",
+    "Hangul filler": "Agar\u3164mix",
+    "braille blank": "Agar\u2800mix",
+    "combining grapheme joiner": "Agar\u034fmix",
+    "Khmer inherent vowel": "Agar\u17b4mix",
+    "halfwidth Hangul filler alone": "\uffa0",
 }
 
 
@@ -131,8 +146,7 @@ def test_has_hidden_character_follows_the_four_categories() -> None:
         hex(point)
         for point in range(1, 0x110000)
         if not 0xD800 <= point <= 0xDFFF
-        and labels.has_hidden_character(chr(point))
-        != (unicodedata.category(chr(point)) in HIDDEN_CATEGORIES)
+        and labels.has_hidden_character(chr(point)) != is_hidden(point)
     ]
 
     assert wrong == []
@@ -238,8 +252,7 @@ def postgres_class() -> str:
     points = [
         point
         for point in range(1, 0x110000)
-        if not 0xD800 <= point <= 0xDFFF
-        and unicodedata.category(chr(point)) in HIDDEN_CATEGORIES
+        if not 0xD800 <= point <= 0xDFFF and is_hidden(point)
     ]
     ranges: list[tuple[int, int]] = []
     for point in points:

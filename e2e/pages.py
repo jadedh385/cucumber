@@ -26,7 +26,7 @@ ROLES: dict[str, Role | None] = {**{role.value: role for role in Role}, "none": 
 EVERYONE_S_PAGES = {"/", "/practice/", "/account/", "/accounts/password/"}
 ADMIN_S_PAGES = EVERYONE_S_PAGES | {
     "/staff/", "/staff/new/", "/staff/<id>/",
-    "/lists/", "/lists/<list>/new/", "/lists/<list>/<code>/",
+    "/lists/", "/lists/<list>/new-item/", "/lists/<list>/<code>/",
 }  # fmt: skip
 
 PRACTICE = "/practice/"
@@ -96,8 +96,10 @@ def sign_in_as(
 def page_kind(path: str) -> str:
     """One name for every person's page, `/staff/<id>/`, and every list item's."""
     path = re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
-    path = re.sub(r"^/lists/[a-z_]+/new/$", "/lists/<list>/new/", path)
-    return re.sub(r"^/lists/[a-z_]+/(?!new/)[^/]+/$", "/lists/<list>/<code>/", path)
+    path = re.sub(r"^/lists/[a-z_]+/new-item/$", "/lists/<list>/new-item/", path)
+    return re.sub(
+        r"^/lists/[a-z_]+/(?!new-item/)[^/]+/$", "/lists/<list>/<code>/", path
+    )
 
 
 def visible_links(page: Page) -> list[str]:

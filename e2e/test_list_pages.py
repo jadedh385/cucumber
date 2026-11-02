@@ -71,13 +71,13 @@ def test_the_owner_relabels_a_medium(on_lists: Page) -> None:
 
 def test_the_owner_adds_a_medium(on_lists: Page) -> None:
     page = on_lists
-    tap(page, page.locator("a[href='/lists/media_codes/new/']"))
-    expect(page).to_have_url(re.compile(r"/lists/media_codes/new/$"))
+    tap(page, page.locator("a[href='/lists/media_codes/new-item/']"))
+    expect(page).to_have_url(re.compile(r"/lists/media_codes/new-item/$"))
     fits_one_hand(page)
 
     page.get_by_label("Code").fill("M777")
     page.get_by_label("Label").fill("BA 2")
-    save(page, "/new/")
+    save(page, "/new-item/")
 
     expect(page).to_have_url(re.compile(r"/lists/media_codes/M777/$"))
     expect(page.locator("main h1")).to_have_text("BA 2")
@@ -111,6 +111,12 @@ def test_g4_7_the_banner_scrolls_into_view_on_a_long_form(
     held.answer(500)
 
     expect(page.locator(TROUBLE)).to_be_in_viewport()
+    # to_be_in_viewport ignores overlap: nothing, such as staging's sticky
+    # "Practice data" strip, may sit over the banner's top edge (G4b-3).
+    assert page.locator(TROUBLE).evaluate(
+        "el => { const r = el.getBoundingClientRect();"
+        " return el.contains(document.elementFromPoint(r.left + 8, r.top + 2)); }"
+    )
 
 
 @pytest.mark.parametrize("status", [400, 404])

@@ -12,8 +12,6 @@ Contract the G3 build follows: `0009` has
 a migration" or on the missing constraints.
 """
 
-import unicodedata
-
 import pytest
 from django.apps import apps
 
@@ -29,7 +27,7 @@ from cucumber.core.tests.stock import restore_reference_rows
 from cucumber.core.tests.trail import as_system, system_id
 from cucumber.references.lists import ListName
 from cucumber.references.tests.support import SEEDED, label_column
-from cucumber.references.tests.test_label_rules import HIDDEN_CATEGORIES
+from cucumber.references.tests.test_label_rules import is_hidden
 from cucumber.references.tests.test_list_rules_in_the_database import as_app
 from cucumber.references.tests.test_reference_migrations import (
     REFERENCES_0008,
@@ -69,7 +67,7 @@ def hidden_ranges() -> list[tuple[int, int]]:
     for point in range(1, 0x110000):
         if 0xD800 <= point <= 0xDFFF:
             continue
-        if unicodedata.category(chr(point)) not in HIDDEN_CATEGORIES:
+        if not is_hidden(point):
             continue
         if ranges and ranges[-1][1] == point - 1:
             ranges[-1] = (ranges[-1][0], point)

@@ -78,7 +78,7 @@ def test_only_the_three_lists_that_take_a_new_code_have_add(owner: Client) -> No
     html = text(owner.get(LISTS))
 
     assert {
-        s for s in SECTIONS + FIXED_SECTIONS if f'href="{LISTS}{s}/new/"' in html
+        s for s in SECTIONS + FIXED_SECTIONS if f'href="{LISTS}{s}/new-item/"' in html
     } == {name.value for name in ADDABLE}
 
 
@@ -119,7 +119,7 @@ def test_the_admin_has_a_lists_link_in_the_menu(owner: Client) -> None:
         f"{LISTS}media_codes/M999/",
         f"{LISTS}actions/intake/",
         f"{LISTS}media_codes/M%00/",
-        *[f"{LISTS}{name}/new/" for name in NOT_ADDABLE],
+        *[f"{LISTS}{name}/new-item/" for name in NOT_ADDABLE],
     ],
 )
 def test_an_unknown_list_code_or_fixed_list_is_404(owner: Client, address: str) -> None:
@@ -164,11 +164,20 @@ def test_a_location_has_no_switch(owner: Client) -> None:
 
 @pytest.mark.parametrize("name", ADDABLE, ids=str)
 def test_an_add_page_is_no_store(owner: Client, name: ListName) -> None:
-    response = owner.get(f"{LISTS}{name}/new/")
+    response = owner.get(f"{LISTS}{name}/new-item/")
 
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
     assert 'name="code"' in text(response) and 'name="label"' in text(response)
+
+
+def test_a_container_type_coded_new_has_its_own_page(owner: Client) -> None:
+    owner.post(f"{LISTS}container_types/new-item/", {"code": "new", "label": "Odd"})
+
+    response = owner.get(page_of(ListName.CONTAINER_TYPES, "new"))
+
+    assert response.status_code == 200
+    assert "Odd" in text(response)
 
 
 @pytest.mark.parametrize("action", ["label", "off", "on"])
@@ -182,7 +191,9 @@ def test_an_add_saves_and_goes_to_the_new_items_page(
     owner: Client, headers: dict[str, str]
 ) -> None:
     response = owner.post(
-        f"{LISTS}media_codes/new/", {"code": "M777", "label": "BA 2"}, headers=headers
+        f"{LISTS}media_codes/new-item/",
+        {"code": "M777", "label": "BA 2"},
+        headers=headers,
     )
 
     assert answered_saved(response, page_of(M, "M777"), headers)
@@ -233,19 +244,19 @@ def answered_saved(response: Response, target: str, headers: dict[str, str]) -> 
 REFUSED_FORMS = [
     (
         "add bad code",
-        f"{LISTS}media_codes/new/",
+        f"{LISTS}media_codes/new-item/",
         {"code": "m1", "label": "X"},
         "media_codes_code_format",
     ),
     (
         "add taken",
-        f"{LISTS}media_codes/new/",
+        f"{LISTS}media_codes/new-item/",
         {"code": "M001", "label": "X"},
         "media_codes_pkey",
     ),
     (
         "add blank label",
-        f"{LISTS}media_codes/new/",
+        f"{LISTS}media_codes/new-item/",
         {"code": "M777", "label": " "},
         "media_codes_label_valid",
     ),
@@ -335,7 +346,7 @@ def test_every_label_rule_shows_under_the_label_and_is_a_real_rule() -> None:
 
 def test_an_add_posted_empty_says_why(owner: Client) -> None:
     """G4: an empty POST is a refused form, not a silent unbound one."""
-    response = owner.post(f"{LISTS}media_codes/new/", headers=HTMX)
+    response = owner.post(f"{LISTS}media_codes/new-item/", headers=HTMX)
 
     assert response.status_code == 422
     assert str(MESSAGES["media_codes_code_format"]) in text(response)

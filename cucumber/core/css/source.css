@@ -65,6 +65,10 @@
     .practice-banner-short { display: inline; }
   }
 
+  /* The strip is sticky, so a scrolled-to element would land under it; pad
+     the scroll by its height (two lines on a phone). U0.10b G4b-3. */
+  html:has(.practice-banner) { scroll-padding-top: 4rem; }
+
   /* A plain form that is sending (forms.js, §4.2): busy, not disabled. */
   .is-sending { cursor: progress; opacity: 0.7; }
 

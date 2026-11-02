@@ -12,9 +12,10 @@ ways. Undo drops the new rules and puts back the exact-case genus rule; no
 row changes either way.
 
 `HIDDEN_CLASS` was generated once from Python 3.13's `unicodedata` (Unicode
-15.1) and pasted here, so every machine builds the same check; a test
-compares it with today's. It is written in PostgreSQL escapes from U+0001
-(text can't hold NUL): no invisible character is in this file.
+15.1) plus the eight `labels.BLANK_CHARACTERS`, and pasted here, so every
+machine builds the same check; a test compares it with today's. It is written
+in PostgreSQL escapes from U+0001 (text can't hold NUL): no invisible
+character is in this file.
 """
 
 from django.apps.registry import Apps
@@ -27,11 +28,11 @@ LOCK_TIMEOUT = "SET LOCAL lock_timeout = '5s';"
 # Above the app's 10 s, so the checks on every row can finish (U0.10a G4-11).
 STATEMENT_TIMEOUT = "SET LOCAL statement_timeout = '60s';"
 HIDDEN_CLASS = (
-    r"\u0001-\u001F\u007F-\u009F\u00AD\u0600-\u0605\u061C\u06DD\u070F"
-    r"\u0890-\u0891\u08E2\u180E\u200B-\u200F\u2028-\u202E\u2060-\u2064"
-    r"\u2066-\u206F\uFEFF\uFFF9-\uFFFB\U000110BD\U000110CD"
-    r"\U00013430-\U0001343F\U0001BCA0-\U0001BCA3\U0001D173-\U0001D17A"
-    r"\U000E0001\U000E0020-\U000E007F"
+    r"\u0001-\u001F\u007F-\u009F\u00AD\u034F\u0600-\u0605\u061C\u06DD\u070F"
+    r"\u0890-\u0891\u08E2\u115F-\u1160\u17B4-\u17B5\u180E\u200B-\u200F"
+    r"\u2028-\u202E\u2060-\u2064\u2066-\u206F\u2800\u3164\uFEFF\uFFA0"
+    r"\uFFF9-\uFFFB\U000110BD\U000110CD\U00013430-\U0001343F"
+    r"\U0001BCA0-\U0001BCA3\U0001D173-\U0001D17A\U000E0001\U000E0020-\U000E007F"
 )
 # Each list and its label column.
 LABELS = {
