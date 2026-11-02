@@ -24,7 +24,7 @@ from e2e.pages import (
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-MOST_ITEMS = 4
+MOST_ITEMS = 5  # AC6, Owner 2026-11-02 (was four)
 SCROLL_PX = 1500
 SIDE_MENU_WIDEST = 400  # px: a column on the left, not a bar across
 
@@ -51,7 +51,7 @@ def test_the_bottom_bar_stays_put_while_the_page_scrolls(
 
 
 @pytest.mark.parametrize("name", ROLES)
-def test_every_page_is_two_taps_from_home_with_four_items_at_most(
+def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     name: str, site_url: str, page: Page, account: tuple[str, str]
 ) -> None:
     role = ROLES[name]
