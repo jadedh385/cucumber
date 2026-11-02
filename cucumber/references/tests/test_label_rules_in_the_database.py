@@ -25,6 +25,7 @@ from cucumber.core.tests.rows import (
     run,
     update,
 )
+from cucumber.core.tests.stock import restore_reference_rows
 from cucumber.core.tests.trail import as_system, system_id
 from cucumber.references.lists import ListName
 from cucumber.references.tests.support import SEEDED, label_column
@@ -44,6 +45,15 @@ REFERENCES_0009 = "0009_label_rules"
 TABLES = [name.value for name in SEEDED]
 UNIQUE_INDEX = {table: f"{table}_label_unique" for table in TABLES} | {
     "genera": "genera_name_unique"
+}
+
+# A row of each list that `restore_reference_rows` puts back.
+RESTORED = {
+    "stages": "P2",
+    "media_codes": "M001",
+    "locations": "lab",
+    "genera": "PHL",
+    "container_types": "magenta_box",
 }
 
 
@@ -121,11 +131,12 @@ def test_a_case_only_clash_is_refused_by_the_unique_index(table: str) -> None:
 
 @pytest.mark.django_db(transaction=True)
 def test_the_app_user_is_refused_by_name_on_every_list(app_db: AppConnection) -> None:
+    restore_reference_rows()  # an earlier committing test's flush emptied the lists
     ended = {
         table: as_app(
             app_db,
             f"UPDATE {table} SET {label_column(ListName(table))} = 'A​B'"  # noqa: S608
-            f" WHERE code = '{SEEDED[ListName(table)]}'",
+            f" WHERE code = '{RESTORED[table]}'",
             named=system_id(),
             reason=None,
         )

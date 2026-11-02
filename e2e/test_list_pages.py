@@ -14,6 +14,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from cucumber.accounts.permissions import Role
+from cucumber.core.tests.stock import restore_reference_rows
 from e2e.conftest import HeldPosts
 from e2e.pages import (
     fits_the_phone,
@@ -36,6 +37,7 @@ ITEM = "/lists/media_codes/M001/"
 def on_lists(site_url: str, page: Page, account: tuple[str, str]) -> Page:
     if is_staging(site_url):
         pytest.skip("changes the lists: runs against the local live server only")
+    restore_reference_rows()  # a committing test's flush emptied the lists
     sign_in_as(Role.ADMIN, page, site_url, account)
     open_from_menu(page, "Lists")
     expect(page).to_have_url(re.compile(r"/lists/$"))
@@ -56,6 +58,7 @@ def test_the_owner_relabels_a_medium(on_lists: Page) -> None:
     page = on_lists
     fits_one_hand(page)
     tap(page, page.locator(f"a[href='{ITEM}']"))
+    expect(page).to_have_url(re.compile(f"{ITEM}$"))  # then read its layout
     fits_one_hand(page)
 
     page.get_by_label("Label").fill("MS basal")
@@ -69,6 +72,7 @@ def test_the_owner_relabels_a_medium(on_lists: Page) -> None:
 def test_the_owner_adds_a_medium(on_lists: Page) -> None:
     page = on_lists
     tap(page, page.locator("a[href='/lists/media_codes/new/']"))
+    expect(page).to_have_url(re.compile(r"/lists/media_codes/new/$"))
     fits_one_hand(page)
 
     page.get_by_label("Code").fill("M777")
@@ -132,11 +136,13 @@ def test_g4_1_a_plain_form_left_sending_after_stop_works_again(
     page = on_lists
     page.clock.install()
     page.goto(page.url.replace("/lists/", "/account/"))
-    held = held_post("/accounts/logout/")
+    held_post("/accounts/logout/")
     button = page.get_by_role("button", name="Log out")
-    button.click()
-    held.wait_until_sent(page, 1)
-    page.evaluate("window.stop()")
+    # Not `wait_until_sent`: its page timer is the fake clock's and never fires.
+    with page.expect_request(lambda sent: sent.method == "POST"):
+        tap(page, button)  # a click would wait for the held page load
+    # The browser's Stop button; `window.stop()` would wait on the held load.
+    page.context.new_cdp_session(page).send("Page.stopLoading")
     expect(button).to_have_attribute("aria-disabled", "true")
 
     page.clock.run_for(STOP_RECOVERY_MS)

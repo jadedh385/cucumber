@@ -10,7 +10,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from cucumber.accounts.permissions import Role
-from cucumber.core.tests.stock import make_staff
+from cucumber.core.tests.stock import make_staff, restore_reference_rows
 from e2e.conftest import E2E_PASSWORD
 from e2e.pages import (
     DESKTOP,
@@ -57,6 +57,7 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     role = ROLES[name]
     if role is Role.ADMIN and not site_url.startswith("https://"):
         make_staff("gene", "tech", E2E_PASSWORD)  # a person's page to reach
+        restore_reference_rows()  # and list items: a flush emptied the lists
     sign_in_as(role, page, site_url, account)
 
     expect(the_menu(page)).to_have_count(1)

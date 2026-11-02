@@ -1,0 +1,96 @@
+"""Forms for the list pages (U0.10b design §4, §5).
+
+They read what was typed and hand it on as it is: the writers in
+services.py trim and check it, so a page shows the same refusals a script
+gets. Each form maps a writer's rule to the field it shows under; a rule
+not in the map is a message on top.
+"""
+
+from typing import Any, ClassVar
+
+from django import forms
+from django.utils.translation import gettext_lazy as _
+
+from cucumber.core.audit import Reason
+from cucumber.core.kit import ReasonChoiceField
+from cucumber.references.lists import EDITABLE_TABLES, LIST_RULES, ListName
+from cucumber.references.models import ReasonList
+
+# Every rule a label can break, in any list (design §5).
+LABEL_RULES = {
+    *(
+        f"{table}_label_{kind}"
+        for table in EDITABLE_TABLES
+        for kind in ("valid", "chars", "unique")
+    ),
+    "genera_name_valid",
+    "genera_name_unique",
+}
+CODE_RULES = {
+    *(rule for rules in LIST_RULES.values() for rule in rules.code_rules),
+    *(f"{table}_pkey" for table in EDITABLE_TABLES),
+}
+CODE_HINTS = {
+    ListName.MEDIA_CODES: _("Capital letters and digits, e.g. M005"),
+    ListName.GENERA: _("3 capital letters, e.g. PHL"),
+    ListName.CONTAINER_TYPES: _("Small letters, digits and _, e.g. jiffy_pot"),
+}
+
+
+def label_field(name: ListName, **kwargs: Any) -> forms.CharField:
+    """A label (a genus: Name), passed on untrimmed; the writer decides."""
+    title = _("Name") if name is ListName.GENERA else _("Label")
+    return forms.CharField(label=title, required=False, strip=False, **kwargs)
+
+
+class AddItemForm(forms.Form):
+    """A new item's code and label (AC28)."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        **dict.fromkeys(CODE_RULES, "code"),
+        **dict.fromkeys(LABEL_RULES, "label"),
+    }
+
+    def __init__(self, name: ListName, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["code"] = forms.CharField(
+            label=_("Code"), required=False, strip=False, help_text=CODE_HINTS[name]
+        )
+        self.fields["label"] = label_field(name)
+
+
+class LabelForm(forms.Form):
+    """Change an item's label (AC29)."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = dict.fromkeys(LABEL_RULES, "label")
+
+    def __init__(self, name: ListName, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["label"] = label_field(name)
+
+
+class SwitchOffForm(forms.Form):
+    """An `archive` reason and an optional note (AC30).
+
+    No length limit of its own: the writer's 500 characters decide.
+    """
+
+    reason_code = ReasonChoiceField(ReasonList.ARCHIVE, label=_("Reason"))
+    note = forms.CharField(label=_("Note"), required=False)
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        "reason_required": "reason_code",
+        "reason_wrong_list": "reason_code",
+        "reason_note_too_long": "note",
+    }
+
+    def reason(self) -> Reason | None:
+        """The picked reason with its note, or None when none was picked."""
+        code = self.cleaned_data.get("reason_code", "").strip()
+        return Reason(code, self.cleaned_data.get("note", "")) if code else None
+
+
+class SwitchOnForm(forms.Form):
+    """Switch on is a button: no field, so every refusal is a page message."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {}

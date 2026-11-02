@@ -33,6 +33,13 @@ MENU: tuple[MenuItem, ...] = (
         frozenset({"staff", "staff_new", "staff_detail"}),
     ),
     MenuItem(
+        _("Lists"),
+        "lists",
+        Permission.EDIT_REFERENCE_LISTS,
+        "list",
+        frozenset({"lists", "list_item", "list_item_new"}),
+    ),  # U0.10b §3
+    MenuItem(
         _("Practice"),
         "practice",
         Permission.OWN_ACCOUNT,

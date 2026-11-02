@@ -1,0 +1,4 @@
+{% comment %}
+  Change label, alone: the item page includes it, and a refused HTMX save
+  answers with it (U0.10b §4).
+{% endcomment %}{% include "kit/form.html" with form=label_form action=label_url htmx=True %}

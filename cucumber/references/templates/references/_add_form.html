@@ -1,0 +1,4 @@
+{% comment %}
+  The Add form, alone: the Add page includes it, and a refused HTMX save
+  answers with it (U0.10b §4).
+{% endcomment %}{% load i18n %}{% include "kit/form.html" with action=request.path save=_("Add") htmx=True %}

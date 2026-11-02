@@ -9,7 +9,6 @@ Contracts the G3 build follows: `labels.has_hidden_character(text)`;
 and refuses `<table>_label_unique` (genera: `genera_name_unique`); a hidden
 character is refused as `<table>_label_chars`; migration `0009` holds the
 PostgreSQL class as `HIDDEN_CLASS`. Before G3 these fail on the import.
-G3 drops the `type: ignore[attr-defined]` on `check_label_free`.
 """
 
 import importlib
@@ -185,19 +184,19 @@ def test_a_case_only_change_of_an_items_own_label_is_allowed(admin: User) -> Non
 
 @pytest.mark.django_db
 def test_the_same_label_in_two_lists_is_allowed(admin: User) -> None:
-    add_item(admin, M, "M777", "Jar")
+    add_item(admin, M, "M777", "Tub")  # not "Jar": a seeded container type
 
-    assert add_item(admin, C, "jiffy_pot", "Jar").label == "Jar"
+    assert add_item(admin, C, "jiffy_pot", "Tub").label == "Tub"
 
 
 @pytest.mark.django_db
 def test_check_label_free_on_its_own(admin: User) -> None:
-    add_item(admin, C, "jiffy_pot", "Jar")
+    add_item(admin, C, "jiffy_pot", "Tub")
 
-    services.check_label_free(C, "jiffy_pot", "JAR")  # type: ignore[attr-defined]
-    services.check_label_free(M, "M001", "jar")  # type: ignore[attr-defined]
+    services.check_label_free(C, "jiffy_pot", "TUB")
+    services.check_label_free(M, "M001", "tub")
     assert refusal_of(
-        lambda: services.check_label_free(C, "magenta_box", "jAR")  # type: ignore[attr-defined]
+        lambda: services.check_label_free(C, "magenta_box", "tUB")
     ).rule == ("container_types_label_unique")
 
 
@@ -211,7 +210,7 @@ def test_two_adds_of_jar_and_jar_at_once_the_second_is_refused(
 
     def second_add() -> None:
         try:
-            outcome.append(add_item(admin, C, "glass_jar_2", "Jar"))
+            outcome.append(add_item(admin, C, "tub_2", "Tub"))
         except Refused as refused:
             outcome.append(refused.rule)
         finally:
@@ -223,7 +222,7 @@ def test_two_adds_of_jar_and_jar_at_once_the_second_is_refused(
         )
         app_db.execute(
             b"INSERT INTO container_types (code, label, active)"
-            b" VALUES ('glass_jar_1', 'jar', true)"
+            b" VALUES ('tub_1', 'tub', true)"  # "Jar" is seeded
         )
         other = threading.Thread(target=second_add)
         other.start()
