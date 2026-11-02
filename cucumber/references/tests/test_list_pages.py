@@ -16,6 +16,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 
 from cucumber.accounts.permissions import Role
+from cucumber.accounts.tests.helpers import Response, text
 from cucumber.core.refusals import MESSAGES
 from cucumber.core.tests.stock import make_staff
 from cucumber.core.tests.trail import NO_LONGER_USED
@@ -33,7 +34,7 @@ from cucumber.references.tests.support import (
 pytestmark = pytest.mark.django_db
 
 LISTS = "/lists/"
-HTMX = {"HTTP_HX_REQUEST": "true"}
+HTMX = {"HX-Request": "true"}
 SAVED = "Saved."
 SECTIONS = ["stages", "media_codes", "locations", "genera", "container_types"]
 FIXED_SECTIONS = ["actions", "count_units"]
@@ -44,10 +45,6 @@ M = ListName.MEDIA_CODES
 
 def page_of(name: ListName | str, code: str, action: str = "") -> str:
     return f"{LISTS}{name}/{code}/" + (f"{action}/" if action else "")
-
-
-def text(response: object) -> str:
-    return response.content.decode()  # type: ignore[attr-defined]
 
 
 @pytest.fixture
@@ -183,7 +180,7 @@ def test_an_add_saves_and_goes_to_the_new_items_page(
     owner: Client, headers: dict[str, str]
 ) -> None:
     response = owner.post(
-        f"{LISTS}media_codes/new/", {"code": "M777", "label": "BA 2"}, **headers
+        f"{LISTS}media_codes/new/", {"code": "M777", "label": "BA 2"}, headers=headers
     )
 
     assert answered_saved(response, page_of(M, "M777"), headers)
@@ -193,7 +190,9 @@ def test_an_add_saves_and_goes_to_the_new_items_page(
 
 @pytest.mark.parametrize("headers", [{}, HTMX], ids=["plain", "htmx"])
 def test_a_relabel_saves(owner: Client, headers: dict[str, str]) -> None:
-    response = owner.post(page_of(M, "M001", "label"), {"label": "MS basal"}, **headers)
+    response = owner.post(
+        page_of(M, "M001", "label"), {"label": "MS basal"}, headers=headers
+    )
 
     assert answered_saved(response, page_of(M, "M001"), headers)
     assert item(M, "M001").label == "MS basal"  # type: ignore[union-attr]
@@ -203,11 +202,13 @@ def test_a_relabel_saves(owner: Client, headers: dict[str, str]) -> None:
 def test_a_switch_off_with_a_reason_then_on_saves(
     owner: Client, headers: dict[str, str]
 ) -> None:
-    off = owner.post(page_of(M, "M001", "off"), {**A_REASON, "note": ""}, **headers)
+    off = owner.post(
+        page_of(M, "M001", "off"), {**A_REASON, "note": ""}, headers=headers
+    )
     assert answered_saved(off, page_of(M, "M001"), headers)
     assert item(M, "M001").active is False  # type: ignore[union-attr]
 
-    on = owner.post(page_of(M, "M001", "on"), **headers)
+    on = owner.post(page_of(M, "M001", "on"), headers=headers)
     assert answered_saved(on, page_of(M, "M001"), headers)
     assert item(M, "M001").active is True  # type: ignore[union-attr]
 
@@ -220,10 +221,10 @@ def test_a_relabel_to_the_same_label_still_says_saved(owner: Client) -> None:
     assert SAVED in text(owner.get(page_of(M, "M001")))
 
 
-def answered_saved(response: object, target: str, headers: dict[str, str]) -> bool:
+def answered_saved(response: Response, target: str, headers: dict[str, str]) -> bool:
     if headers:
-        return response.status_code == 204 and response["HX-Redirect"] == target  # type: ignore[attr-defined,index]
-    return response.status_code == 302 and response["Location"] == target  # type: ignore[attr-defined,index]
+        return response.status_code == 204 and response["HX-Redirect"] == target
+    return response.status_code == 302 and response["Location"] == target
 
 
 # ---------------------------------------------------------- refusals (§5)
@@ -293,7 +294,7 @@ def test_a_refusal_shows_by_its_field_and_saves_nothing(
     owner.post(page_of(M, "M002", "label"), {"label": "M002"})  # "m002" clashes with it
 
     with nothing_written(M), caplog.at_level(logging.WARNING, logger="cucumber"):
-        response = owner.post(address, data, **headers)
+        response = owner.post(address, data, headers=headers)
 
     assert response.status_code == status
     assert str(MESSAGES[rule]).replace("'", "&#x27;") in text(response)
@@ -301,7 +302,7 @@ def test_a_refusal_shows_by_its_field_and_saves_nothing(
 
 
 def test_a_refused_label_keeps_what_was_typed(owner: Client) -> None:
-    html = text(owner.post(page_of(M, "M001", "label"), {"label": "A​B"}, **HTMX))
+    html = text(owner.post(page_of(M, "M001", "label"), {"label": "A​B"}, headers=HTMX))
 
     assert 'value="A​B"' in html
 
@@ -315,7 +316,7 @@ def test_a_refusal_with_no_field_goes_back_with_a_message(
     if item(stage, "P3").active:  # type: ignore[union-attr]
         switched_off(stage, "P3")
 
-    response = owner.post(page_of(stage, "P3", "on"), **headers)
+    response = owner.post(page_of(stage, "P3", "on"), headers=headers)
 
     assert answered_saved(response, page_of(stage, "P3"), headers)
     assert item(stage, "P3").active is False  # type: ignore[union-attr]

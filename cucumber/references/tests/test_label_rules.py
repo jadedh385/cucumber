@@ -9,6 +9,7 @@ Contracts the G3 build follows: `labels.has_hidden_character(text)`;
 and refuses `<table>_label_unique` (genera: `genera_name_unique`); a hidden
 character is refused as `<table>_label_chars`; migration `0009` holds the
 PostgreSQL class as `HIDDEN_CLASS`. Before G3 these fail on the import.
+G3 drops the `type: ignore[attr-defined]` on `check_label_free`.
 """
 
 import importlib
@@ -193,10 +194,10 @@ def test_the_same_label_in_two_lists_is_allowed(admin: User) -> None:
 def test_check_label_free_on_its_own(admin: User) -> None:
     add_item(admin, C, "jiffy_pot", "Jar")
 
-    services.check_label_free(C, "jiffy_pot", "JAR")  # its own label
-    services.check_label_free(M, "M001", "jar")  # another list
+    services.check_label_free(C, "jiffy_pot", "JAR")  # type: ignore[attr-defined]
+    services.check_label_free(M, "M001", "jar")  # type: ignore[attr-defined]
     assert refusal_of(
-        lambda: services.check_label_free(C, "magenta_box", "jAR")
+        lambda: services.check_label_free(C, "magenta_box", "jAR")  # type: ignore[attr-defined]
     ).rule == ("container_types_label_unique")
 
 

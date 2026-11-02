@@ -96,10 +96,9 @@ def test_g4_7_the_banner_scrolls_into_view_on_a_long_form(
 ) -> None:
     page = on_lists
     page.goto(page.url.replace("/lists/", ITEM))
-    assert (
-        page.evaluate("document.documentElement.scrollHeight")
-        > page.viewport_size["height"]
-    )  # type: ignore[index]
+    viewport = page.viewport_size
+    assert viewport is not None
+    assert page.evaluate("document.documentElement.scrollHeight") > viewport["height"]
     held = held_post(f"{ITEM}off/")
     page.get_by_label("Reason").select_option(index=1)
     save(page, "/off/")

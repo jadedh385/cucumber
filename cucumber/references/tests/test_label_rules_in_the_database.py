@@ -74,7 +74,10 @@ BOUNDARIES = sorted({point for pair in hidden_ranges() for point in pair})
 # ------------------------------------------------------- the constraints
 def test_the_new_rules_are_in_the_catalogue() -> None:
     checks = {row[0] for row in fetch_all("SELECT conname FROM pg_constraint")}
-    indexes = dict(fetch_all("SELECT indexname, indexdef FROM pg_indexes"))
+    indexes = {
+        str(name): str(sql)
+        for name, sql in fetch_all("SELECT indexname, indexdef FROM pg_indexes")
+    }
 
     assert [t for t in TABLES if f"{t}_label_chars" not in checks] == []
     for index in UNIQUE_INDEX.values():
@@ -178,7 +181,10 @@ def test_0009_undo_restores_the_exact_case_genus_rule_and_forward_again() -> Non
     migrate(REFERENCES_0009)
     migrate(REFERENCES_0008)
     checks = {row[0] for row in fetch_all("SELECT conname FROM pg_constraint")}
-    indexes = dict(fetch_all("SELECT indexname, indexdef FROM pg_indexes"))
+    indexes = {
+        str(name): str(sql)
+        for name, sql in fetch_all("SELECT indexname, indexdef FROM pg_indexes")
+    }
 
     assert [t for t in TABLES if f"{t}_label_chars" in checks] == []
     assert [t for t in TABLES if f"{t}_label_unique" in indexes] == []
