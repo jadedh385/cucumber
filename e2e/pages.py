@@ -24,7 +24,10 @@ ROLES: dict[str, Role | None] = {**{role.value: role for role in Role}, "none": 
 
 # What each role reaches in two taps from Home: every page it may open.
 EVERYONE_S_PAGES = {"/", "/practice/", "/account/", "/accounts/password/"}
-ADMIN_S_PAGES = EVERYONE_S_PAGES | {"/staff/", "/staff/new/", "/staff/<id>/"}
+ADMIN_S_PAGES = EVERYONE_S_PAGES | {
+    "/staff/", "/staff/new/", "/staff/<id>/",
+    "/lists/", "/lists/<list>/new/", "/lists/<list>/<code>/",
+}  # fmt: skip
 
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
@@ -91,8 +94,10 @@ def sign_in_as(
 
 # ------------------------------------------------------------- AC6 taps
 def page_kind(path: str) -> str:
-    """One name for every person's page: `/staff/<id>/`."""
-    return re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
+    """One name for every person's page, `/staff/<id>/`, and every list item's."""
+    path = re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
+    path = re.sub(r"^/lists/[a-z_]+/new/$", "/lists/<list>/new/", path)
+    return re.sub(r"^/lists/[a-z_]+/(?!new/)[^/]+/$", "/lists/<list>/<code>/", path)
 
 
 def visible_links(page: Page) -> list[str]:
