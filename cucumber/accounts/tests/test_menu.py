@@ -123,7 +123,14 @@ def test_each_item_is_current_on_its_own_pages() -> None:
     assert {item.url_name: item.marks for item in MENU} == {
         "home": {"home"},
         "staff": {"staff", "staff_new", "staff_detail"},
-        "lists": {"lists", "list_item", "list_item_new"},
+        # A refused plain save draws the item page at its button's address (G4).
+        "lists": {
+            "lists",
+            "list_item",
+            "list_item_new",
+            "list_item_label",
+            "list_item_off",
+        },
         "practice": {"practice"},
         "account": {"account", "password"},
     }

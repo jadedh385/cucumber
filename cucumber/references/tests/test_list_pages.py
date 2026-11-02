@@ -10,6 +10,7 @@ Contracts the G3 build follows: the fields are `code`, `label`,
 """
 
 import logging
+import re
 
 import pytest
 from django.contrib.auth.models import User
@@ -20,6 +21,7 @@ from cucumber.accounts.tests.helpers import Response, text
 from cucumber.core.refusals import MESSAGES
 from cucumber.core.tests.stock import make_staff
 from cucumber.core.tests.trail import NO_LONGER_USED
+from cucumber.references.forms import AddItemForm, LabelForm
 from cucumber.references.lists import ListName
 from cucumber.references.reading import item
 from cucumber.references.tests.support import (
@@ -250,7 +252,7 @@ REFUSED_FORMS = [
     (
         "label hidden char",
         page_of(M, "M001", "label"),
-        {"label": "A​B"},
+        {"label": "A\u200bB"},
         "media_codes_label_chars",
     ),
     (
@@ -301,10 +303,50 @@ def test_a_refusal_shows_by_its_field_and_saves_nothing(
     assert caplog.records == []  # a writer's refusal writes no warning line
 
 
-def test_a_refused_label_keeps_what_was_typed(owner: Client) -> None:
-    html = text(owner.post(page_of(M, "M001", "label"), {"label": "A​B"}, headers=HTMX))
+@pytest.mark.parametrize(
+    ("action", "data"),
+    [("label", {"label": " "}), ("off", {"reason_code": ""})],
+)
+def test_a_refused_plain_save_keeps_lists_current_in_the_menu(
+    owner: Client, action: str, data: dict[str, str]
+) -> None:
+    """G4: the item page drawn at a button's address is still a Lists page."""
+    html = text(owner.post(page_of(M, "M001", action), data))
 
-    assert 'value="A​B"' in html
+    links = re.findall(rf'<a\b[^>]*href="{LISTS}"[^>]*>', html)
+    assert links
+    assert all('aria-current="page"' in link for link in links)
+
+
+def test_every_label_rule_shows_under_the_label_and_is_a_real_rule() -> None:
+    """G4: the forms map the writers' label rules, and only rules that exist."""
+    label_rules = {
+        rule
+        for rule in MESSAGES
+        if "_label_" in rule or rule.startswith("genera_name_")
+    }
+
+    for form in (AddItemForm, LabelForm):
+        on_label = {
+            rule for rule, field in form.REFUSAL_FIELDS.items() if field == "label"
+        }
+        assert on_label == label_rules
+
+
+def test_an_add_posted_empty_says_why(owner: Client) -> None:
+    """G4: an empty POST is a refused form, not a silent unbound one."""
+    response = owner.post(f"{LISTS}media_codes/new/", headers=HTMX)
+
+    assert response.status_code == 422
+    assert str(MESSAGES["media_codes_code_format"]) in text(response)
+
+
+def test_a_refused_label_keeps_what_was_typed(owner: Client) -> None:
+    html = text(
+        owner.post(page_of(M, "M001", "label"), {"label": "A\u200bB"}, headers=HTMX)
+    )
+
+    assert 'value="A\u200bB"' in html
 
 
 @pytest.mark.parametrize("headers", [{}, HTMX], ids=["plain", "htmx"])

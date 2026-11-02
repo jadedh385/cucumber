@@ -97,7 +97,7 @@ def test_the_new_rules_are_in_the_catalogue() -> None:
 @pytest.mark.parametrize("table", TABLES)
 def test_a_hidden_character_is_refused_by_its_tables_rule(table: str) -> None:
     with refused_by(f"{table}_label_chars"):
-        relabel(table, "Agar​mix")
+        relabel(table, "Agar\u200bmix")
 
 
 @pytest.mark.parametrize("table", TABLES)
@@ -135,7 +135,7 @@ def test_the_app_user_is_refused_by_name_on_every_list(app_db: AppConnection) ->
     ended = {
         table: as_app(
             app_db,
-            f"UPDATE {table} SET {label_column(ListName(table))} = 'A​B'"  # noqa: S608
+            f"UPDATE {table} SET {label_column(ListName(table))} = 'A\u200bB'"  # noqa: S608
             f" WHERE code = '{RESTORED[table]}'",
             named=system_id(),
             reason=None,
@@ -162,7 +162,7 @@ def test_0009_names_every_row_the_new_rules_would_refuse() -> None:
         run(f"DROP INDEX IF EXISTS {UNIQUE_INDEX[table]}")
     run("ALTER TABLE genera DROP CONSTRAINT IF EXISTS genera_name_unique")
     relabel("media_codes", "Café")  # not NFC
-    relabel("container_types", "Jar​")  # hidden character
+    relabel("container_types", "Jar\u200b")  # hidden character
     with as_system():
         insert("genera", {"code": "XYZ", "name": "hyacinth", "active": True}, "code")
         update("genera", "HYA", {"name": "Hyacinth"}, "code")

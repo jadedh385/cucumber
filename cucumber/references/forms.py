@@ -15,16 +15,14 @@ from cucumber.core.audit import Reason
 from cucumber.core.kit import ReasonChoiceField
 from cucumber.references.lists import EDITABLE_TABLES, LIST_RULES, ListName
 from cucumber.references.models import ReasonList
+from cucumber.references.pages import label_title
+from cucumber.references.services import label_rule, unique_rule
 
-# Every rule a label can break, in any list (design §5).
+# Every rule a label can break, in any list (design §5): the writers' names.
 LABEL_RULES = {
-    *(
-        f"{table}_label_{kind}"
-        for table in EDITABLE_TABLES
-        for kind in ("valid", "chars", "unique")
-    ),
-    "genera_name_valid",
-    "genera_name_unique",
+    rule
+    for name in map(ListName, EDITABLE_TABLES)
+    for rule in (label_rule(name), unique_rule(name), f"{name.value}_label_chars")
 }
 CODE_RULES = {
     *(rule for rules in LIST_RULES.values() for rule in rules.code_rules),
@@ -37,10 +35,9 @@ CODE_HINTS = {
 }
 
 
-def label_field(name: ListName, **kwargs: Any) -> forms.CharField:
+def label_field(name: ListName) -> forms.CharField:
     """A label (a genus: Name), passed on untrimmed; the writer decides."""
-    title = _("Name") if name is ListName.GENERA else _("Label")
-    return forms.CharField(label=title, required=False, strip=False, **kwargs)
+    return forms.CharField(label=label_title(name), required=False, strip=False)
 
 
 class AddItemForm(forms.Form):

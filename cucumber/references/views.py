@@ -5,7 +5,8 @@ Every change goes through U0.9's writers, called without `via`. A save
 says "Saved." and goes to the item's page: a 302, or to htmx a 204 with
 `HX-Redirect`. A refusal shows by its field: htmx gets the form alone (422),
 a plain POST the whole page (200). A refusal with no field goes back to the
-item's page as a message. An unknown list or item, a fixed list, or Add on a
+item's page as a message (on Add, on top of the form). An unknown list or
+item, a fixed list, or Add on a
 list that takes no new code is the 404 page.
 """
 
@@ -86,7 +87,7 @@ def list_item_new(request: HttpRequest, list_name: str) -> HttpResponse:
     name = editable(list_name)
     if not can(name, Change.ADD):
         raise Http404
-    form = AddItemForm(name, request.POST or None)
+    form = AddItemForm(name, request.POST if request.method == "POST" else None)
     context = {"name": name, "title": pages.TITLES[name], "form": form}
     if request.method != "POST":
         return render(request, ADD_PAGE, context)

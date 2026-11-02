@@ -37,7 +37,10 @@ MENU: tuple[MenuItem, ...] = (
         "lists",
         Permission.EDIT_REFERENCE_LISTS,
         "list",
-        frozenset({"lists", "list_item", "list_item_new"}),
+        # A refused plain save draws the item page at its button's address (G4).
+        frozenset(
+            {"lists", "list_item", "list_item_new", "list_item_label", "list_item_off"}
+        ),
     ),  # U0.10b §3
     MenuItem(
         _("Practice"),

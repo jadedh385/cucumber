@@ -58,16 +58,16 @@ def refusal_of(call: Callable[[], object]) -> Refused:
 
 # ---------------------------------------------------------- the characters
 HIDDEN_INSIDE = {
-    "zero-width space": "Agar​mix",
-    "right-to-left mark": "Agar‏mix",
+    "zero-width space": "Agar\u200bmix",
+    "right-to-left mark": "Agar\u200fmix",
     "tab": "Agar\tmix",
-    "line separator": "Agar mix",
-    "paragraph separator": "Agar mix",
+    "line separator": "Agar\u2028mix",
+    "paragraph separator": "Agar\u2029mix",
     "escape": "Agar\x1bmix",
     "delete": "Agar\x7fmix",
     "soft hyphen": "Agar\xadmix",
-    "byte order mark at the start": "﻿Agar",  # strip() keeps it
-    "zero-width space at the end": "Agar​",  # strip() keeps it
+    "byte order mark at the start": "\ufeffAgar",  # strip() keeps it
+    "zero-width space at the end": "Agar\u200b",  # strip() keeps it
     "tag character": "Agar\U000e0041mix",
 }
 
@@ -89,7 +89,7 @@ def test_a_hidden_or_control_character_is_refused_by_its_rule(
 @pytest.mark.parametrize(
     ("typed", "saved"),
     [
-        (" Agar mix ", "Agar mix"),  # strip() takes these at the ends
+        ("\u2028Agar mix\u2029", "Agar mix"),  # strip() takes these at the ends
         ("\tAgar mix\n", "Agar mix"),
         ("Agar mix", "Agar mix"),  # a space stays allowed
         ("Agar\xa0mix", "Agar\xa0mix"),  # so does a no-break space (Zs)
@@ -202,7 +202,7 @@ def test_check_label_free_on_its_own(admin: User) -> None:
 
 # ------------------------------------------- the race: the index decides (F3)
 @pytest.mark.django_db(transaction=True)
-def test_two_adds_of_jar_and_jar_at_once_the_second_is_refused(
+def test_two_adds_of_tub_and_tub_at_once_the_second_is_refused(
     admin: User, app_db: AppConnection
 ) -> None:
     """The service sees no clash for either; the unique index refuses one."""

@@ -192,8 +192,9 @@ def check_label_free(name: ListName, code: str, label: str) -> None:
 
     The database's `lower()`, as the unique index uses, so both agree. Not
     the race guard: an add locks no row, so the index decides a tie.
-    shortcut: lower() follows the database's collation (en_US.utf8 may not
-    fold every non-ASCII letter); move to an ICU collation if lists hold such.
+    shortcut: lower() is simple lower-casing under the database's collation,
+    not a full case fold (`Straße` and `STRASSE`, `σ` and `ς` stay apart);
+    move to an ICU collation if lists hold such.
     """
     folded = manager(name).annotate(folded=Lower(label_column(name)))
     if folded.filter(folded=Lower(Value(label))).exclude(code=code).exists():

@@ -129,6 +129,22 @@ def test_g4_18_a_400_or_404_says_reload_not_our_side(
     expect(page.locator(TROUBLE)).not_to_contain_text("on our side")
 
 
+@pytest.mark.parametrize("event", ["htmx:swapError", "htmx:onLoadError"])
+def test_an_answer_that_cant_be_shown_says_not_confirmed(
+    on_lists: Page, event: str
+) -> None:
+    """G4: the answer came, so the save may have happened: as a timeout says."""
+    page = on_lists
+
+    page.evaluate(
+        "name => document.body.dispatchEvent(new CustomEvent(name, {bubbles: true}))",
+        event,
+    )
+
+    expect(page.locator(TROUBLE)).to_contain_text("Not confirmed")
+    expect(page.locator(TROUBLE)).not_to_contain_text("on our side")
+
+
 def test_g4_1_a_plain_form_left_sending_after_stop_works_again(
     on_lists: Page, held_post: Callable[[str], HeldPosts]
 ) -> None:
@@ -139,7 +155,9 @@ def test_g4_1_a_plain_form_left_sending_after_stop_works_again(
     held_post("/accounts/logout/")
     button = page.get_by_role("button", name="Log out")
     # Not `wait_until_sent`: its page timer is the fake clock's and never fires.
-    with page.expect_request(lambda sent: sent.method == "POST"):
+    with page.expect_request(
+        lambda sent: sent.method == "POST" and sent.url.endswith("/accounts/logout/")
+    ):
         tap(page, button)  # a click would wait for the held page load
     # The browser's Stop button; `window.stop()` would wait on the held load.
     page.context.new_cdp_session(page).send("Page.stopLoading")

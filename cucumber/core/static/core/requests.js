@@ -54,10 +54,11 @@
     show(troubleFor(event.detail.xhr));
   });
   // An answer htmx couldn't put on the page, or a script that failed (G4-18).
+  // The answer came, so the save may have happened: as a timeout says.
   document.addEventListener("htmx:swapError", function () {
-    show("server-error");
+    show("not-confirmed");
   });
   document.addEventListener("htmx:onLoadError", function () {
-    show("server-error");
+    show("not-confirmed");
   });
 })();
