@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load i18n kit %}
+{% comment %}
+  The Lists page (U0.10b §3, AC27): a line of jump links, then one section
+  per list in the design's order, each the kit's table (cards on a phone).
+  Add only on the three lists that take a new code; a fixed list's rows
+  have no link.
+{% endcomment %}
+{% block title %}{% translate "Lists" %}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold">{% translate "Lists" %}</h1>
+<nav class="mt-2 mb-4 flex flex-wrap gap-2" aria-label="{% translate 'Lists' %}">
+  {% for section in sections %}<a class="btn btn-ghost" href="#{{ section.name }}">{{ section.title }}</a>{% endfor %}
+</nav>
+{% for section in sections %}
+<section class="mt-6">
+  <div class="mb-2 flex items-center justify-between gap-3">
+    <h2 id="{{ section.name }}" class="text-xl font-semibold">{{ section.title }}{% if section.is_fixed %} <span class="badge">{% translate "fixed" %}</span>{% endif %}</h2>
+    {% if section.add_url %}<a class="btn btn-primary" href="{{ section.add_url }}">{% translate "Add" %}</a>{% endif %}
+  </div>
+  {% kit_table section.table %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -7,7 +7,7 @@ that is no longer used is deactivated. The database enforces both
 
 from django.db import models
 from django.db.models import CheckConstraint, F, Q, UniqueConstraint
-from django.db.models.functions import Length, Trim
+from django.db.models.functions import Length, Lower, Trim
 from django.db.models.lookups import Exact, LessThanOrEqual
 
 from cucumber.references.lists import (
@@ -31,6 +31,15 @@ def label_valid(column: str, name: str) -> CheckConstraint:
     )
 
 
+def label_unique(column: str, name: str) -> UniqueConstraint:
+    """No two items of a list share a label in any letter case (U0.10b AC33).
+
+    A unique index on `lower(label)`. Beside it, `<table>_label_chars` (NFC,
+    no hidden character) is SQL only: migration 0009.
+    """
+    return UniqueConstraint(Lower(column), name=name)
+
+
 class Genus(models.Model):
     """A plant genus; its code starts every SKU (`PHL` in `PHL001`)."""
 
@@ -50,7 +59,7 @@ class Genus(models.Model):
                 condition=~Q(code__in=["PLT", "BAT", "EVT"]),
                 name="genera_code_not_id_prefix",
             ),
-            UniqueConstraint(fields=["name"], name="genera_name_unique"),
+            label_unique("name", "genera_name_unique"),
             label_valid("name", "genera_name_valid"),
         ]
 
@@ -81,6 +90,7 @@ class Stage(models.Model):
                 name="stages_subculture_days_positive",
             ),
             label_valid("label", "stages_label_valid"),
+            label_unique("label", "stages_label_unique"),
         ]
 
     def __str__(self) -> str:
@@ -100,6 +110,7 @@ class MediaCode(models.Model):
                 name="media_codes_code_format",
             ),
             label_valid("label", "media_codes_label_valid"),
+            label_unique("label", "media_codes_label_unique"),
         ]
 
     def __str__(self) -> str:
@@ -118,7 +129,10 @@ class Location(models.Model):
 
     class Meta:
         db_table = "locations"
-        constraints = [label_valid("label", "locations_label_valid")]
+        constraints = [
+            label_valid("label", "locations_label_valid"),
+            label_unique("label", "locations_label_unique"),
+        ]
 
     def __str__(self) -> str:
         return self.label
@@ -140,6 +154,7 @@ class ContainerType(models.Model):
                 name="container_types_code_format",
             ),
             label_valid("label", "container_types_label_valid"),
+            label_unique("label", "container_types_label_unique"),
         ]
 
     def __str__(self) -> str:

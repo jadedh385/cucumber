@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Adding a media code, genus or container type (U0.10b §4, AC28). Never
+  cached (§9).
+{% endcomment %}
+{% block title %}{% translate "Add" %} · {{ title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'lists' %}#{{ name }}">← {% translate "Lists" %}</a></p>
+<h1 class="text-2xl font-semibold">{% translate "Add" %} · {{ title }}</h1>
+<p class="mb-4 text-base-content/70">{% translate "A code is never changed or deleted." %}</p>
+{% include "references/_add_form.html" %}
+{% endblock %}

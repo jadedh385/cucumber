@@ -7,6 +7,7 @@ from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.core.views import health, practice
+from cucumber.references import views as references
 
 # Shows the "Practice data" banner on staging, as every page does (U0.4a AC9).
 handler500 = "cucumber.core.views.server_error"
@@ -49,4 +50,27 @@ urlpatterns = [
     ),
     path("staff/<int:account_id>/role/", accounts.staff_role, name="staff_role"),
     path("staff/<int:account_id>/unlock/", accounts.staff_unlock, name="staff_unlock"),
+    # U0.10b §4: the reference lists, Admin only.
+    path("lists/", references.lists, name="lists"),
+    path(
+        "lists/<str:list_name>/new-item/",
+        references.list_item_new,
+        name="list_item_new",
+    ),
+    path("lists/<str:list_name>/<str:code>/", references.list_item, name="list_item"),
+    path(
+        "lists/<str:list_name>/<str:code>/label/",
+        references.list_item_label,
+        name="list_item_label",
+    ),
+    path(
+        "lists/<str:list_name>/<str:code>/off/",
+        references.list_item_off,
+        name="list_item_off",
+    ),
+    path(
+        "lists/<str:list_name>/<str:code>/on/",
+        references.list_item_on,
+        name="list_item_on",
+    ),
 ]

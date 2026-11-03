@@ -124,6 +124,18 @@ PAGE_ROWS = {
     "staff_new_password": Permission.MANAGE_USERS,
     "staff_role": Permission.MANAGE_USERS,
     "staff_unlock": Permission.MANAGE_USERS,
+    # U0.10b §11: the six list pages, Admin only.
+    **dict.fromkeys(
+        [
+            "lists",
+            "list_item",
+            "list_item_new",
+            "list_item_label",
+            "list_item_off",
+            "list_item_on",
+        ],
+        Permission.EDIT_REFERENCE_LISTS,
+    ),
 }
 
 

@@ -69,6 +69,11 @@ def test_djangos_403_line_is_dropped() -> None:
     assert after_filter(record("django.request", 403, with_traceback=True)) is None
 
 
+def test_djangos_422_line_is_dropped() -> None:
+    """A refused form shows why on the page; it is no fault (U0.10b §9)."""
+    assert after_filter(record("django.request", 422)) is None
+
+
 @pytest.mark.parametrize("status", [400, 404, 405, 410])
 def test_another_4xx_is_kept_without_its_traceback(status: int) -> None:
     made = record("django.request", status, with_traceback=True)
