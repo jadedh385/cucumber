@@ -37,7 +37,7 @@ def main() -> None:
         ):
             rows.append(t.page_row(slowest, client, f"{name}, admin", url))
     sys.stdout.write(
-        f"## Lists pages\n\n" + "\n".join(rows) + f"\n\n{slowest.table()}\n"
+        "## Lists pages\n\n" + "\n".join(rows) + f"\n\n{slowest.table()}\n"
     )
 
 
