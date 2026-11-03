@@ -205,6 +205,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U0.10a too: stop the app before the deploy** (`dc stop app`), staging first, as for U0.9. It has no migrations; stopping keeps the copy exact ([U0.10a G6](../roadmap/units/u0.10a-g6-release.md)).
 
+**U0.10b too: stop the app before the deploy** (`dc stop app`), staging first. Migration `references 0009` waits on locks (`SET LOCAL` 60 s) and checks the labels first; stopping keeps the copy exact. Production's `pending_migrations` shows nothing before the deploy (the running version does not know 0009) ([U0.10b G6](../roadmap/units/u0.10b-g6-release.md)).
+
 **U0.7 only: everyone is signed out once.** The new login backend
 (`AuditedRehashBackend`) replaces the old one, and Django ends any session made
 through a backend that is no longer listed. Each person logs in again after the
