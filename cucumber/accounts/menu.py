@@ -33,6 +33,16 @@ MENU: tuple[MenuItem, ...] = (
         frozenset({"staff", "staff_new", "staff_detail"}),
     ),
     MenuItem(
+        _("Lists"),
+        "lists",
+        Permission.EDIT_REFERENCE_LISTS,
+        "list",
+        # A refused plain save draws the item page at its button's address (G4).
+        frozenset(
+            {"lists", "list_item", "list_item_new", "list_item_label", "list_item_off"}
+        ),
+    ),  # U0.10b §3
+    MenuItem(
         _("Practice"),
         "practice",
         Permission.OWN_ACCOUNT,

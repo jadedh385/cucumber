@@ -1,4 +1,4 @@
-{# One table (U0.10a §7.6): a table from lg up, cards below it, one copy of the markup. #}
+{# One table (U0.10a §7.6): a table from lg up, cards below it, one copy of the markup. A row with no address has no link (a fixed list, U0.10b §3). #}
 <table class="kit-table table">
   <thead>
     <tr>
@@ -10,7 +10,7 @@
       <tr>
         {% for column, cell in cells %}
           <td data-label="{{ column.label }}"{% if column.is_main %} class="kit-main"{% endif %}>
-            {% if column.is_main %}<a href="{{ href }}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}
+            {% if column.is_main and href %}<a href="{{ href }}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}
           </td>
         {% endfor %}
       </tr>

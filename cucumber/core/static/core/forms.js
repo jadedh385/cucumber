@@ -12,6 +12,7 @@
   const HTMX_FORM = "[hx-post], [hx-put], [hx-patch], [hx-delete], " +
     "[data-hx-post], [data-hx-put], [data-hx-patch], [data-hx-delete]";
   const SUBMIT_BUTTON = "button:not([type]), button[type=submit], input[type=submit]";
+  const SENDING_LIMIT_MS = 65000;  // just past gunicorn's 60 s timeout
 
   function markSending(form, button) {
     form.setAttribute("data-sending", "");
@@ -40,6 +41,11 @@
     }
     if (!event.defaultPrevented) {
       markSending(form, event.submitter || form.querySelector(SUBMIT_BUTTON));
+      // After Stop the page never hears back: by then the server has given
+      // up too, so the form works again (G4-1).
+      window.setTimeout(function () {
+        markReady(form);
+      }, SENDING_LIMIT_MS);
     }
   });
 

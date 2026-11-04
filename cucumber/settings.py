@@ -255,6 +255,7 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "WARNING"},
     "loggers": {
         "django": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "django.request": {"filters": ["one_line"]},
         # Cucumber's own lines, e.g. logins and account changes (U0.5 design §8),
         # written through the root's console handler.
         "cucumber": {"level": "INFO"},

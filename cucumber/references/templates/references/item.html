@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  One list item (U0.10b §4, AC29, AC30): its label, code and state, then
+  Change label, and Switch off (with a reason) or Switch on where its list
+  allows. Never cached: a Back must not show a stale label (§9).
+{% endcomment %}
+{% block title %}{{ detail.title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'lists' %}#{{ name }}">← {% translate "Lists" %}</a></p>
+{% include "kit/detail.html" %}
+<section class="mt-6">
+  <h2 class="mb-2 text-lg font-semibold">{{ change_title }}</h2>
+  {% include "references/_label_form.html" %}
+</section>
+{% if can_switch %}
+<section class="mt-6">
+  {% if found.active %}
+  <h2 class="mb-2 text-lg font-semibold">{% translate "Switch off" %}</h2>
+  <p class="mb-4">{% blocktranslate %}It will drop out of the dropdowns. Old records still show it as <em>(switched off)</em>.{% endblocktranslate %}</p>
+  {% else %}
+  <h2 class="mb-2 text-lg font-semibold">{% translate "Switch on" %}</h2>
+  {% endif %}
+  {% include "references/_switch_form.html" %}
+</section>
+{% endif %}
+{% endblock %}

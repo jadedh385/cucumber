@@ -41,14 +41,20 @@ PROCESSOR = "cucumber.accounts.context_processors.menu"
 # Design §6.2, typed in again; Practice from the §12 wireframe (Q4 a).
 EVERYONE = ["home", "practice", "account"]
 SEES = {
-    Role.ADMIN: ["home", "staff", "practice", "account"],
+    Role.ADMIN: ["home", "staff", "lists", "practice", "account"],
     Role.SUPERVISOR: EVERYONE,
     Role.TECH: EVERYONE,
     Role.READ_ONLY: EVERYONE,
     None: EVERYONE,
 }
-ADDRESS = {"home": HOME, "staff": STAFF, "practice": PRACTICE, "account": ACCOUNT}
-MOST_ITEMS = 4  # AC6: the bottom bar holds at most four
+ADDRESS = {
+    "home": HOME,
+    "staff": STAFF,
+    "lists": "/lists/",
+    "practice": PRACTICE,
+    "account": ACCOUNT,
+}
+MOST_ITEMS = 5  # AC6 was four; Owner 2026-11-02: five, more later
 
 
 def person(role: Role | None) -> User:
@@ -107,6 +113,7 @@ def test_the_menu_is_the_designs() -> None:
     ] == [
         ("Home", "home", Permission.OWN_ACCOUNT, "home", True),
         ("Staff", "staff", Permission.MANAGE_USERS, "users", True),
+        ("Lists", "lists", Permission.EDIT_REFERENCE_LISTS, "list", True),
         ("Practice", "practice", Permission.OWN_ACCOUNT, "beaker", False),
         ("Account", "account", Permission.OWN_ACCOUNT, "user", True),
     ]
@@ -116,6 +123,14 @@ def test_each_item_is_current_on_its_own_pages() -> None:
     assert {item.url_name: item.marks for item in MENU} == {
         "home": {"home"},
         "staff": {"staff", "staff_new", "staff_detail"},
+        # A refused plain save draws the item page at its button's address (G4).
+        "lists": {
+            "lists",
+            "list_item",
+            "list_item_new",
+            "list_item_label",
+            "list_item_off",
+        },
         "practice": {"practice"},
         "account": {"account", "password"},
     }
@@ -161,7 +176,7 @@ def test_each_role_is_given_exactly_the_items_its_rows_allow(role: Role | None) 
 
 
 @pytest.mark.parametrize("role", ROLES, ids=str)
-def test_no_one_gets_more_than_four_items(role: Role | None) -> None:
+def test_no_one_gets_more_than_five_items(role: Role | None) -> None:
     assert len(menu(request_from(person(role)))["menu"]) <= MOST_ITEMS
 
 

@@ -1,0 +1,5 @@
+{% comment %}
+  Switch off (a reason, a note, a warning-coloured button) while the item
+  is on, else Switch on (a button, no reason, AC30). The item page includes
+  it, and a refused HTMX Switch off answers with it (U0.10b §4).
+{% endcomment %}{% load i18n %}{% if found.active %}{% include "kit/form.html" with form=off_form action=off_url save=_("Switch off") danger=True htmx=True %}{% else %}{% include "kit/form.html" with form=on_form action=on_url save=_("Switch on") htmx=True %}{% endif %}

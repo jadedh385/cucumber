@@ -223,6 +223,7 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
     **Design:** [u0.10a-design.md](units/u0.10a-design.md) (G1 passed 2026-10-28).
   - **U0.10b · List pages** (S, Deps: U0.10a, U0.9): the Admin's reference
     list pages and the stricter label rules. AC27–AC34.
+    **Design:** [u0.10b-design.md](units/u0.10b-design.md) (G1 passed 2026-11-02).
   - The global search box moved to U1.1 (Q2).
 - **Size:** M (as an M and an S unit) · **Deps:** U0.5, U0.9 · **Decisions:** D-16, D-17, D-26
 - **Scope:** navigation, global search box, form components (dropdowns for all

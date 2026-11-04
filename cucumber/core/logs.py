@@ -1,10 +1,13 @@
 """One log line per refusal (U0.10a §9.2, AC17).
 
-A filter on the console handler, which `django` and the root logger share:
+A filter on the console handler, which `django` and the root logger share,
+and on the `django.request` logger itself, so no handler sees a dropped line:
 
 | Record                                         | Becomes                       |
 |------------------------------------------------|-------------------------------|
 | `django.request` 403                           | dropped (Cucumber's line)     |
+| `django.request` 422                           | dropped (a refused form shows |
+|                                                | why on the page, U0.10b §9)   |
 | any `django.*` record for another 4xx          | kept, `exc_info` removed      |
 | a request marked busy (core/busy.py)           | dropped (the `busy` line)     |
 | 500 and other 5xx, and every other record      | kept as it is                 |
@@ -30,7 +33,10 @@ class OneLinePerRefusal(logging.Filter):
             return False
         if status >= HTTPStatus.INTERNAL_SERVER_ERROR:
             return True
-        if record.name == "django.request" and status == HTTPStatus.FORBIDDEN:
+        if record.name == "django.request" and status in {
+            HTTPStatus.FORBIDDEN,
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+        }:
             return False
         if status < HTTPStatus.BAD_REQUEST:
             return True

@@ -17,16 +17,20 @@ trigger writes no row, and the item comes back as it is.
 """
 
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
 from django.contrib.auth.models import User
+from django.db.models import Value
+from django.db.models.functions import Lower
 
 from cucumber.accounts.permissions import Permission, require
 from cucumber.core.audit import Reason, audited, require_reason
 from cucumber.core.refusals import database_refusals, refuse
 from cucumber.ids.reading import ID_KINDS
+from cucumber.references.labels import has_hidden_character
 from cucumber.references.lists import (
     LABEL_MAX_LENGTH,
     LIST_RULES,
@@ -35,7 +39,7 @@ from cucumber.references.lists import (
     ListRules,
     storable,
 )
-from cucumber.references.models import Genus, ReasonList
+from cucumber.references.models import ReasonList
 from cucumber.references.reading import Item, label_column, manager, rows
 
 # A code's rules after its format (design §3.1); only genera has one.
@@ -55,8 +59,7 @@ def add_item(
     with database_refusals(), audited(by, via=via):
         if manager(name).filter(code=new_code).exists():
             raise refuse(f"{name.value}_pkey")
-        if name is ListName.GENERA:
-            check_name_free(new_code, new_label)
+        check_label_free(name, new_code, new_label)
         manager(name).create(code=new_code, **{label_column(name): new_label})
     return Item(new_code, new_label, True)
 
@@ -72,8 +75,7 @@ def edit_label(
         current = locked(name, trimmed)
         if current.label == new_label:
             return current
-        if name is ListName.GENERA:
-            check_name_free(current.code, new_label)
+        check_label_free(name, current.code, new_label)
         save(name, current.code, {label_column(name): new_label})
     return replace(current, label=new_label)
 
@@ -151,11 +153,14 @@ def checked_code(rules: ListRules, code: str) -> str:
 
 
 def checked_label(name: ListName, label: str) -> str:
-    """Step 3: the label, trimmed, is not blank and at most 100 characters."""
-    trimmed = label.strip()
-    if not trimmed or len(trimmed) > LABEL_MAX_LENGTH or not storable(trimmed):
+    """Step 3: the label in NFC, trimmed, is not blank, at most 100 characters
+    as stored, and holds no hidden or control character (U0.10b AC33)."""
+    text = unicodedata.normalize("NFC", label).strip()
+    if not text or len(text) > LABEL_MAX_LENGTH or not storable(text):
         raise refuse(label_rule(name))
-    return trimmed
+    if has_hidden_character(text):
+        raise refuse(f"{name.value}_label_chars")
+    return text
 
 
 def label_rule(name: ListName) -> str:
@@ -163,6 +168,13 @@ def label_rule(name: ListName) -> str:
     if name is ListName.GENERA:
         return "genera_name_valid"
     return f"{name.value}_label_valid"
+
+
+def unique_rule(name: ListName) -> str:
+    """The rule a label taken in its list breaks (U0.10b design §5)."""
+    if name is ListName.GENERA:
+        return "genera_name_unique"
+    return f"{name.value}_label_unique"
 
 
 def locked(name: ListName, code: str) -> Item:
@@ -175,10 +187,18 @@ def locked(name: ListName, code: str) -> Item:
     return Item(*row)
 
 
-def check_name_free(code: str, new_name: str) -> None:
-    """No other genus has this name (`genera_name_unique`)."""
-    if Genus.objects.filter(name=new_name).exclude(code=code).exists():
-        raise refuse("genera_name_unique")
+def check_label_free(name: ListName, code: str, label: str) -> None:
+    """No other item in the list has this label, in any letter case (AC33).
+
+    The database's `lower()`, as the unique index uses, so both agree. Not
+    the race guard: an add locks no row, so the index decides a tie.
+    shortcut: lower() is simple lower-casing under the database's collation,
+    not a full case fold (`Straße` and `STRASSE`, `σ` and `ς` stay apart);
+    move to an ICU collation if lists hold such.
+    """
+    folded = manager(name).annotate(folded=Lower(label_column(name)))
+    if folded.filter(folded=Lower(Value(label))).exclude(code=code).exists():
+        raise refuse(unique_rule(name))
 
 
 def save(name: ListName, code: str, changes: dict[str, Any]) -> None:

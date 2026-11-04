@@ -1,7 +1,7 @@
 """Small questions about a request, each answered in one place (U0.10a G4)."""
 
 from django.conf import settings
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 
 PRODUCTION = "production"
 
@@ -9,6 +9,16 @@ PRODUCTION = "production"
 def is_htmx(request: HttpRequest) -> bool:
     """True when htmx sent the request (its `HX-Request: true` header)."""
     return request.headers.get("HX-Request") == "true"
+
+
+def redirect_to(request: HttpRequest, url: str) -> HttpResponse:
+    """After a form: a 302, or to htmx a 204 with `HX-Redirect` (U0.10b §4).
+
+    htmx leaves a 204 unswapped and loads `url` as a whole page.
+    """
+    if is_htmx(request):
+        return HttpResponse(status=204, headers={"HX-Redirect": url})
+    return HttpResponseRedirect(url)
 
 
 def is_production() -> bool:

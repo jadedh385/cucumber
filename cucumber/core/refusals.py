@@ -186,6 +186,20 @@ MESSAGES: dict[str, str] = {
         if table != ListName.GENERA.value
     },
     "genera_name_valid": gettext_noop("Enter a genus name of up to 100 characters."),
+    # U0.10b design §5, §6 (AC33)
+    **{
+        f"{table}_label_chars": gettext_noop(
+            "This label has a hidden or control character. Remove it and try again."
+        )
+        for table in EDITABLE_TABLES
+    },
+    **{
+        f"{table}_label_unique": gettext_noop(
+            "Another item in this list already has this label."
+        )
+        for table in EDITABLE_TABLES
+        if table != ListName.GENERA.value
+    },
 }
 
 # A programming error, not a person's: logged in full as well (design §6).
