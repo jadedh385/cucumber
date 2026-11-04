@@ -21,11 +21,13 @@ import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from scripts.backup import LOCK_NAME, backup_lock
 from scripts.backup_steps import (
     TABLE_COUNTS_SQL,
     Counts,
     check_line,
     compare_counts,
+    copy_name,
     copy_version,
     difference_lines,
     parse_table_counts,
@@ -46,6 +48,7 @@ from scripts.server import (
     place_for,
     read_secrets,
     real_tools,
+    save_checked_copy,
 )
 
 CONFIRM_WORD = "production"  # typed to replace the production database
@@ -166,7 +169,12 @@ def check_restored(
     differences = compare_counts(expected, restored)
     for line in difference_lines(differences):
         say(line)
-    allowed = expect_loss and not (differences.missing or differences.extra)
+    # Expected loss is rows gone, never a whole table or rows gained.
+    allowed = (
+        expect_loss
+        and not (differences.missing or differences.extra)
+        and all(restored <= was for _, was, restored in differences.changed)
+    )
     if not differences.none and not allowed:
         raise ServerError("The restored database does not match the copy")
     compose("exec", "-T", "app", "python", "manage.py", "check_projections")
@@ -247,6 +255,11 @@ def restore(
         tools.say("Stopping the app")
         compose("stop", "app")
         try:
+            # The database about to be dropped is kept (G4), so a restore that
+            # fails or was the wrong copy can be put back.
+            saved = place.backups / copy_name(tools.now(), "prerestore", version)
+            save_checked_copy(compose, saved)
+            tools.say(f"The database as it was is saved as {saved.name}")
             expected = counts.tables if counts else source_counts(compose, DB_NAME)
             tools.say(f"Replacing the database with {args.copy}")
             replace_database(compose, copy, secrets, tools)
@@ -281,7 +294,9 @@ def main(
         find_copy(place, args.copy)
         confirm_production(tools, args)
         check_secrets_private(place)
-        with deploy_lock(place.lock):
+        with deploy_lock(place.lock), backup_lock(place.home / LOCK_NAME) as free:
+            if not free:
+                raise ServerError("A backup is running. Try again in a few minutes")
             return restore(place, args, tools, shell)
     except (ServerError, RuntimeError) as error:
         tools.say(f"Stopped: {error}")

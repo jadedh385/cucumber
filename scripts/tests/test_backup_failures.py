@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import scripts.backup
 from scripts.tests.fake_server import (
     DISCORD_WEBHOOK,
     HEARTBEAT_URL,
@@ -186,3 +187,45 @@ def test_the_version_comes_from_what_runs_now(tmp_path: Path) -> None:
     back_up(tmp_path, server)
 
     assert all(NEW in upload.name for upload in server.uploads)
+
+
+@pytest.mark.parametrize("kind", ["scratch-restore", "encrypt", "upload"])
+def test_a_copy_that_was_not_sent_is_not_kept(tmp_path: Path, kind: str) -> None:
+    """Else tomorrow's run sees it as this month's copy and skips the monthly."""
+    server = FakeServer(failing={kind})
+
+    _, place = back_up(tmp_path, server)
+
+    assert not (place.backups / COPY).exists()
+    assert (place.backups / LAST_NIGHT).is_file()
+
+
+def test_a_backups_folder_that_cannot_be_made_alerts_with_a_step_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(folder: Path) -> None:
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(scripts.backup, "private_folder", refuse)
+    server = FakeServer()
+
+    code, _ = back_up(tmp_path, server)
+
+    assert code == 1
+    assert any("dump" in text for text in alert_texts(server))
+
+
+def test_a_tidy_that_fails_after_a_good_upload_still_counts_as_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(place: object, copy: Path) -> None:
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(scripts.backup, "replace_old_nightly", refuse)
+    server = FakeServer()
+
+    code, _ = back_up(tmp_path, server)
+
+    assert code == 0, server.output()
+    assert server.all("heartbeat")
+    assert alert_texts(server) == []

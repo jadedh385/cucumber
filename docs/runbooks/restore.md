@@ -51,8 +51,10 @@ uv run --no-dev python -m scripts.restore staging \
   --counts ~/Downloads/cucumber-production-2026-11-05-0200-nightly-2026.11.1.counts.json.age
 ```
 
-It stops the app, replaces the database, checks migrations and protections,
-starts the app and compares every table. A good restore ends with one line:
+It stops the app, first saves the database as it is now in `backups/`
+(`…-prerestore-….dump`, so a wrong copy can be undone), replaces the database,
+checks migrations and protections, starts the app and compares every table.
+It refuses to run while a backup is running; wait a few minutes. A good restore ends with one line:
 
 ```
 Restore checked: 41 tables, 0 differences, 10,030 batches

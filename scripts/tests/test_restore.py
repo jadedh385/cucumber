@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts.backup import LOCK_NAME, backup_lock
 from scripts.restore import CONFIRM_WORD, main
 from scripts.server import Place
 from scripts.tests.fake_server import (
@@ -385,3 +386,51 @@ def test_a_decrypted_copy_is_deleted_even_when_the_restore_fails(
     assert restored_from is not None
     assert not restored_from.exists()
     assert not server.app_running
+
+
+# ---------------------------------------- G4: nothing is dropped unsaved
+def test_the_live_database_is_copied_before_it_is_dropped(tmp_path: Path) -> None:
+    server = FakeServer()
+
+    code, place = restore(tmp_path, server)
+
+    assert code == 0, server.output()
+    assert server.index("backup") < server.index("drop")
+    saved = list(place.backups.glob("*-prerestore-*.dump"))
+    assert len(saved) == 1
+    assert server.first("backup").stdout == saved[0]
+
+
+def test_a_live_database_that_cannot_be_copied_is_not_dropped(tmp_path: Path) -> None:
+    server = FakeServer(failing={"backup"})
+
+    code, place = restore(tmp_path, server)
+
+    assert code == 1
+    assert "drop" not in server.kinds()
+    assert list(place.backups.glob("*-prerestore-*.dump")) == []
+
+
+def test_a_restore_while_a_backup_runs_is_refused_and_changes_nothing(
+    tmp_path: Path,
+) -> None:
+    server = FakeServer()
+    home = tmp_path / "cucumber"
+    home.mkdir()
+
+    with backup_lock(home / LOCK_NAME) as free:
+        assert free
+        code, _ = restore(tmp_path, server)
+
+    assert code == 1
+    assert "backup is running" in server.output()
+    assert_nothing_changed(server)
+
+
+def test_a_rollback_that_gains_rows_fails_even_with_expect_loss(tmp_path: Path) -> None:
+    server = FakeServer(table_counts=[counts_with(events=6), counts_with()])
+
+    code, _ = restore(tmp_path, server, "--counts-from-source", "--expect-loss")
+
+    assert code == 1
+    assert "public.events: copy 6, restored 7" in server.said

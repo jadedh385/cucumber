@@ -298,21 +298,28 @@ def nightly(run: Backup) -> int:
     try:
         with step("counts"):
             drop_scratch(run)  # a leftover from a crashed run
-        private_folder(run.place.backups)
         with step("dump"):
+            private_folder(run.place.backups)
             new_copy_file(copy)
         try:
             with step("dump"):
                 dump_copy(run.compose, copy)
             with step("read check"):
                 check_copy(run.compose, copy)
+            rows = send_copy(
+                run, copy, monthly=is_first_of_month(run.started, previous)
+            )
         except BaseException:
-            copy.unlink(missing_ok=True)  # a cut-off copy never passes for good
+            # A copy that was cut off or never left the Mac is not kept: left
+            # behind it would pass for this month's, and skip the monthly.
+            copy.unlink(missing_ok=True)
             raise
-        rows = send_copy(run, copy, monthly=is_first_of_month(run.started, previous))
     except StepFailed as failure:
         return fail(run, failure)
-    replace_old_nightly(run.place, copy)
+    try:
+        replace_old_nightly(run.place, copy)
+    except OSError as error:  # the copy is safely off the Mac; do not fail the run
+        run.say(f"Couldn't remove the old nightly copy: {error}")
     took = format_duration((run.tools.now() - run.started).total_seconds())
     size = copy.stat().st_size
     run.say(f"Backup done: {copy.name}, {size:,} bytes, {rows} rows, took {took}.")
