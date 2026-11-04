@@ -35,10 +35,10 @@ def table_counts() -> dict[str, int]:
 
 def tables_in_public() -> set[str]:
     with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT table_name FROM information_schema.tables "
-            "WHERE table_schema = 'public' AND table_type = 'BASE TABLE'"
-        )
+        # pg_tables lists every table; information_schema.tables hides the
+        # ones the current role has no privilege on, which would hide a
+        # table the app role can't read from this very test.
+        cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
         return {f"public.{name}" for (name,) in cursor.fetchall()}
 
 

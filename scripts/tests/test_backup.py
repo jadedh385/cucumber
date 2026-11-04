@@ -224,7 +224,7 @@ def test_nothing_is_deleted_from_the_bucket_by_the_mac(tmp_path: Path) -> None:
     back_up(tmp_path, server, kept=(LAST_NIGHT, DEPLOY_COPY))
 
     for call in server.calls:
-        assert "DELETE" not in call.command, call.command
+        assert not any("DELETE" in word for word in call.command), call.command
 
 
 # ------------------------------------------------- AC1, AC7: report, heartbeat

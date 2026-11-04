@@ -54,6 +54,14 @@ def in_order(kinds: list[str], expected: list[str]) -> bool:
     return position == len(expected)
 
 
+def runs_migrations(command: list[str]) -> bool:
+    """`manage.py migrate`, or the `migrate` service run as it is."""
+    after_manage = "manage.py" in command and command[command.index("manage.py") + 1 :][
+        :1
+    ] == ["migrate"]
+    return after_manage or command[-1:] == ["migrate"]
+
+
 def counts_with(**changes: int | None) -> str:
     """TABLE_COUNTS as the restored database would print them, changed."""
     tables: dict[str, int] = dict(TABLE_COUNTS)
@@ -171,7 +179,9 @@ def test_a_copy_older_than_this_version_says_which_version_to_deploy(
 
     assert code == 1
     assert f"Deploy {NEW} first" in server.output()
-    assert "migrate" not in server.kinds(), "never silently fixed"
+    assert not any(runs_migrations(call.command) for call in server.calls), (
+        "never silently fixed"
+    )
     assert not server.app_running
 
 
@@ -345,6 +355,11 @@ def test_an_encrypted_copy_is_decrypted_with_the_key_the_owner_names(
         f"{COPY}.age",
     ]
     assert key.read_text() == "AGE-SECRET-KEY-PRETEND"
+    assert "AGE-SECRET-KEY" not in server.output()
+    assert not any("AGE-SECRET-KEY" in w for c in server.calls for w in c.command)
+    for path in tmp_path.rglob("*"):
+        if path != key and path.is_file():
+            assert b"AGE-SECRET-KEY" not in path.read_bytes(), path
 
 
 def test_a_decrypted_copy_is_deleted_even_when_the_restore_fails(

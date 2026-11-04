@@ -8,7 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from scripts.tests.fake_server import NEW, FakeServer
+from scripts.tests.fake_server import (
+    DISCORD_WEBHOOK,
+    HEARTBEAT_URL,
+    NEW,
+    R2_KEY_ID,
+    R2_SECRET,
+    FakeServer,
+)
 from scripts.tests.test_backup import COPY, LAST_NIGHT, back_up
 
 # A command kind failing -> the step the alert names.
@@ -33,6 +40,14 @@ def alert_texts(server: FakeServer) -> list[str]:
     return texts
 
 
+def assert_no_secret_shown(server: FakeServer) -> None:
+    """A failed `curl` error holds its whole command line; the log and the
+    Discord text must still not show a webhook, heartbeat URL or key."""
+    shown = server.output() + "".join(alert_texts(server))
+    for secret in (DISCORD_WEBHOOK, HEARTBEAT_URL, R2_SECRET, R2_KEY_ID):
+        assert secret not in shown, secret
+
+
 @pytest.mark.parametrize(("kind", "step"), STEPS)
 def test_a_failed_step_stops_the_run_and_alerts_with_its_name(
     tmp_path: Path, kind: str, step: str
@@ -46,6 +61,7 @@ def test_a_failed_step_stops_the_run_and_alerts_with_its_name(
     assert len(texts) == 1, server.kinds()
     assert texts[0].startswith(f"Backup failed at {step} on production: "), texts[0]
     assert f"pretend {kind} error" in texts[0]
+    assert_no_secret_shown(server)
 
 
 @pytest.mark.parametrize(("kind", "step"), STEPS)
@@ -97,15 +113,16 @@ def test_a_listing_without_table_data_fails_the_read_check(tmp_path: Path) -> No
     assert "upload" not in server.kinds()
 
 
+@pytest.mark.parametrize("kind", ["scratch-restore", "counts"])
 def test_the_scratch_database_is_dropped_even_when_counting_fails(
-    tmp_path: Path,
+    tmp_path: Path, kind: str
 ) -> None:
-    server = FakeServer(failing={"counts"})
+    server = FakeServer(failing={kind})
 
     back_up(tmp_path, server)
 
     kinds = server.kinds()
-    assert "scratch-drop" in kinds[kinds.index("counts") :]
+    assert "scratch-drop" in kinds[kinds.index(kind) :]
 
 
 def test_a_failed_upload_of_the_copy_after_its_counts_still_fails(
@@ -145,6 +162,7 @@ def test_an_alert_that_fails_is_logged_and_the_first_error_still_shows(
     assert code == 1
     assert "pretend backup error" in server.output()
     assert "pretend alert error" in server.output()
+    assert_no_secret_shown(server)
 
 
 def test_a_failed_heartbeat_is_logged_but_the_copy_counts_as_made(
@@ -158,6 +176,7 @@ def test_a_failed_heartbeat_is_logged_but_the_copy_counts_as_made(
 
     assert code == 0
     assert "pretend heartbeat error" in server.output()
+    assert_no_secret_shown(server)
     assert "alert" not in server.kinds()
 
 
