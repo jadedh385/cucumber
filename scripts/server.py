@@ -274,14 +274,23 @@ def dump_copy(compose: Callable[..., str], copy: Path) -> None:
     )
 
 
-def check_copy(compose: Callable[..., str], copy: Path) -> None:
-    """`pg_restore --list` must show table data, as release.md §5 does."""
+def check_copy(
+    compose: Callable[..., str], copy: Path, *, may_be_empty: bool = False
+) -> None:
+    """`pg_restore --list` must show table data, as release.md §5 does.
+
+    `may_be_empty`: a first deploy's database has no tables yet, so its copy
+    only has to list something.
+    """
     listing = compose("exec", "-T", "db", "pg_restore", "--list", stdin=copy)
-    if "TABLE DATA" not in listing:
+    has_data = "TABLE DATA" in listing or (may_be_empty and bool(listing.strip()))
+    if not has_data:
         raise ServerError(f"The database copy {copy.name} can't be read")
 
 
-def save_checked_copy(compose: Callable[..., str], copy: Path) -> None:
+def save_checked_copy(
+    compose: Callable[..., str], copy: Path, *, may_be_empty: bool = False
+) -> None:
     """Dump the database into `copy` and prove it reads. A copy that fails
     either is deleted, even on Ctrl-C, so a cut-off one never passes for good.
 
@@ -290,7 +299,7 @@ def save_checked_copy(compose: Callable[..., str], copy: Path) -> None:
     new_copy_file(copy)
     try:
         dump_copy(compose, copy)
-        check_copy(compose, copy)
+        check_copy(compose, copy, may_be_empty=may_be_empty)
     except BaseException:
         copy.unlink(missing_ok=True)
         raise

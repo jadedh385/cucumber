@@ -347,7 +347,7 @@ def save_copy(run: Deploy) -> Path:
     run.say("Saving a copy of the database")
     private_folder(run.place.backups)
     copy = run.place.backups / backup_name(run.started, run.version)
-    save_checked_copy(run.compose, copy)
+    save_checked_copy(run.compose, copy, may_be_empty=run.previous is None)
     return copy
 
 

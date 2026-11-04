@@ -195,6 +195,27 @@ def test_a_first_deploy_has_no_previous_version(tmp_path: Path) -> None:
     assert place.current.read_text().strip() == NEW
 
 
+# An empty database's copy lists no table data (the CI rehearsal, a new host).
+EMPTY_LISTING = "; Archive created at 2026-11-04 21:51:14\n; dbname: cucumber\n"
+
+
+def test_a_first_deploy_saves_a_copy_of_an_empty_database(tmp_path: Path) -> None:
+    server = FakeServer(running_version=None, listing=EMPTY_LISTING)
+
+    code, _ = deploy(tmp_path, server, current=None)
+
+    assert code == 0, server.output()
+
+
+def test_a_later_deploy_refuses_a_copy_without_table_data(tmp_path: Path) -> None:
+    server = FakeServer(listing=EMPTY_LISTING)
+
+    code, _ = deploy(tmp_path, server)
+
+    assert code == 1
+    assert "can't be read" in server.output()
+
+
 def test_a_first_deploy_that_does_not_answer_says_there_is_nothing_to_go_back_to(
     tmp_path: Path,
 ) -> None:
