@@ -23,7 +23,7 @@
     <string>production</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>/Users/sawat/cucumber/production/src</string>
+  <string>/Users/sawat/cucumber/tools</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>

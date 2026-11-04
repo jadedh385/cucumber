@@ -50,7 +50,7 @@ def test_the_timer_writes_to_the_backup_log() -> None:
         assert path.endswith("/cucumber/production/logs/backup.log"), path
     working = agent["WorkingDirectory"]
     assert isinstance(working, str)
-    assert working.endswith("/cucumber/production/src"), working
+    assert working.endswith("/cucumber/tools"), working
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="plutil is macOS only")
