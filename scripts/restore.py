@@ -46,6 +46,7 @@ from scripts.server import (
     compose_environment,
     current_version,
     place_for,
+    private_folder,
     read_secrets,
     real_tools,
     save_checked_copy,
@@ -76,6 +77,11 @@ def parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--production", action="store_true", help="allow replacing production"
+    )
+    parser.add_argument(
+        "--without-saving",
+        action="store_true",
+        help="don't save the database first (it is gone after a failed restore)",
     )
     return parser
 
@@ -181,6 +187,24 @@ def check_restored(
     say(check_line(restored, differences))
 
 
+def save_live_database(
+    place: Place, compose: Compose, tools: Tools, version: str
+) -> None:
+    """The database about to be dropped is kept (G4), so a restore that fails
+    or was the wrong copy can be put back. It may be empty or half built."""
+    private_folder(place.backups)
+    saved = place.backups / copy_name(tools.now(), "prerestore", version)
+    try:
+        save_checked_copy(compose, saved, may_be_empty=True)
+    except (RuntimeError, ServerError) as error:
+        raise ServerError(
+            f"Couldn't save the database before replacing it ({error}). If it "
+            "is already gone (a restore that failed), run again with "
+            "--without-saving"
+        ) from None
+    tools.say(f"The database as it was is saved as {saved.name}")
+
+
 def replace_database(
     compose: Compose, copy: Path, secrets: Mapping[str, str], tools: Tools
 ) -> None:
@@ -255,11 +279,8 @@ def restore(
         tools.say("Stopping the app")
         compose("stop", "app")
         try:
-            # The database about to be dropped is kept (G4), so a restore that
-            # fails or was the wrong copy can be put back.
-            saved = place.backups / copy_name(tools.now(), "prerestore", version)
-            save_checked_copy(compose, saved)
-            tools.say(f"The database as it was is saved as {saved.name}")
+            if not args.without_saving:
+                save_live_database(place, compose, tools, version)
             expected = counts.tables if counts else source_counts(compose, DB_NAME)
             tools.say(f"Replacing the database with {args.copy}")
             replace_database(compose, copy, secrets, tools)

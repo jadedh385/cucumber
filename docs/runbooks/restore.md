@@ -54,7 +54,9 @@ uv run --no-dev python -m scripts.restore staging \
 It stops the app, first saves the database as it is now in `backups/`
 (`…-prerestore-….dump`, so a wrong copy can be undone), replaces the database,
 checks migrations and protections, starts the app and compares every table.
-It refuses to run while a backup is running; wait a few minutes. A good restore ends with one line:
+It refuses to run while a backup is running; wait a few minutes. If a restore
+failed after the database was dropped, the next try can't save it (it is
+gone): run the same command again with `--without-saving`. A good restore ends with one line:
 
 ```
 Restore checked: 41 tables, 0 differences, 10,030 batches

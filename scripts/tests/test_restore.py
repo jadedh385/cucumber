@@ -409,6 +409,20 @@ def test_a_live_database_that_cannot_be_copied_is_not_dropped(tmp_path: Path) ->
     assert code == 1
     assert "drop" not in server.kinds()
     assert list(place.backups.glob("*-prerestore-*.dump")) == []
+    assert "--without-saving" in server.output()
+
+
+def test_a_database_already_gone_can_be_replaced_without_saving_it(
+    tmp_path: Path,
+) -> None:
+    """A retry after a restore failed past the drop: nothing is left to save."""
+    server = FakeServer(failing={"backup"})
+
+    code, _ = restore(tmp_path, server, "--counts", COUNTS, "--without-saving")
+
+    assert code == 0, server.output()
+    assert "backup" not in server.kinds()
+    assert "restore" in server.kinds()
 
 
 def test_a_restore_while_a_backup_runs_is_refused_and_changes_nothing(
