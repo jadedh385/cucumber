@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from scripts.backup_steps import AGE_HEADER, SCRATCH_DB
 from scripts.server import Tools
 
 SHA = "a" * 40
@@ -29,6 +30,37 @@ NO_CHANGES = json.dumps({"pending": [], "unknown": []})
 APP_LOG = [f"app log line {number}" for number in range(1, 41)]
 # Seconds a command takes on the pretend clock; the build is the slow one.
 COMMAND_SECONDS = {"build": 120.0}
+LISTING = (
+    "; Archive created at 2026-10-13 14:05:00\n; dbname: cucumber\n"
+    "3456; 0 16390 TABLE DATA public batches cucumber_owner\n"
+)
+# The backup's values in secrets.env (U0.11 design §3, §5).
+AGE_PUBLIC_KEY = "age1pretendpublickeyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+R2_URL = "https://pretend-account.r2.example/cucumber-backups"
+R2_KEY_ID = "pretend-r2-key-id"
+R2_SECRET = "sentinel-r2-secret-never-shown"  # noqa: S105 (pretend)
+DISCORD_WEBHOOK = "https://discord.example/api/webhooks/pretend-never-shown"
+HEARTBEAT_URL = "https://heartbeat.example/pretend-never-shown"
+TABLE_COUNTS = {"public.batches": 3, "public.events": 7, "public.plants": 2}
+LAST_EVENT = {"id": 7, "recorded_at": "2026-11-04T18:44:02+07:00"}
+# A counts file as the bucket holds it, once decrypted (design §3.4).
+COUNTS_DOCUMENT = {
+    "taken": "2026-11-05T02:00:07+07:00",
+    "version": NEW,
+    "migrations": 41,
+    "tables": TABLE_COUNTS,
+    "last_event": LAST_EVENT,
+}
+
+
+def rollback_line(environment: str, copy: str) -> str:
+    """What a failed deploy says to put its copy back (U0.11 design §7)."""
+    production = " --production" if environment == "production" else ""
+    return (
+        "Restore the copy saved in step 4: uv run --no-dev python -m scripts.restore "
+        f"{environment} {copy} --counts-from-source --expect-loss{production}. "
+        "See docs/runbooks/restore.md#roll-back-a-deploy"
+    )
 
 
 @dataclass
@@ -40,10 +72,33 @@ class Call:
     stdout: Path | None = None
 
 
+@dataclass
+class Upload:
+    url: str
+    name: str
+    data: bytes  # read when uploaded: the command deletes the file afterwards
+
+
 def kind_of(command: Sequence[str]) -> str:
     """Which step a command belongs to, from its distinctive words."""
     words = set(command)
+    is_age = command[:1] == ["age"]
     rules = [
+        # U0.11: backup and restore, before the deploy's copy rules below.
+        ("scratch-drop", "dropdb" in words and SCRATCH_DB in words),
+        ("scratch-create", "createdb" in words),
+        ("scratch-restore", "pg_restore" in words and SCRATCH_DB in words),
+        ("drop", "dropdb" in words),
+        ("restore", "pg_restore" in words and "--create" in words),
+        ("counts", "cucumber_table_counts" in words or "psql" in words),
+        ("projections", "check_projections" in words),
+        ("decrypt", is_age and "-d" in words),
+        ("encrypt", is_age),
+        ("heartbeat", HEARTBEAT_URL in words),
+        ("alert", DISCORD_WEBHOOK in words),
+        ("upload", "--upload-file" in words),
+        ("stop", "stop" in words),
+        # The deploy.
         ("tag-check", "ls-remote" in words),
         ("stray-check", "status" in words and "--porcelain" in words),
         ("fetch", "fetch" in words),
@@ -87,6 +142,13 @@ class FakeServer:
     clock: datetime = START
     slept: float = 0.0
     running_version: str | None = PREVIOUS
+    # U0.11: what `pg_restore --list` prints; each table count in turn (the
+    # last repeats); what reached the bucket; whether the app is up.
+    listing: str = LISTING
+    table_counts: list[str] = field(default_factory=lambda: [json.dumps(TABLE_COUNTS)])
+    uploads: list[Upload] = field(default_factory=list)
+    encrypted: dict[str, bytes] = field(default_factory=dict)  # name -> plain bytes
+    app_running: bool = True
 
     def tools(self) -> Tools:
         return Tools(
@@ -164,15 +226,41 @@ class FakeServer:
         if kind == "backup" and out is not None:
             out.write_bytes(b"PGDMP pretend database copy")
         if kind == "backup-check":
-            return "; Archive created at 2026-10-13 14:05:00\n; dbname: cucumber\n"
+            return self.listing
         if kind == "image-list":
             return "".join(f"{tag}\n" for tag in self.image_tags)
         if kind == "up":
             self.running_version = env.get("CUCUMBER_VERSION")
+            self.app_running = True
+        if kind == "stop":
+            self.app_running = False
+        if kind in {"encrypt", "decrypt", "upload", "counts"}:
+            return self._backup_answer(kind, command)
         if kind == "logs":
             return "".join(f"{line}\n" for line in APP_LOG[-tail(command) :])
         if kind == "flag":
             return self.flag_output
+        return ""
+
+    def _backup_answer(self, kind: str, command: list[str]) -> str:
+        if kind == "encrypt":
+            source = Path(command[-1])
+            self.encrypted[source.name] = source.read_bytes()
+            option(command, "-o").write_bytes(AGE_HEADER + b"pretend ciphertext")
+        if kind == "decrypt":
+            out = option(command, "-o")
+            is_counts = ".counts.json" in Path(command[-1]).name
+            plain = json.dumps(COUNTS_DOCUMENT).encode() if is_counts else b"PGDMP copy"
+            out.write_bytes(plain)
+        if kind == "upload":
+            sent = option(command, "--upload-file")
+            url = next(word for word in command if word.startswith(R2_URL))
+            self.uploads.append(Upload(url, sent.name, sent.read_bytes()))
+        if kind == "counts":
+            output = self.table_counts[0]
+            if len(self.table_counts) > 1:
+                self.table_counts.pop(0)
+            return output + "\n"
         return ""
 
     # ------------------------------------------------------------- reading
@@ -190,6 +278,11 @@ class FakeServer:
 
     def output(self) -> str:
         return "\n".join(self.said)
+
+
+def option(command: Sequence[str], name: str) -> Path:
+    """The path given after an option, e.g. `-o` or `--upload-file`."""
+    return Path(command[list(command).index(name) + 1])
 
 
 def tail(command: Sequence[str]) -> int:
@@ -225,6 +318,12 @@ def make_home(
         f"DJANGO_ALLOWED_HOSTS={PUBLIC_HOST},localhost\n"
         f"DJANGO_SECRET_KEY={SECRET_VALUE}\n"
         f"DB_OWNER_PASSWORD={OWNER_PASSWORD}\n"
+        f"BACKUP_AGE_PUBLIC_KEY={AGE_PUBLIC_KEY}\n"
+        f"BACKUP_R2_URL={R2_URL}\n"
+        f"BACKUP_R2_ACCESS_KEY_ID={R2_KEY_ID}\n"
+        f"BACKUP_R2_SECRET_ACCESS_KEY={R2_SECRET}\n"
+        f"BACKUP_DISCORD_WEBHOOK={DISCORD_WEBHOOK}\n"
+        f"BACKUP_HEARTBEAT_URL={HEARTBEAT_URL}\n"
     )
     os.chmod(secrets, secrets_mode)
     if current is not None:
