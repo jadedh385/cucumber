@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts.deploy import BACKUPS_KEPT, HEALTH_WAIT_SECONDS, main
-from scripts.server import Place, Tools
+from scripts.deploy import BACKUPS_KEPT, main
+from scripts.server import HEALTH_WAIT_SECONDS, Place, Tools
 from scripts.tests.fake_server import (
     NEW,
     OTHER_SHA,

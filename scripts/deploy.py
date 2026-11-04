@@ -20,25 +20,29 @@ import os
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
+from scripts.backup import upload_copy
 from scripts.next_version import BANGKOK, VERSION_PATTERN
 from scripts.server import (
+    PRIVATE_FILE,
     Place,
     ServerError,
     Tools,
+    app_answers,
     check_secrets_private,
     compose_command,
     compose_environment,
     current_version,
+    format_duration,
     place_for,
+    private_folder,
     read_secrets,
     real_tools,
+    save_checked_copy,
 )
 
-HEALTH_WAIT_SECONDS = 60
-HEALTH_RETRY_SECONDS = 2
 BACKUPS_KEPT = 5
 IMAGES_KEPT = 3
 LOG_LINES_ON_FAILURE = 30
@@ -53,9 +57,6 @@ COMMIT_CHARACTERS = 12
 # `source-2026-10-16-115552`: under `main` or a tag it would take over that
 # build's image (G5 finding 1).
 SOURCE_BUILD_PREFIX = "source-"
-PRIVATE_FOLDER = 0o700
-PRIVATE_FILE = 0o600
-DB_NAME = "cucumber"  # as deploy/compose.server.yaml names it
 # The clone's own virtual environment is never part of the image.
 NOT_A_STRAY = {".venv/"}
 # Python's cache, written by running this command; .dockerignore drops it.
@@ -131,14 +132,6 @@ def backup_name(now: datetime, version: str) -> str:
     return f"{now.astimezone(BANGKOK):%Y-%m-%d-%H%M}-before-{version}.dump"
 
 
-def format_duration(seconds: float) -> str:
-    """E.g. `2 min 41 s`, or `45 s` under a minute."""
-    whole = int(seconds)
-    if whole < 60:
-        return f"{whole} s"
-    return f"{whole // 60} min {whole % 60} s"
-
-
 def images_to_remove(
     tags_newest_first: Sequence[str], keep_also: Sequence[str] = ()
 ) -> list[str]:
@@ -173,14 +166,14 @@ def git_ref(version: str) -> str:
     return version
 
 
-def private_folder(folder: Path) -> None:
-    """Database copies and logs are for the admin only (G4 security review)."""
-    folder.mkdir(mode=PRIVATE_FOLDER, exist_ok=True)
-    folder.chmod(PRIVATE_FOLDER)
-
-
-def restore_line(backup: Path) -> str:
-    return f"Restore the copy saved in step 4: backups/{backup.name}"
+def restore_line(backup: Path, place: Place) -> str:
+    """The one restore command (design §7); production also needs its flag."""
+    production = " --production" if place.environment == "production" else ""
+    return (
+        "Restore the copy saved in step 4: uv run --no-dev python -m "
+        f"scripts.restore {place.environment} {backup.name} --counts-from-source "
+        f"--expect-loss{production}. See docs/runbooks/restore.md#roll-back-a-deploy"
+    )
 
 
 @contextmanager
@@ -354,30 +347,16 @@ def save_copy(run: Deploy) -> Path:
     run.say("Saving a copy of the database")
     private_folder(run.place.backups)
     copy = run.place.backups / backup_name(run.started, run.version)
-    try:
-        copy.touch(mode=PRIVATE_FILE, exist_ok=False)  # never overwrite a copy
-    except FileExistsError:
-        raise ServerError(
-            f"A copy named {copy.name} already exists. Wait a minute and try again"
-        ) from None
-    copy.chmod(PRIVATE_FILE)
-    try:
-        run.compose(
-            "exec", "-T", "db", "pg_dump", "-U", "postgres", "-Fc", DB_NAME, stdout=copy
-        )
-        listing = run.compose("exec", "-T", "db", "pg_restore", "--list", stdin=copy)
-        if not listing.strip():
-            raise ServerError(f"The database copy {copy.name} can't be read")
-    except BaseException:
-        # Even on Ctrl-C: a cut-off copy must never pass for a good one.
-        copy.unlink(missing_ok=True)
-        raise
+    save_checked_copy(run.compose, copy)
     return copy
 
 
 def drop_old_copies(run: Deploy) -> None:
-    """After a good deploy only, so failed tries never push out good copies."""
-    for old in sorted(run.place.backups.glob("*.dump"))[:-BACKUPS_KEPT]:
+    """After a good deploy only, so failed tries never push out good copies.
+
+    Only deploy copies: the nightly copy is the backup's to replace (AC8).
+    """
+    for old in sorted(run.place.backups.glob("*-before-*.dump"))[:-BACKUPS_KEPT]:
         old.unlink()
 
 
@@ -394,7 +373,7 @@ def migrate(run: Deploy, pending: Pending, backup: Path) -> bool:
         still = run.pending().to_run
     except (RuntimeError, ServerError):
         run.say("Couldn't tell which changes were made before it failed.")
-        run.say(restore_line(backup))
+        run.say(restore_line(backup, run.place))
         return False
     applied = [name for name in pending.to_run if name not in still]
     if not applied:
@@ -405,7 +384,7 @@ def migrate(run: Deploy, pending: Pending, backup: Path) -> bool:
         f"These changes were made before it failed: {', '.join(applied)}. "
         "The old version may not work with them."
     )
-    run.say(restore_line(backup))
+    run.say(restore_line(backup, run.place))
     return False
 
 
@@ -425,7 +404,7 @@ def check_guards_again(run: Deploy, backup: Path) -> bool:
             "The database was updated, but its protections are not all on:"
             f" {error}{running if run.previous else ''} {RUNBOOK}"
         )
-    run.say(restore_line(backup))
+    run.say(restore_line(backup, run.place))
     return False
 
 
@@ -451,17 +430,7 @@ def answers(run: Deploy, secrets: Mapping[str, str]) -> bool:
     or the app would refuse the host and redirect to HTTPS (design §6.2).
     """
     run.say("Checking the app answers")
-    url = f"http://127.0.0.1:{secrets['APP_PORT']}/health/"
-    host = secrets["DJANGO_ALLOWED_HOSTS"].split(",")[0].strip()
-    headers = {"Host": host, "X-Forwarded-Proto": "https"}
-    deadline = run.tools.now() + timedelta(seconds=HEALTH_WAIT_SECONDS)
-    while True:
-        status, body = run.tools.get(url, headers)
-        if status == 200 and body.strip() == "ok":
-            return True
-        if run.tools.now() >= deadline:
-            return False
-        run.tools.sleep(HEALTH_RETRY_SECONDS)
+    return app_answers(run.tools, secrets)
 
 
 def show_app_log(run: Deploy) -> None:
@@ -486,7 +455,7 @@ def recover(
         # It may not understand the changed database, so the old one stays off.
         run.place.current.write_text(f"{run.version}\n")
         run.say("The new version changed the database and isn't answering.")
-        run.say(restore_line(backup))
+        run.say(restore_line(backup, run.place))
     elif run.previous is None:
         run.place.current.write_text(f"{run.version}\n")
         run.say(
@@ -539,8 +508,26 @@ def tidy_up(run: Deploy) -> None:
         )
 
 
-def finish(run: Deploy) -> None:
+def send_copy_off_the_mac(run: Deploy, backup: Path) -> None:
+    """Q3 c: a good production deploy's copy goes to the bucket too. The release
+    is done, so a failure here is a note (and a Discord alert), never a failed
+    deploy (design §4.2)."""
+    if run.place.environment != "production":
+        return
+    # The upload's own lines belong in this deploy's log.
+    tools = dataclasses.replace(run.tools, say=run.say)
+    try:
+        sent = upload_copy(run.place, tools, run.shell, backup)
+    except Exception as error:  # nothing here may fail a finished deploy
+        run.say(f"Note: uploading the copy failed ({error}). The deploy itself worked.")
+        return
+    if not sent:
+        run.say("Note: uploading the copy failed. The deploy itself worked.")
+
+
+def finish(run: Deploy, backup: Path) -> None:
     run.place.current.write_text(f"{run.version}\n")
+    send_copy_off_the_mac(run, backup)
     drop_old_copies(run)
     tidy_up(run)
     was = f" (was {run.previous})" if run.previous else ""
@@ -568,7 +555,7 @@ def deploy(run: Deploy) -> int:
         return change(run, pending, backup, secrets)
     except Exception as error:  # anything at all: still say how to restore
         run.stop(error)
-        run.say(restore_line(backup))
+        run.say(restore_line(backup, run.place))
         return 1
 
 
@@ -580,7 +567,7 @@ def change(
         back_to_running_clone(run)
         return 1
     if restart(run, run.version) and answers(run, secrets):
-        finish(run)
+        finish(run, backup)
         return 0
     recover(run, pending, backup, secrets)
     return 1

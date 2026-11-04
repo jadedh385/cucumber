@@ -12,12 +12,21 @@ app's role.
 from typing import Any
 
 from django.core.management.base import BaseCommand
+from django.db import connection, transaction
 
-TABLE_COUNTS_SQL = ""  # the same text as scripts.backup_steps.TABLE_COUNTS_SQL
+from scripts.backup_steps import TABLE_COUNTS_SQL
+
+# Re-exported so the tests can show the command and the scratch count share it.
+__all__ = ["TABLE_COUNTS_SQL", "Command"]
 
 
 class Command(BaseCommand):
     help = "Print, as JSON, the number of rows in every table."
 
     def handle(self, *args: Any, **options: Any) -> None:
-        raise NotImplementedError("U0.11 G3")
+        with transaction.atomic(), connection.cursor() as cursor:
+            # Must be the transaction's first statement.
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            cursor.execute(TABLE_COUNTS_SQL)
+            row = cursor.fetchone()
+        self.stdout.write(row[0] if row and row[0] else "{}")

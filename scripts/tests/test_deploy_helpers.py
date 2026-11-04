@@ -10,14 +10,13 @@ from scripts.deploy import (
     Pending,
     backup_name,
     check_version,
-    format_duration,
     images_to_remove,
     is_version_tag,
     parse_pending,
     source_build,
 )
 from scripts.next_version import VERSION_PATTERN
-from scripts.server import ServerError
+from scripts.server import ServerError, format_duration
 
 GOOD_TAGS = ["2026.10.1", "2026.01.1", "2026.12.15", "2027.03.2"]
 BAD_TAGS = [

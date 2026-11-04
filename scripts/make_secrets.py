@@ -17,6 +17,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from scripts.backup import BACKUP_SECRETS
 from scripts.server import ENVIRONMENTS, ServerError, place_for
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "deploy" / "secrets.env.example"
@@ -81,6 +82,9 @@ def values_for(environment: str, make_random: Callable[[int], str]) -> dict[str,
         "APP_MEMORY_LIMIT": fixed["APP_MEMORY_LIMIT"],
         "DB_MEMORY_LIMIT": fixed["DB_MEMORY_LIMIT"],
         "TUNNEL_MEMORY_LIMIT": fixed["TUNNEL_MEMORY_LIMIT"],
+        # The Owner's, from the accounts (U0.11): the backup refuses to run
+        # until they are filled in.
+        **dict.fromkeys(BACKUP_SECRETS, ""),
     }
 
 

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts.deploy import HEALTH_WAIT_SECONDS, LOG_LINES_ON_FAILURE, main
-from scripts.server import Place
+from scripts.deploy import LOG_LINES_ON_FAILURE, main
+from scripts.server import HEALTH_WAIT_SECONDS, Place
 from scripts.tests.fake_server import (
     APP_LOG,
     NEW,
