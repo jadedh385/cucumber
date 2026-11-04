@@ -226,7 +226,7 @@ ssh -t cucumber-server
 cd ~/cucumber/production/src
 export IMAGE_NAME=cucumber-production CUCUMBER_VERSION="$(cat ../current)"
 dc() { docker compose -p cucumber-production --env-file ../secrets.env -f deploy/compose.server.yaml "$@"; }
-copy=$(ls -t ../backups/*.dump | head -1); echo "$copy"
+copy=$(ls -t ../backups/*-before-*.dump | head -1); echo "$copy"
 dc exec -T db pg_restore --list < "$copy" | grep -c "TABLE DATA"   # a number, no error
 ```
 
@@ -265,8 +265,8 @@ staff note by hand.
 - **Deploy failed, previous version back:** nothing to undo. Read the 30
   log lines the command printed; fix in a pull request; draft again later.
 - **Deploy stopped and says to restore:** the migrations no longer match the
-  previous version. Restore the copy from step 4 with the steps below, with
-  Claude.
+  previous version. Restore the copy from step 4 with
+  [the restore command](#restore-a-copy-production).
 - **Wrong wording after publishing:** edit the release on GitHub; Discord
   keeps the first post, so post a short correction there.
 - **Deploy stopped at "The database's protections are not all on"**: see
@@ -377,27 +377,16 @@ production, and save each in Bitwarden. First used on staging 2026-10-19
 
 ## Restore a copy (production)
 
-As rehearsed on staging in [U0.4a G5](../roadmap/units/u0.4a-g5-verify.md#restore-steps-as-rehearsed),
-with `production` in place of `staging`. Restore a copy into the version that
-was running when it was taken (its file name says which deploy it came before).
-Until U0.11 writes the full restore runbook, do this with Claude.
+The full runbook is [restore.md](restore.md). To put back the copy a deploy
+just took (its name says which deploy it came before), use the command the
+failed deploy printed:
 
 ```bash
-cd ~/cucumber/production/src          # its compose file matches the running version
-export IMAGE_NAME=cucumber-production CUCUMBER_VERSION="$(cat ../current)"
-dc() { docker compose -p cucumber-production --env-file ../secrets.env -f deploy/compose.server.yaml "$@"; }
-copy=../backups/<the copy>.dump
-
-dc stop app                                                      # 1. no writes during the restore
-dc exec -T db pg_restore --list < "$copy" > /dev/null            # 2. the copy reads
-dc exec -T db psql -U postgres -d postgres -c "DROP DATABASE cucumber WITH (FORCE)"   # 3.
-dc exec -T db pg_restore -U postgres --create --exit-on-error -d postgres < "$copy"   # 4.
-dc run --rm -T migrate python manage.py pending_migrations       # 5. expect {"pending": [], "unknown": []}
-dc start app                                                     # 6.
-# 7. /health/ says ok (step 6's first curl)
+cd ~/cucumber/tools
+uv run --no-dev python -m scripts.restore production <the copy>.dump \
+  --counts-from-source --expect-loss --production
 ```
 
-`--create` keeps the database's own settings ("only Cucumber's two roles may
-connect"); `-T` keeps the copy from being corrupted on the way in. If step 5
-lists `pending` migrations, deploy the version named in the copy's file name
-first, then restore.
+It stops the app, replaces the database, checks migrations, protections and
+every table's rows, and ends with `Restore checked: …`. If it says `Deploy
+<version> first`, deploy that version and run it again.

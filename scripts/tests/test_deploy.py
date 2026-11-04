@@ -174,6 +174,28 @@ def test_only_the_last_five_copies_are_kept(tmp_path: Path) -> None:
     assert kept == [*older[-4:], f"2026-10-13-1405-before-{NEW}.dump"]
 
 
+@pytest.mark.parametrize("nightly_day", ["2026-08-01", "2026-11-04"])
+def test_the_five_deploy_copies_and_the_nightly_copy_are_all_kept(
+    tmp_path: Path, nightly_day: str
+) -> None:
+    """U0.11 AC8: the nightly copy neither pushes out a deploy copy nor is
+    pruned by the deploy, whichever way its name sorts."""
+    server = FakeServer()
+    home = make_home(tmp_path)
+    place = Place("staging", home)
+    older = [f"2026-09-0{day}-0900-before-2026.09.{day}.dump" for day in range(1, 7)]
+    nightly = f"{nightly_day}-0200-nightly-2026.10.1.dump"
+    for name in [*older, nightly]:
+        (place.backups / name).write_bytes(b"old copy")
+
+    main(["staging", NEW], server.tools(), shell_environment(home))
+
+    kept = sorted(path.name for path in place.backups.iterdir())
+    deploy_copies = [name for name in kept if "-before-" in name]
+    assert deploy_copies == [*older[-4:], f"2026-10-13-1405-before-{NEW}.dump"]
+    assert nightly in kept
+
+
 # --------------------------------------------------------------- migrations
 @pytest.mark.parametrize(
     ("to_run", "line"),

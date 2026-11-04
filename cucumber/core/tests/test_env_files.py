@@ -8,6 +8,7 @@ import pytest
 from django.conf import settings
 
 from cucumber.env import env
+from scripts.backup import BACKUP_SECRETS
 
 ROOT = Path(settings.BASE_DIR)
 # env("NAME") and settings' required("NAME", …), which reads through env().
@@ -79,7 +80,8 @@ def test_example_holds_no_values() -> None:
 SERVER_EXAMPLE = "deploy/secrets.env.example"
 SERVER_COMPOSE = "deploy/compose.server.yaml"
 # Read by docker compose itself, not by ${...} in the file.
-COMPOSE_OWN = {"COMPOSE_PROFILES"}
+# Read by scripts.backup from the same file (U0.11), not by compose.
+COMPOSE_OWN = {"COMPOSE_PROFILES", *BACKUP_SECRETS}
 # Passed by the deploy and flag commands for each run, never kept in the file.
 DEPLOY_SUPPLIED = {"IMAGE_NAME", "CUCUMBER_VERSION"}
 

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The nightly backup (U0.11 design §4.1). Copy to
+     ~/Library/LaunchAgents/com.southeastcanopy.cucumber-backup.plist on the
+     production Mac as `sawat`, then:
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.southeastcanopy.cucumber-backup.plist
+     A per-user agent, not a boot daemon: Docker Desktop only starts after
+     login. If the Mac is at the FileVault screen at 02:00 no backup runs, and
+     the HetrixTools heartbeat emails after 26 hours. The Mac's clock is set to
+     Bangkok time. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.southeastcanopy.cucumber-backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/uv</string>
+    <string>run</string>
+    <string>--no-dev</string>
+    <string>python</string>
+    <string>-m</string>
+    <string>scripts.backup</string>
+    <string>production</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/sawat/cucumber/tools</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>2</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>/Users/sawat/cucumber/production/logs/backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/sawat/cucumber/production/logs/backup.log</string>
+</dict>
+</plist>

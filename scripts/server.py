@@ -12,7 +12,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
@@ -25,9 +25,14 @@ COMPOSE_FILE = Path("deploy") / "compose.server.yaml"
 SHELL_NAMES = ("PATH", "HOME")
 SHELL_PREFIX = "DOCKER_"
 PRIVATE = 0o077  # group and other permission bits
+PRIVATE_FOLDER = 0o700
+PRIVATE_FILE = 0o600
+DB_NAME = "cucumber"  # as deploy/compose.server.yaml names it
 # A hung build, migration or copy must not hold the deploy lock for ever;
 # the slowest step (a build) takes 1-3 minutes.
 COMMAND_TIMEOUT_SECONDS = 30 * 60
+HEALTH_WAIT_SECONDS = 60
+HEALTH_RETRY_SECONDS = 2
 
 
 class ServerError(Exception):
@@ -244,3 +249,84 @@ def compose_command(place: Place, *args: str, src: Path | None = None) -> list[s
         "-f", str(compose_file),
         *args,
     ]  # fmt: skip
+
+
+def private_folder(folder: Path) -> None:
+    """Database copies and logs are for the admin only (G4 security review)."""
+    folder.mkdir(mode=PRIVATE_FOLDER, exist_ok=True)
+    folder.chmod(PRIVATE_FOLDER)
+
+
+def new_copy_file(copy: Path) -> None:
+    """An empty private file for a database copy; never overwrites one."""
+    try:
+        copy.touch(mode=PRIVATE_FILE, exist_ok=False)
+    except FileExistsError:
+        raise ServerError(
+            f"A copy named {copy.name} already exists. Wait a minute and try again"
+        ) from None
+    copy.chmod(PRIVATE_FILE)
+
+
+def dump_copy(compose: Callable[..., str], copy: Path) -> None:
+    compose(
+        "exec", "-T", "db", "pg_dump", "-U", "postgres", "-Fc", DB_NAME, stdout=copy
+    )
+
+
+def check_copy(
+    compose: Callable[..., str], copy: Path, *, may_be_empty: bool = False
+) -> None:
+    """`pg_restore --list` must show table data, as release.md §5 does.
+
+    `may_be_empty`: a first deploy's database has no tables yet, so its copy
+    only has to list something.
+    """
+    listing = compose("exec", "-T", "db", "pg_restore", "--list", stdin=copy)
+    has_data = "TABLE DATA" in listing or (may_be_empty and bool(listing.strip()))
+    if not has_data:
+        raise ServerError(f"The database copy {copy.name} can't be read")
+
+
+def save_checked_copy(
+    compose: Callable[..., str], copy: Path, *, may_be_empty: bool = False
+) -> None:
+    """Dump the database into `copy` and prove it reads. A copy that fails
+    either is deleted, even on Ctrl-C, so a cut-off one never passes for good.
+
+    `compose` is `Deploy.compose`: `docker compose` for the environment.
+    """
+    new_copy_file(copy)
+    try:
+        dump_copy(compose, copy)
+        check_copy(compose, copy, may_be_empty=may_be_empty)
+    except BaseException:
+        copy.unlink(missing_ok=True)
+        raise
+
+
+def format_duration(seconds: float) -> str:
+    """E.g. `2 min 41 s`, or `45 s` under a minute."""
+    whole = int(seconds)
+    if whole < 60:
+        return f"{whole} s"
+    return f"{whole // 60} min {whole % 60} s"
+
+
+def app_answers(tools: Tools, secrets: Mapping[str, str]) -> bool:
+    """/health/ says "ok" within HEALTH_WAIT_SECONDS.
+
+    Asked like Cloudflare asks: the public host name and the HTTPS header,
+    or the app would refuse the host and redirect to HTTPS (U0.4a design §6.2).
+    """
+    url = f"http://127.0.0.1:{secrets['APP_PORT']}/health/"
+    host = secrets["DJANGO_ALLOWED_HOSTS"].split(",")[0].strip()
+    headers = {"Host": host, "X-Forwarded-Proto": "https"}
+    deadline = tools.now() + timedelta(seconds=HEALTH_WAIT_SECONDS)
+    while True:
+        status, body = tools.get(url, headers)
+        if status == 200 and body.strip() == "ok":
+            return True
+        if tools.now() >= deadline:
+            return False
+        tools.sleep(HEALTH_RETRY_SECONDS)

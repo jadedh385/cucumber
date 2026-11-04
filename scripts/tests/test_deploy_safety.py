@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts.deploy import BACKUPS_KEPT, HEALTH_WAIT_SECONDS, main
-from scripts.server import Place, Tools
+from scripts.deploy import BACKUPS_KEPT, main
+from scripts.server import HEALTH_WAIT_SECONDS, Place, Tools
 from scripts.tests.fake_server import (
     NEW,
     OTHER_SHA,
@@ -21,6 +21,7 @@ from scripts.tests.fake_server import (
     SHA,
     FakeServer,
     make_home,
+    rollback_line,
     shell_environment,
 )
 
@@ -102,7 +103,7 @@ def test_an_unexpected_error_after_the_copy_still_says_how_to_restore(
 
     assert code == 1
     assert server.said[-2].startswith("Stopped: pretend surprise")
-    assert server.said[-1] == f"Restore the copy saved in step 4: backups/{BACKUP_NAME}"
+    assert server.said[-1] == rollback_line("staging", BACKUP_NAME)
 
 
 # ------------------------------------------------------------ database copies

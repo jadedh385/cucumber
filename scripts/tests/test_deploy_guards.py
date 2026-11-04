@@ -14,6 +14,7 @@ from scripts.tests.fake_server import (
     PREVIOUS,
     FakeServer,
     make_home,
+    rollback_line,
     shell_environment,
 )
 
@@ -104,5 +105,5 @@ def test_protections_off_after_migrating_stop_before_the_restart(
     assert BROKEN in output
     assert f"The app was not restarted, so {PREVIOUS} is still running." in output
     assert "See the release runbook." in output
-    assert server.said[-1] == f"Restore the copy saved in step 4: backups/{BACKUP_NAME}"
+    assert server.said[-1] == rollback_line("staging", BACKUP_NAME)
     assert place.current.read_text().strip() == PREVIOUS

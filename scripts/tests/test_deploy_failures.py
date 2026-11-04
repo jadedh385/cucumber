@@ -8,14 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from scripts.deploy import HEALTH_WAIT_SECONDS, LOG_LINES_ON_FAILURE, main
-from scripts.server import Place
+from scripts.deploy import LOG_LINES_ON_FAILURE, main
+from scripts.server import HEALTH_WAIT_SECONDS, Place
 from scripts.tests.fake_server import (
     APP_LOG,
     NEW,
     PREVIOUS,
     FakeServer,
     make_home,
+    rollback_line,
     shell_environment,
 )
 
@@ -121,7 +122,7 @@ def test_a_migration_failing_halfway_says_to_restore_the_copy(
     assert code == 1
     assert "up" not in server.kinds()
     assert "core.0005_a" in server.output()
-    restore = f"Restore the copy saved in step 4: backups/{BACKUP_NAME}"
+    restore = rollback_line("staging", BACKUP_NAME)
     assert restore in server.output()
 
 
@@ -174,7 +175,7 @@ def test_no_answer_after_database_changes_says_to_restore(tmp_path: Path) -> Non
     assert len(server.all("up")) == 1, "must not put back a version the database left"
     output = server.output()
     assert "The new version changed the database and isn't answering." in output
-    assert f"Restore the copy saved in step 4: backups/{BACKUP_NAME}" in output
+    assert rollback_line("staging", BACKUP_NAME) in output
     assert "app" in server.first("logs").command
     assert LOG_LINES_ON_FAILURE == 30
     assert APP_LOG[-1] in output
@@ -192,6 +193,27 @@ def test_a_first_deploy_has_no_previous_version(tmp_path: Path) -> None:
     assert server.said[-1].startswith(f"Done: staging now runs {NEW}")
     assert "(was" not in server.said[-1]
     assert place.current.read_text().strip() == NEW
+
+
+# An empty database's copy lists no table data (the CI rehearsal, a new host).
+EMPTY_LISTING = "; Archive created at 2026-11-04 21:51:14\n; dbname: cucumber\n"
+
+
+def test_a_first_deploy_saves_a_copy_of_an_empty_database(tmp_path: Path) -> None:
+    server = FakeServer(running_version=None, listing=EMPTY_LISTING)
+
+    code, _ = deploy(tmp_path, server, current=None)
+
+    assert code == 0, server.output()
+
+
+def test_a_later_deploy_refuses_a_copy_without_table_data(tmp_path: Path) -> None:
+    server = FakeServer(listing=EMPTY_LISTING)
+
+    code, _ = deploy(tmp_path, server)
+
+    assert code == 1
+    assert "can't be read" in server.output()
 
 
 def test_a_first_deploy_that_does_not_answer_says_there_is_nothing_to_go_back_to(
