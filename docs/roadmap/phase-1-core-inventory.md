@@ -139,7 +139,10 @@ subculture) — depth features follow in Phase 2.
   map statuses; rebuild batches; generate opening `Intake` events; old land and
   nursery stock (≈ 47 Hoya) included. Map V.2 locations per D-14:
   `Nursery` → `Lab`, `Land` → `Nursery`. Plants named with `???` (e.g.
-  `PHL005`) are renamed under the D-19 standard before import (U0.2 Q6).
+  `PHL005`) are renamed under the D-19 standard before import (U0.2 Q6). A
+  leading genus word is removed from each name (U1.1 AC8). Once plants are
+  added on production, switch `plants_add` on, and remove the flag one release
+  later (U1.1 Q6).
 - **Acceptance:** reconciliation report: every V.2 row is imported, merged, or
   rejected with a reason; counts per SKU match V.2 totals.
 - **Gate focus:** G2 dry-run on a copy, idempotent re-run · G5 Owner signs the
