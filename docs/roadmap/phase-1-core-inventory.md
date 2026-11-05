@@ -11,9 +11,10 @@ subculture) — depth features follow in Phase 2.
 ### U1.1 · Plant registry (mother plant inventory)
 - **Size:** M · **Deps:** U0.7, U0.8, U0.9, U0.10
 - **Source:** SOP-1, SOP §3 sources; deck 01 "Mother Plant Inventory"
-- **Scope:** create / view / search plants: genus, full name, source, notes,
-  acquisition date. Duplicate check (genus + name) before create. New plants
-  start as `Collection`.
+- **Scope:** create / view / search plants: genus, full name, source, notes.
+  Duplicate check (genus + name) before create. A plant we hold starts as
+  `Collection`; one we only want starts as `Candidate` (U1.1 Q2). No acquisition
+  date (U1.1 Q3, Owner 2026-11-05); revisit when a need comes up.
 - **Acceptance:** search shows likely duplicates before save, Retired plants
   included; `PLT-` ID assigned; unidentified plants are valid but need a
   human-readable name, no `???` (U0.2 Q6). Naming rules come from D-19.
@@ -138,7 +139,10 @@ subculture) — depth features follow in Phase 2.
   map statuses; rebuild batches; generate opening `Intake` events; old land and
   nursery stock (≈ 47 Hoya) included. Map V.2 locations per D-14:
   `Nursery` → `Lab`, `Land` → `Nursery`. Plants named with `???` (e.g.
-  `PHL005`) are renamed under the D-19 standard before import (U0.2 Q6).
+  `PHL005`) are renamed under the D-19 standard before import (U0.2 Q6). A
+  leading genus word is removed from each name (U1.1 AC8). Once plants are
+  added on production, switch `plants_add` on, and remove the flag one release
+  later (U1.1 Q6).
 - **Acceptance:** reconciliation report: every V.2 row is imported, merged, or
   rejected with a reason; counts per SKU match V.2 totals.
 - **Gate focus:** G2 dry-run on a copy, idempotent re-run · G5 Owner signs the
