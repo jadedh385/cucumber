@@ -122,6 +122,7 @@ PAGE_ROWS = {
     "plant": Permission.VIEW_PLANTS,
     "plant_edit": Permission.VIEW_PLANTS,
     "plant_new": Permission.LOG_WORK,
+    "plant_move": Permission.PLANT_LIFECYCLE,  # U1.2 design §9 (review F3)
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

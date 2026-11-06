@@ -17,6 +17,11 @@ from cucumber.plants.models import Plant, Sku
 from cucumber.references.models import Genus
 
 
+def next_sku(genus_code: str) -> str:
+    """The genus's next SKU, read without a lock or an insert (U1.2 §4.3)."""
+    raise NotImplementedError("U1.2 G3")
+
+
 def issue_next_sku(plant_id: int, genus_code: str, assigned_by: User) -> str:
     """Add the genus's next SKU to the register, issued to the plant (AC10).
 

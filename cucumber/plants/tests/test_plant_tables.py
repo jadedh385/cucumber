@@ -238,10 +238,21 @@ def test_ac5b_only_purchases_have_a_vendor_or_zoho_ref(
         make_plant(user, source=source, status=status, **{link: value})
 
 
-def test_only_a_candidate_may_have_no_source(user: int) -> None:
-    make_plant(user, full_name="Birkin", status="candidate", source=None)
-    with refused_by("plant_source_required"):
-        make_plant(user, source=None)
+@pytest.mark.parametrize("status", ["candidate", "retired", "voided"])
+def test_a_candidate_retired_or_voided_plant_may_have_no_source(
+    user: int, status: str
+) -> None:
+    """U1.2 Q3 at G1: plants 0006 adds Retired and Voided."""
+    assert make_plant(user, full_name="Birkin", status=status, source=None)
+
+
+@pytest.mark.parametrize("status", ["collection", "portfolio"])
+def test_a_collection_or_portfolio_plant_needs_a_source(user: int, status: str) -> None:
+    plant = make_plant(user)
+    if status == "portfolio":
+        give_sku(plant, "PHL004", user)
+    with refused_by("plant_source_required"), as_system():
+        update("plants", plant, {"status": status, "source": None})
 
 
 @pytest.mark.parametrize(

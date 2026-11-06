@@ -34,7 +34,7 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.VOID_OR_CORRECT, {A, S}, Built.SERVICES),
     (Permission.REVIEW_VOIDS, {A}, Built.SERVICES),
     (Permission.ENTER_FOR_OTHERS, {A, S}, Built.SERVICES),
-    (Permission.PLANT_LIFECYCLE, {A}, Built.SERVICES),
+    (Permission.PLANT_LIFECYCLE, {A}, Built.BOTH),  # U1.2 design §9
     (Permission.RECLASSIFY_GENUS, {A}, Built.SERVICES),
     # U1.1 design §12: four rows, after the other plant rows (G2's order).
     (Permission.VIEW_PLANTS, {A, S, T, R}, Built.PAGES),
@@ -147,6 +147,13 @@ def test_u11_the_window_row_is_narrowed_by_too_late() -> None:
     """Design §12: `FIX_OWN_PLANT` is narrowed by `plant_fix_too_late`."""
     assert row_of(Permission.FIX_OWN_PLANT).narrowed_by == "plant_fix_too_late"
     assert "plant_fix_too_late" in MESSAGES
+
+
+def test_u12_the_lifecycle_row_names_bring_back() -> None:
+    """U1.2 design §9: the label the roles matrix shows."""
+    assert row_of(Permission.PLANT_LIFECYCLE).label == (
+        "Promote / demote / retire / bring back / void a plant, assign SKU"
+    )
 
 
 # ------------------------------------------------- nothing else decides (AC3)

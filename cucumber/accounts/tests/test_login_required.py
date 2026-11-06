@@ -41,6 +41,11 @@ U05_PAGES = {
 CONVERTER = re.compile(r"<(?:\w+:)?\w+>")
 
 
+def filled(found: re.Match[str]) -> str:
+    """A value the converter takes: `1`, or a move for U1.2's `move` (§10)."""
+    return "promote" if found.group().startswith("<move:") else "1"
+
+
 def every_page(
     patterns: list[URLPattern | URLResolver] | None = None, prefix: str = ""
 ) -> Iterator[tuple[str, str]]:
@@ -53,7 +58,7 @@ def every_page(
         if isinstance(pattern, URLResolver):
             yield from every_page(pattern.url_patterns, route)
         else:
-            yield str(pattern.name), "/" + CONVERTER.sub("1", route)
+            yield str(pattern.name), "/" + CONVERTER.sub(filled, route)
 
 
 def test_the_walk_finds_every_page() -> None:
