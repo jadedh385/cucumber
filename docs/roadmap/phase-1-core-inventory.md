@@ -128,6 +128,7 @@ subculture) — depth features follow in Phase 2.
 - **Acceptance:** Purchase without vendor or `zoho_ref` is accepted and listed on
   "Zoho link missing"; promotion to Portfolio is refused until both are set
   (U0.2 Q2); non-Owner never sees `zoho_ref` in UI or API.
+- **From U1.2 G0 (2026-11-06):** linking a vendor and Zoho reference to a plant whose source is not `Purchase` switches it to `Purchase` in the same step. The database refuses a `Portfolio` Purchase plant without both, so this cannot be two steps. Plants marked `Unknown` or `Gift` can be promoted in U1.2 with no link.
 - **G0 to settle:** convention when one Zoho expense covers several plants
   (several `PLT-` IDs in the reference field, or one per line item).
 - **Gate focus:** G4 security review on field-level permission.
