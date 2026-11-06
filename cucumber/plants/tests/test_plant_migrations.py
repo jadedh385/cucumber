@@ -39,7 +39,7 @@ from cucumber.core.tests.rows import (
     refused_by,
     run,
 )
-from cucumber.core.tests.stock import make_staff
+from cucumber.core.tests.stock import make_staff, restore_reference_rows
 from cucumber.core.tests.trail import (
     as_system,
     audit_mark,
@@ -266,6 +266,7 @@ PLANTS_0006 = "0006_source_rule"
 
 def source_less(status: str, name: str = "No source") -> int:
     """A plant with no source, written straight into the table."""
+    restore_reference_rows()  # the earlier tests' flush emptied the reasons
     maker = make_staff(f"maker_{name.replace(' ', '_')}", None)
     return make_plant(maker.pk, full_name=name, status=status, source=None)
 

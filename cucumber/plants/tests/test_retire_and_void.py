@@ -301,7 +301,7 @@ def test_q1_a_switched_off_reason_is_refused(admin: User, user: int) -> None:
         ("", "status_note_required"),
         ("   ", "status_note_required"),
         ("x" * 501, "reason_note_too_long"),
-        ("rot​", "plant_note_chars"),
+        ("rot\u200b", "plant_note_chars"),
     ],
     ids=["blank", "spaces", "too-long", "hidden-character"],
 )

@@ -12,6 +12,7 @@ the "taken meanwhile" words follow §4.3 ("PHL002 promoted to Portfolio
 (PHL001 was taken meanwhile).").
 """
 
+import html
 import re
 
 import pytest
@@ -23,9 +24,11 @@ from cucumber.core.tests.rows import give_sku, insert
 from cucumber.core.tests.trail import NO_LONGER_GROWN, as_system
 from cucumber.ids.formats import plant_id
 from cucumber.plants.lifecycle import Move, change_status
+from cucumber.plants.search import search_plants
 from cucumber.plants.services import reclassify_genus
 from cucumber.plants.tests.conftest import (
     ALLOWED,
+    FROM_FOR,
     NON_ADMINS,
     a_change,
     history_of,
@@ -58,7 +61,7 @@ def page_of(plant: int, move: str = "") -> str:
 
 def words(response: Response) -> str:
     """The page's text without tags, spaces collapsed."""
-    return " ".join(re.sub(r"<[^>]+>", " ", text(response)).split())
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text(response))).split())
 
 
 def field_names(response: Response) -> set[str]:
@@ -201,19 +204,22 @@ def test_s10_another_method_is_a_405(admin_client: Client, user: int) -> None:
     assert admin_client.put(page_of(plant, Move.RETIRE)).status_code == 405
 
 
+@pytest.mark.parametrize("move", list(Move))
 @pytest.mark.parametrize("method", ["get", "post"])
 @pytest.mark.parametrize("person", NON_ADMINS)
 def test_ac11_anyone_else_gets_the_403_page_and_nothing_changes(
-    person: str, method: str, user: int, request: pytest.FixtureRequest
+    person: str, method: str, move: Move, user: int, request: pytest.FixtureRequest
 ) -> None:
-    plant = plant_in("collection", user)
+    status = FROM_FOR[move]
+    plant = plant_in(status, user, sku="PHL004" if status == "portfolio" else None)
+    before = status_of(plant)
     client = client_of(request.getfixturevalue(person))
-    fields = {"from_status": "collection", "reason_code": NO_LONGER_GROWN, "note": NOTE}
+    fields = {"from_status": status, "reason_code": NO_LONGER_GROWN, "note": NOTE}
 
-    response = getattr(client, method)(page_of(plant, Move.RETIRE), fields)
+    response = getattr(client, method)(page_of(plant, move), fields)
 
     assert response.status_code == 403
-    assert status_of(plant)[0] == "collection"
+    assert status_of(plant) == before
     assert history_of(plant) == []
 
 
@@ -301,11 +307,12 @@ def test_ac12_a_second_tap_lands_on_the_plant_with_the_same_message(
     plant = plant_in("collection", user)
     fields = {"from_status": "collection", "previewed_sku": "PHL001"}
     admin_client.post(page_of(plant, Move.PROMOTE), fields)
+    admin_client.get(page_of(plant))  # reads the first tap's message
 
     again = admin_client.post(page_of(plant, Move.PROMOTE), fields, follow=True)
 
     assert again.redirect_chain[-1][0] == page_of(plant)
-    assert "PHL001 promoted to Portfolio." in words(again)
+    assert words(again).count("PHL001 promoted to Portfolio.") == 1
     assert len(history_of(plant)) == 1
 
 
@@ -391,3 +398,19 @@ def test_s6_2_no_history_no_section(tech: User, user: int) -> None:
 
     assert "Status history" not in shown
     assert "Promoted by" not in shown
+
+
+def test_ac15_a_promoted_plant_is_found_by_its_sku_and_listed_by_it(
+    admin_client: Client, user: int
+) -> None:
+    plant = plant_in("collection", user, full_name="gloriosum")
+    admin_client.post(
+        page_of(plant, Move.PROMOTE),
+        {"from_status": "collection", "previewed_sku": "PHL001"},
+    )
+
+    opened = search_plants("PHL001").opens
+    listed = words(admin_client.get("/plants/"))
+
+    assert opened is not None and opened.pk == plant
+    assert "PHL001" in listed and "gloriosum" in listed

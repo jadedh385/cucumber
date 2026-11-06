@@ -225,7 +225,9 @@ def insert_reference_rows() -> None:
         INSERT INTO media_codes (code, label, active) VALUES ('M001', 'M001', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO reasons (code, label, applies_to, active)
-            VALUES ('void_wrong_batch', 'Wrong batch', 'void', true)
+            VALUES ('void_wrong_batch', 'Wrong batch', 'void', true),
+                   ('void_duplicate_entry', 'Duplicate entry', 'void', true),
+                   ('retire_no_longer_grown', 'No longer grown', 'retire', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO container_types (code, label, active)
             VALUES ('magenta_box', 'Magenta box', true) ON CONFLICT DO NOTHING;
