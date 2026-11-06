@@ -414,14 +414,16 @@ def test_ac14_correct_shows_only_the_open_fields(
 def test_ac14_a_saved_correction_lands_on_the_plant(tech: User, admin: User) -> None:
     plant = plant_made_by(admin, LATE)
 
-    response = client_of(tech).post(
+    client = client_of(tech)  # the message waits in this client's session
+
+    response = client.post(
         page_of(plant, "edit"), {"source": "gift", "source_note": "", "notes": "moved"}
     )
 
     assert response.status_code == 302
     assert redirect_target(response)[0] == page_of(plant)
     assert Plant.objects.get(pk=plant).notes == "moved"
-    assert "Saved." in text(client_of(tech).get(page_of(plant)))
+    assert "Saved." in text(client.get(page_of(plant)))
 
 
 def test_ac14_a_forged_name_change_is_a_403(tech: User, admin: User) -> None:

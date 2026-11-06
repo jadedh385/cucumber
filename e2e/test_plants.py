@@ -56,7 +56,7 @@ def test_a_tech_registers_after_checking_the_duplicates_and_corrects_notes(
     page.get_by_label("Genus").select_option("PHL")
     page.get_by_label("Name").fill("pink princes")
     page.get_by_label("Yes, we have it").check()
-    page.get_by_label("Source").select_option("gift")
+    page.get_by_label("Source", exact=True).select_option("gift")
     tap(page, page.get_by_role("button", name="Save"))
 
     expect(page.get_by_text("Check these first")).to_be_visible()

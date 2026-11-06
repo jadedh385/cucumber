@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load i18n kit %}
+{% comment %}
+  The Plants page (U1.1 §3): the search box, the list or the results as the
+  kit's table (cards on a phone), 50 a page. The phone icon in the top bar
+  lands here with the box ready to type (Q1 a).
+{% endcomment %}
+{% block title %}{% translate "Plants" %}{% endblock %}
+{% block content %}
+<div class="mb-4 flex items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">{% translate "Plants" %}</h1>
+  {% if may_register %}<a class="btn btn-primary" href="{% url 'plant_new' %}">{% translate "Register plant" %}</a>{% endif %}
+</div>
+<form method="get" action="{% url 'plants' %}" role="search" class="mb-4 flex gap-2">
+  <input type="search" name="q" value="{{ q }}" maxlength="200" autofocus class="input w-full" aria-label="{% translate 'Search plants' %}" placeholder="{% translate 'Search plants' %}">
+  <button type="submit" class="btn btn-primary">{% include "kit/icon.html" with name="search" %}<span class="sr-only">{% translate "Search" %}</span></button>
+</form>
+{% kit_table table %}
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% else %}<span></span>{% endif %}
+  <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="btn" href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}">{% translate "Next" %}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

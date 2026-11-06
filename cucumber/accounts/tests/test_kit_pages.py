@@ -34,10 +34,11 @@ TAKEN = "Another account already uses this email."
 NO_WORK = "No work to show yet. Lab work will appear here."
 # Home's tiles: every menu item the person may open but Home (§10.1, §12).
 TILES = {
-    Role.ADMIN: {"/staff/", "/lists/", "/practice/", "/account/"},
-    Role.SUPERVISOR: {"/practice/", "/account/"},
-    Role.TECH: {"/practice/", "/account/"},
-    Role.READ_ONLY: {"/practice/", "/account/"},
+    # U1.1: Plants for every role; Staff and Lists are under Admin (Q2 a).
+    Role.ADMIN: {"/plants/", "/admin/", "/practice/", "/account/"},
+    Role.SUPERVISOR: {"/plants/", "/practice/", "/account/"},
+    Role.TECH: {"/plants/", "/practice/", "/account/"},
+    Role.READ_ONLY: {"/plants/", "/practice/", "/account/"},
     None: {"/practice/", "/account/"},
 }
 

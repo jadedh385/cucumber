@@ -107,8 +107,9 @@ def test_other_roles_get_the_403_page_and_no_link(role: Role | None) -> None:
     assert f'href="{LISTS}"' not in text(client.get("/"))
 
 
-def test_the_admin_has_a_lists_link_in_the_menu(owner: Client) -> None:
-    assert f'href="{LISTS}"' in text(owner.get("/"))
+def test_the_admin_has_a_lists_link_on_the_admin_page(owner: Client) -> None:
+    """Lists is under the Admin menu item since U1.1 (Q2 a)."""
+    assert f'href="{LISTS}"' in text(owner.get("/admin/"))
 
 
 # ------------------------------------------------- item and Add pages (§4)
@@ -324,7 +325,7 @@ def test_a_refused_plain_save_keeps_lists_current_in_the_menu(
     """G4: the item page drawn at a button's address is still a Lists page."""
     html = text(owner.post(page_of(M, "M001", action), data))
 
-    links = re.findall(rf'<a\b[^>]*href="{LISTS}"[^>]*>', html)
+    links = re.findall(r'<a\b[^>]*href="/admin/"[^>]*>', html)  # Lists is under Admin
     assert links
     assert all('aria-current="page"' in link for link in links)
 

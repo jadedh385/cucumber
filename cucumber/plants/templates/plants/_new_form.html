@@ -1,0 +1,26 @@
+{% comment %}
+  The Register form, alone: the page includes it, and a refused HTMX save
+  answers with it (U1.1 §4). The "Check these first" panel sits above Save.
+{% endcomment %}{% load i18n %}<form method="post" action="{{ action }}" novalidate hx-post="{{ action }}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="this" hx-swap="outerHTML">
+  {% csrf_token %}
+  {{ form }}
+  {% if taken %}<p class="mb-4"><a class="link" href="{% url 'plant' taken.1.pk %}">{% blocktranslate with label=taken.0 %}Open {{ label }}{% endblocktranslate %}</a></p>{% endif %}
+  {% if duplicates %}
+  <section class="alert alert-warning mb-4 flex-col items-start" aria-labelledby="check-first">
+    <h2 id="check-first" class="font-semibold">{% translate "Check these first" %}</h2>
+    <ul class="flex flex-col gap-2">
+      {% for label, found in duplicates %}
+      <li><a class="link min-h-11" href="{% url 'plant' found.pk %}">{{ label }} · {{ found.genus.name }} {{ found.full_name }}</a>{% if found.status == "retired" %} <span class="badge">{% translate "Retired" %}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if fix %}
+  <button type="submit" class="btn btn-secondary btn-block mb-2" name="full_name" value="{{ fix }}">{% blocktranslate %}Save as <em>{{ fix }}</em>{% endblocktranslate %}</button>
+  {% endif %}
+  {% if fix is not None and can_keep %}
+  <button type="submit" class="btn btn-outline btn-block mb-2" name="keep_genus_word" value="on">{% translate "Keep as typed" %}</button>
+  {% endif %}
+  {% if duplicates %}{% translate "None of these: save" as save_label %}{% else %}{% translate "Save" as save_label %}{% endif %}
+  {% include "kit/_submit.html" with save=save_label %}
+</form>

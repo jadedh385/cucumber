@@ -161,6 +161,7 @@ def test_0005_is_audited_as_system_and_its_undo_removes_the_flag() -> None:
 @pytest.mark.usefixtures("forward_again")
 def test_0005_undo_removes_the_flags_group_rows_first() -> None:
     migration(PLANTS_0005)
+    migrate(PLANTS_0004)  # a flushed database has no flag: put it back
     migrate(PLANTS_0005)
     with as_system():
         group, _ = Group.objects.get_or_create(name="owner")

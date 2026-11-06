@@ -26,22 +26,33 @@ class MenuItem:
 MENU: tuple[MenuItem, ...] = (
     MenuItem(_("Home"), "home", Permission.OWN_ACCOUNT, "home", frozenset({"home"})),
     MenuItem(
-        _("Staff"),
-        "staff",
+        _("Plants"),
+        "plants",
+        Permission.VIEW_PLANTS,
+        "leaf",
+        frozenset({"plants", "plant", "plant_new", "plant_edit"}),
+    ),  # U1.1 §12
+    # Staff and Lists are under Admin (U1.1 Q2 a): the menu holds five items.
+    MenuItem(
+        _("Admin"),
+        "admin_home",
         Permission.MANAGE_USERS,
         "users",
-        frozenset({"staff", "staff_new", "staff_detail"}),
-    ),
-    MenuItem(
-        _("Lists"),
-        "lists",
-        Permission.EDIT_REFERENCE_LISTS,
-        "list",
-        # A refused plain save draws the item page at its button's address (G4).
         frozenset(
-            {"lists", "list_item", "list_item_new", "list_item_label", "list_item_off"}
+            {
+                "admin_home",
+                "staff",
+                "staff_new",
+                "staff_detail",
+                # A refused plain save draws the item page at its button's address.
+                "lists",
+                "list_item",
+                "list_item_new",
+                "list_item_label",
+                "list_item_off",
+            }
         ),
-    ),  # U0.10b §3
+    ),
     MenuItem(
         _("Practice"),
         "practice",

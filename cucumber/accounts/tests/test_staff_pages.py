@@ -55,8 +55,9 @@ def assert_never_kept(password: str, response: Response, logs: str) -> None:
 
 
 # ------------------------------------------------------------------- home
-def test_the_admin_sees_a_link_to_staff_on_home(owner_client: Client) -> None:
-    assert 'href="/staff/"' in text(owner_client.get(HOME))
+def test_the_admin_sees_a_link_to_admin_on_home(owner_client: Client) -> None:
+    """Staff is under the Admin item since U1.1 (Q2 a)."""
+    assert 'href="/admin/"' in text(owner_client.get(HOME))
 
 
 def test_a_tech_sees_no_link_to_staff(gene_client: Client) -> None:

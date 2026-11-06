@@ -1,15 +1,31 @@
 """Rules for the plants app. Views call these; they never hold rules themselves."""
 
+import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 
 from django.contrib.auth.models import User
-from django.db.models import Q, QuerySet
+from django.db import connection
+from django.db.models import Q, QuerySet, Value
+from waffle.models import Flag
 
-from cucumber.accounts.permissions import Permission, require
+from cucumber.accounts.permissions import (
+    NotAllowed,
+    Permission,
+    may,
+    require,
+    standing,
+)
 from cucumber.core.audit import audited
-from cucumber.core.refusals import Refused, database_refusals, refuse
+from cucumber.core.expressions import TransactionNow
+from cucumber.core.refusals import (
+    Refused,
+    database_refusals,
+    message_for,
+    refuse,
+)
 from cucumber.events.permissions import UNDO_WINDOW
+from cucumber.ids.formats import plant_id as plant_label
 from cucumber.ids.issuing import issue_next_sku
 from cucumber.plants.models import (
     Plant,
@@ -17,12 +33,16 @@ from cucumber.plants.models import (
     PlantStatus,
     PlantStatusChange,
     Sku,
+    name_key_of,
 )
+from cucumber.plants.names import genus_word_fix
+from cucumber.references.labels import has_hidden_character
 from cucumber.references.lists import ListName
 from cucumber.references.models import Genus
 from cucumber.references.reading import check_active
 
 GENUS_RECLASSIFIED = "genus reclassified"
+PLANTS_ADD_FLAG = "plants_add"
 
 
 def zoho_link_missing() -> QuerySet[Plant]:
@@ -126,24 +146,226 @@ class GenusWordRefused(Refused):
         self.fixed = fixed
 
 
+class NoteRefused(Refused):
+    """A note rule broke; `field` is the note it was (source_note or notes)."""
+
+    def __init__(self, rule: str, field: str) -> None:
+        super().__init__(rule, message_for(rule))
+        self.field = field
+
+
 def may_add_plants(user: User) -> bool:
-    raise NotImplementedError("U1.1 G3")
+    """The flag is on for this account and its role may register (AC12)."""
+    current = standing(user)
+    if not current.is_active or not may(current.role, Permission.LOG_WORK):
+        return False
+    flag = Flag.objects.filter(name=PLANTS_ADD_FLAG).first()
+    return flag is not None and bool(flag.is_active_for_user(user))  # missing is off
+
+
+def tidy_text(text: str) -> str:
+    """NFC, every space-like character a plain space, trimmed (review F4)."""
+    folded = unicodedata.normalize("NFC", text)
+    spaced = "".join(" " if unicodedata.category(c) == "Zs" else c for c in folded)
+    return spaced.strip()
+
+
+def _checked_note(text: str, field: str) -> str:
+    note = tidy_text(text)
+    if has_hidden_character(note):
+        raise NoteRefused("plant_note_chars", field)
+    if len(note) > LONGEST_NOTE:
+        raise NoteRefused("plant_note_too_long", field)
+    return note
 
 
 def checked_name(genus: Genus, typed: str, by: User, keep_genus_word: bool) -> str:
-    raise NotImplementedError("U1.1 G3")
+    """The name as it is stored, or a refusal (design §6.2, AC8)."""
+    if keep_genus_word and not may(standing(by).role, Permission.CORRECT_PLANT_NAME):
+        raise NotAllowed("role_not_allowed")
+    name = tidy_text(typed)
+    if not name or "?" in name:
+        raise refuse("plant_name_valid")
+    if len(name) > LONGEST_NAME:
+        raise refuse("plant_name_too_long")
+    if has_hidden_character(name):
+        raise refuse("plant_name_chars")
+    fixed = genus_word_fix(genus.name, name)
+    if fixed is not None and not keep_genus_word:
+        rule = "plant_name_starts_with_genus" if fixed else "plant_name_is_the_genus"
+        raise GenusWordRefused(fixed, message_for(rule))
+    return name
+
+
+def _key_of(genus_code: str, name: str) -> str:
+    """The name key, worked out by the database as the column is."""
+    keys = Genus.objects.filter(pk=genus_code).annotate(key=name_key_of(Value(name)))
+    return str(keys.values_list("key", flat=True).get())
+
+
+def _lock_name(genus_code: str, key: str) -> None:
+    """One save of a name at a time (review F1); held until the transaction ends."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_advisory_xact_lock(hashtext(%s))", [f"{genus_code}:{key}"]
+        )
+
+
+def _holder_of(genus_code: str, key: str, besides: int | None = None) -> Plant | None:
+    """The non-voided plant in this genus with this name key."""
+    holders = Plant.objects.exclude(status=PlantStatus.VOIDED).filter(
+        genus_id=genus_code, name_key=key
+    )
+    if besides is not None:
+        holders = holders.exclude(pk=besides)
+    return holders.select_related("genus").first()
+
+
+def _name_taken(plant: Plant) -> NameTaken:
+    rule = (
+        "plant_name_taken_retired"
+        if plant.status == PlantStatus.RETIRED
+        else ("plant_name_taken")
+    )
+    label = plant.sku_id or plant_label(plant.pk)
+    message = message_for(rule).format(
+        label=label, name=f"{plant.genus.name} {plant.full_name}"
+    )
+    return NameTaken(plant, message)
+
+
+def _same_save_again(by: User, plant: Plant, wanted: dict[str, object]) -> bool:
+    """A second tap: the same person, inside the window, saying the same thing."""
+    recent = Plant.objects.filter(
+        pk=plant.pk,
+        created_by=by,
+        created_at__gt=TransactionNow() - FIX_WINDOW,
+    )
+    same = all(getattr(plant, name) == value for name, value in wanted.items())
+    return same and recent.exists()
+
+
+def saved_a_moment_ago(by: User, genus_code: str, name: str) -> bool:
+    """Did `by` register this very name within `FIX_WINDOW`? A second tap, so the
+    duplicates step has nothing to say (the service lands them on the plant)."""
+    holder = _holder_of(genus_code, _key_of(genus_code, tidy_text(name)))
+    return holder is not None and _same_save_again(by, holder, {})
 
 
 def register_plant(by: User, form: NewPlant) -> tuple[Plant, bool]:
-    raise NotImplementedError("U1.1 G3")
+    """Save a new plant, or land on the one a second tap already saved."""
+    require(by, Permission.LOG_WORK)
+    if not may_add_plants(by):
+        raise refuse("plants_add_off")
+    check_active(ListName.GENERA, form.genus_code)
+    genus = Genus.objects.get(pk=form.genus_code)
+    name = checked_name(genus, form.full_name, by, form.keep_genus_word)
+    source = form.source or None
+    if form.held and source is None:
+        raise refuse("plant_source_required")
+    note, notes = (
+        _checked_note(form.source_note, "source_note"),
+        _checked_note(form.notes, "notes"),
+    )
+    wanted: dict[str, object] = {
+        "status": PlantStatus.COLLECTION if form.held else PlantStatus.CANDIDATE,
+        "source": source,
+        "source_note": note or None,
+        "notes": notes,
+    }
+    key = _key_of(genus.code, name)
+    with database_refusals(), audited(by):
+        _lock_name(genus.code, key)
+        holder = _holder_of(genus.code, key)
+        if holder is None:
+            plant = Plant.objects.create(
+                genus_id=genus.code, full_name=name, created_by=by, **wanted
+            )
+            return Plant.objects.get(pk=plant.pk), True
+        if _same_save_again(by, holder, wanted):
+            return holder, False
+        raise _name_taken(holder)
+
+
+def _in_window(user: User, plant: Plant) -> bool:
+    """Registered by `user` within `FIX_WINDOW`, by the database's clock."""
+    return Plant.objects.filter(
+        pk=plant.pk,
+        created_by_id=user.pk,
+        created_at__gt=TransactionNow() - FIX_WINDOW,
+    ).exists()
 
 
 def fields_open_to(user: User, plant: Plant) -> frozenset[PlantField]:
-    raise NotImplementedError("U1.1 G3")
+    """Which fields this person may change on this plant now (AC14).
+
+    Built only from the matrix rows and two facts about the plant.
+    """
+    current = standing(user)
+    if not current.is_active or plant.status == PlantStatus.VOIDED:
+        return frozenset()
+    role = current.role
+    if may(role, Permission.CORRECT_PLANT_NAME):
+        return frozenset(PlantField)
+    if may(role, Permission.FIX_OWN_PLANT) and _in_window(user, plant):
+        return frozenset(PlantField)
+    if not may(role, Permission.EDIT_PLANT_NOTES):
+        return frozenset()
+    linked = plant.vendor_id is not None or plant.zoho_ref is not None
+    notes = {PlantField.SOURCE_NOTE, PlantField.NOTES}
+    return frozenset(notes if linked else notes | {PlantField.SOURCE})
+
+
+def _wanted_changes(plant: Plant, changes: PlantChanges) -> dict[str, str | None]:
+    """The fields that differ from what is stored, cleaned (unchanged ones go)."""
+    posted: dict[str, str | None] = {}
+    if changes.full_name is not None:
+        posted["full_name"] = tidy_text(changes.full_name)
+    if changes.source is not None:
+        posted["source"] = changes.source or None
+    if changes.source_note is not None:
+        posted["source_note"] = (
+            _checked_note(changes.source_note, "source_note") or None
+        )
+    if changes.notes is not None:
+        posted["notes"] = _checked_note(changes.notes, "notes")
+    return {k: v for k, v in posted.items() if getattr(plant, k) != v}
 
 
 def correct_plant(by: User, plant_id: int, changes: PlantChanges) -> Plant:
-    raise NotImplementedError("U1.1 G3")
+    """Change the fields this person may (design §6.3); the trigger logs old and new."""
+    require(by, Permission.VIEW_PLANTS)
+    with database_refusals(), audited(by):
+        plant = (
+            Plant.objects.select_for_update(no_key=True)
+            .select_related("genus")
+            .filter(pk=plant_id)
+            .first()
+        )
+        if plant is None:
+            raise refuse("plant_not_found")
+        wanted = _wanted_changes(plant, changes)
+        closed = {PlantField(name) for name in wanted} - fields_open_to(by, plant)
+        if closed:
+            mine = plant.created_by_id == by.pk and may(
+                standing(by).role, Permission.FIX_OWN_PLANT
+            )
+            if mine and plant.status != PlantStatus.VOIDED:
+                raise refuse("plant_fix_too_late")
+            raise NotAllowed("role_not_allowed")
+        if "full_name" in wanted:
+            name = checked_name(
+                plant.genus, str(wanted["full_name"]), by, changes.keep_genus_word
+            )
+            wanted["full_name"] = name
+            key = _key_of(plant.genus_id, name)
+            _lock_name(plant.genus_id, key)
+            holder = _holder_of(plant.genus_id, key, besides=plant.pk)
+            if holder is not None:
+                raise _name_taken(holder)
+        if wanted:
+            Plant.objects.filter(pk=plant.pk).update(**wanted)
+    return Plant.objects.get(pk=plant.pk)
 
 
 def former_skus(plant_id: int) -> list[str]:

@@ -170,9 +170,11 @@ def test_each_page_an_item_marks_has_the_items_row(item: MenuItem) -> None:
 
     marked = {mark: rows.get(mark) for mark in item.marks}
     assert None not in marked.values(), marked
-    assert {
-        mark: allowed[row] for mark, row in marked.items() if row is not None
-    } == dict.fromkeys(item.marks, allowed[item.permission])
+    assert all(
+        allowed[row] <= allowed[item.permission]
+        for row in marked.values()
+        if row is not None
+    )
 
 
 # ------------------------------------------------------- who sees which item

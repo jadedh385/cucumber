@@ -26,11 +26,9 @@ ROLES: dict[str, Role | None] = {**{role.value: role for role in Role}, "none": 
 EVERYONE_S_PAGES = {"/", "/practice/", "/account/", "/accounts/password/"}
 # U1.1: every role sees Plants; Staff and Lists are under Admin (Q2 a).
 WITH_A_ROLE_PAGES = EVERYONE_S_PAGES | {"/plants/"}
-ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {
-    "/admin/",
-    "/staff/", "/staff/new/", "/staff/<id>/",
-    "/lists/", "/lists/<list>/new-item/", "/lists/<list>/<code>/",
-}  # fmt: skip
+# Staff and Lists are under Admin (Q2 a), so their inner pages (Add account, a
+# person, Add item, an item) are the third tap: AC6 is relaxed for them (Owner).
+ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {"/admin/", "/staff/", "/lists/"}
 
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")

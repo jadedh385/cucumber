@@ -51,6 +51,27 @@ MESSAGES: dict[str, str] = {
     "plant_name_unique_in_genus": gettext_noop(
         "A plant with this name already exists in this genus."
     ),
+    # U1.1 (design §9)
+    "plant_name_too_long": gettext_noop("Keep the name to 200 characters or fewer."),
+    "plant_name_chars": gettext_noop(
+        "This name has a hidden or control character. Remove it and try again."
+    ),
+    "plant_name_starts_with_genus": gettext_noop(
+        "The genus is shown in front of the name already."
+    ),
+    "plant_name_is_the_genus": gettext_noop("Type the name without the genus."),
+    "plant_name_taken": gettext_noop("{label} {name} already has this name."),
+    "plant_name_taken_retired": gettext_noop(
+        "{label} {name} already has this name. Ask the Admin to bring it back."
+    ),
+    "plant_note_too_long": gettext_noop("Keep this to 1000 characters or fewer."),
+    "plant_note_chars": gettext_noop(
+        "This name has a hidden or control character. Remove it and try again."
+    ),
+    "plants_add_off": gettext_noop("Adding plants is switched off here for now."),
+    "plant_fix_too_late": gettext_noop(
+        "The 10 minutes to change this have passed. Ask the Admin."
+    ),
     # Batches
     "batch_lab_needs_stage": gettext_noop("Batches in the Lab need a stage."),
     "batch_count_not_negative": gettext_noop(

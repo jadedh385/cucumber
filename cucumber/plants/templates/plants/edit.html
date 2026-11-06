@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Correct a plant (U1.1 §5, AC14): only the fields open to the person.
+{% endcomment %}
+{% block title %}{% translate "Correct" %} · {{ title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ plant_url }}">← {{ title }}</a></p>
+<h1 class="mb-4 text-2xl font-semibold">{% translate "Correct" %}</h1>
+{% include "plants/_edit_form.html" %}
+{% endblock %}

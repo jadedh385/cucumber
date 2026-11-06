@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  One plant (U1.1 §5, AC13): the facts, and Correct when a field is open.
+{% endcomment %}
+{% block title %}{{ detail.title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'plants' %}">← {% translate "Plants" %}</a></p>
+{% include "kit/detail.html" %}
+{% if can_correct %}<a class="btn btn-primary btn-block mt-6" href="{{ edit_url }}">{% translate "Correct" %}</a>{% endif %}
+{% endblock %}

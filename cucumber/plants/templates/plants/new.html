@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Register a plant (U1.1 §4, AC5–AC12). Never cached (§10).
+{% endcomment %}
+{% block title %}{% translate "Register a plant" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'plants' %}">← {% translate "Plants" %}</a></p>
+<h1 class="mb-4 text-2xl font-semibold">{% translate "Register a plant" %}</h1>
+{% include "plants/_new_form.html" %}
+{% endblock %}
