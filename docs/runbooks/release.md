@@ -207,6 +207,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U0.10b too: stop the app before the deploy** (`dc stop app`), staging first. Migration `references 0009` waits on locks (`SET LOCAL` 60 s) and checks the labels first; stopping keeps the copy exact. Production's `pending_migrations` shows nothing before the deploy (the running version does not know 0009) ([U0.10b G6](../roadmap/units/u0.10b-g6-release.md)).
 
+**U1.1 too: stop the app before the deploy** (`dc stop app`), staging first. Migrations `plants 0004` (the `pg_trgm` extension) and `0005` (the `plants_add` flag, off) are quick, and the flag stays off on production. `scripts.restore` stops at its own check when the copy lacks migrations the current version has; for a rehearsal that is the state wanted, so check `pending_migrations` by hand and deploy the tag forward ([U1.1 G6](../roadmap/units/u1.1-g6-release.md)). No `timeout` command on the production Mac.
+
 **U0.7 only: everyone is signed out once.** The new login backend
 (`AuditedRehashBackend`) replaces the old one, and Django ends any session made
 through a backend that is no longer listed. Each person logs in again after the
