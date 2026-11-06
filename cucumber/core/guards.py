@@ -36,6 +36,7 @@ class Kind(StrEnum):
     APP_ROLE = "app role"
     TRUNCATE = "truncate"
     SEQUENCE = "sequence"  # U0.8 §6: a table's number generator
+    EXTENSION = "extension"  # U1.1 §8: pg_trgm; its guard and check come with G3
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ GUARDS: tuple[Guard, ...] = (
     ),
     Guard(Kind.TRUNCATE, "audit_log", expected.U07),
     *(Guard(Kind.SEQUENCE, table, expected.U08) for table in expected.SEQUENCES),
+    Guard(Kind.EXTENSION, "pg_trgm", "plants.0004_trigram"),  # U1.1 §8
 )
 
 
@@ -118,6 +120,7 @@ def check() -> Report:
         *app_role_failures(names[Kind.APP_ROLE]),
         *(truncate_failures() if names[Kind.TRUNCATE] else []),
         *sequence_failures(names[Kind.SEQUENCE]),
+        *extension_failures(names[Kind.EXTENSION]),
     ]
     return Report(checked=len(due), failures=tuple(failures))
 
@@ -347,6 +350,18 @@ def truncate_failures() -> list[str]:
         f"table {table} was truncated ({when}); if that was you, run"
         ' cucumber_check_guards --accept "why"'
         for _, table, when in noticed_truncates()
+    ]
+
+
+# ---------------------------------------------------------------- extensions
+
+
+def extension_failures(names: set[str]) -> list[str]:
+    """An extension the code needs but a restore left behind (U1.1 §8)."""
+    present = {row[0] for row in fetch("SELECT extname FROM pg_extension")}
+    return [
+        f"extension {name} is missing: run CREATE EXTENSION {name} as the owner"
+        for name in sorted(names - present)
     ]
 
 

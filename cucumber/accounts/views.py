@@ -69,6 +69,14 @@ def home(request: HttpRequest) -> HttpResponse:
     return render(request, "accounts/home.html", {"no_work": no_work})
 
 
+@allowed_for(Permission.MANAGE_USERS)
+@never_cache
+@require_safe
+def admin_home(request: HttpRequest) -> HttpResponse:
+    """`/admin/`: the Admin's jobs, Staff and Lists (U1.1 Q2 a)."""
+    return render(request, "accounts/admin_home.html")
+
+
 @allowed_for(Permission.OWN_ACCOUNT)
 @require_safe
 def account(request: HttpRequest) -> HttpResponse:

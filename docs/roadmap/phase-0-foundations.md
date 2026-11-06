@@ -130,6 +130,10 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
 | Undo an entry they saved, within 10 minutes (D-07) | ✅ | ✅ | ✅ | — |
 | Review Voids (including Undo) | ✅ | — | — | — |
 | Reclassify a plant's genus (new SKU) | ✅ | — | — | — |
+| View and search plants (U1.1) | ✅ | ✅ | ✅ | ✅ |
+| Change a plant's notes, source note and source (U1.1; source closes to Supervisor and Tech once a vendor or Zoho reference is linked) | ✅ | ✅ | ✅ | — |
+| Correct a plant's name (U1.1) | ✅ | — | — | — |
+| Change a plant they registered, within 10 minutes (U1.1) | ✅ | ✅ | ✅ | — |
 | Complete the Zoho link (vendor, `zoho_ref`) | ✅ | — | — | — |
 | Enter work done by another staff member | ✅ | ✅ | — | — |
 | Release a batch from quarantine (SOP-9, U0.6 Q2) | ✅ | ✅ | ✅ | — |

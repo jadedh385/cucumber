@@ -116,6 +116,12 @@ PAGE_ROWS = {
     "password": Permission.OWN_ACCOUNT,
     "account": Permission.OWN_ACCOUNT,  # U0.10a Q3 a)
     "practice": Permission.OWN_ACCOUNT,  # U0.10a Q4 a), design §13
+    "admin_home": Permission.MANAGE_USERS,  # U1.1 Q2 a
+    # U1.1 design §10: the plant pages.
+    "plants": Permission.VIEW_PLANTS,
+    "plant": Permission.VIEW_PLANTS,
+    "plant_edit": Permission.VIEW_PLANTS,
+    "plant_new": Permission.LOG_WORK,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,
@@ -270,12 +276,12 @@ def test_every_page_knows_what_the_person_may_do(role: Role | None) -> None:
 
 
 @pytest.mark.parametrize("role", ROLES, ids=str)
-def test_home_shows_the_staff_link_only_to_those_who_manage_users(
+def test_home_shows_the_admin_link_only_to_those_who_manage_users(
     role: Role | None,
 ) -> None:
     html = text(client_for(person(role)).get(HOME))
 
-    assert ('href="/staff/"' in html) is (role == Role.ADMIN)
+    assert ('href="/admin/"' in html) is (role == Role.ADMIN)
 
 
 def test_the_login_page_has_an_empty_allowed_set() -> None:

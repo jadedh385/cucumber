@@ -45,7 +45,11 @@ def labels(table: str) -> dict[str, str]:
 
 def migration_rows(table: str | None = None) -> list[AuditRow]:
     """Every audit row a migration wrote (`via = 'migration'`), oldest first."""
-    return [row for row in audit_rows_since(0, table) if row.via == "migration"]
+    return [
+        row
+        for row in audit_rows_since(0, table)
+        if row.via == "migration" and row.table_name != "waffle_flag"  # plants 0005
+    ]
 
 
 # ------------------------------------------------------------------- stages

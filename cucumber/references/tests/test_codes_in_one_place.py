@@ -48,6 +48,7 @@ KIND = {
 }
 
 ORIGIN = "the batch origin, its own list (U0.2a); it matches the action that made it"
+URL_NAME = "the plant page's URL name (U1.1), not a count unit"
 FIELD = "the `plant` field of a model, not a count unit"
 # (path relative to cucumber/, literal) → (how many times, why that file may
 # use it) (design §8). The count stops a new use hiding behind an old one,
@@ -70,6 +71,11 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1,
         "the ID kind (U0.8 reading.Kind), not a count unit",
     ),
+    ("urls.py", "plant"): (1, URL_NAME),
+    ("accounts/menu.py", "plant"): (1, URL_NAME),
+    ("plants/pages.py", "plant"): (1, URL_NAME),
+    ("plants/views.py", "plant"): (1, "the plant page's template context key"),
+    ("plants/templates/plants/_new_form.html", "plant"): (2, URL_NAME),
     ("core/guards.py", "plant"): (1, "a word in a guard message (every new plant)"),
     ("core/db_rules.py", "void"): (1, "the `void` reason list, not the action"),
     ("events/services.py", "out"): (1, "an event's direction, not the action"),

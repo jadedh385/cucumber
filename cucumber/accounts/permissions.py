@@ -44,6 +44,11 @@ class Permission(StrEnum):
     ENTER_FOR_OTHERS = "enter_for_others"
     PLANT_LIFECYCLE = "plant_lifecycle"
     RECLASSIFY_GENUS = "reclassify_genus"
+    # U1.1 design §12
+    VIEW_PLANTS = "view_plants"
+    EDIT_PLANT_NOTES = "edit_plant_notes"
+    CORRECT_PLANT_NAME = "correct_plant_name"
+    FIX_OWN_PLANT = "fix_own_plant"
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
     SEE_ZOHO_REFS = "see_zoho_refs"
@@ -84,7 +89,7 @@ MATRIX: tuple[Row, ...] = (
         "Register plant, create batch, log events",
         WORKERS,
         narrowed_by="staff_must_be_you",
-        built=Built.SERVICES,
+        built=Built.BOTH,  # the Register page too (U1.1)
     ),
     Row(
         Permission.SPLIT_CLOSE_LOSS,
@@ -147,6 +152,28 @@ MATRIX: tuple[Row, ...] = (
         built=Built.SERVICES,
     ),
     Row(
+        Permission.VIEW_PLANTS, "View and search plants", EVERY_ROLE, built=Built.PAGES
+    ),
+    Row(
+        Permission.EDIT_PLANT_NOTES,
+        "Change a plant's notes, source note and source",
+        WORKERS,
+        built=Built.SERVICES,
+    ),
+    Row(
+        Permission.CORRECT_PLANT_NAME,
+        "Correct a plant's name",
+        ADMIN_ONLY,
+        built=Built.SERVICES,
+    ),
+    Row(
+        Permission.FIX_OWN_PLANT,
+        "Change a plant they registered, within 10 minutes",
+        WORKERS,
+        narrowed_by="plant_fix_too_late",
+        built=Built.SERVICES,
+    ),
+    Row(
         Permission.ZOHO_LINK,
         "Complete the Zoho link (vendor, zoho_ref)",
         ADMIN_ONLY,
@@ -157,7 +184,12 @@ MATRIX: tuple[Row, ...] = (
         ADMIN_ONLY,
         built=Built.SERVICES,
     ),
-    Row(Permission.SEE_ZOHO_REFS, "See Zoho references", ADMIN_ONLY),
+    Row(
+        Permission.SEE_ZOHO_REFS,
+        "See Zoho references",
+        ADMIN_ONLY,
+        built=Built.PAGES,
+    ),
     Row(Permission.VIEW_DASHBOARDS, "View dashboards", EVERY_ROLE),
     Row(
         Permission.MANAGE_USERS,

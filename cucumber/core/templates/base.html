@@ -16,7 +16,14 @@
   <header class="kit-top-bar flex items-center gap-3 bg-base-100 px-4 shadow-sm">
     <a class="flex min-h-11 items-center font-semibold text-primary" href="{% url 'home' %}">Cucumber</a>
     <span class="truncate text-base-content/70">{% block heading %}{% endblock %}</span>
-    <div class="kit-search ms-auto"></div>{# U1.1's search box goes here #}
+    <div class="kit-search ms-auto">
+      {% if "view_plants" in allowed %}
+      <form method="get" action="{% url 'plants' %}" role="search" class="hidden lg:block">
+        <input type="search" name="q" maxlength="200" class="input input-sm w-64" placeholder="{% translate 'Search plants' %}" aria-label="{% translate 'Search plants' %}">
+      </form>
+      <a class="kit-search-icon btn btn-ghost btn-square min-h-11 min-w-11 lg:hidden" href="{% url 'plants' %}" aria-label="{% translate 'Search plants' %}">{% include "kit/icon.html" with name="search" %}</a>
+      {% endif %}
+    </div>
     {% if user.is_authenticated %}
     <p class="kit-signed-in text-sm">{% blocktranslate with name=user.first_name|default:user.email %}Signed in as <strong>{{ name }}</strong>{% endblocktranslate %}</p>
     {% endif %}

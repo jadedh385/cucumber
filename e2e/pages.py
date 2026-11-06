@@ -24,10 +24,11 @@ ROLES: dict[str, Role | None] = {**{role.value: role for role in Role}, "none": 
 
 # What each role reaches in two taps from Home: every page it may open.
 EVERYONE_S_PAGES = {"/", "/practice/", "/account/", "/accounts/password/"}
-ADMIN_S_PAGES = EVERYONE_S_PAGES | {
-    "/staff/", "/staff/new/", "/staff/<id>/",
-    "/lists/", "/lists/<list>/new-item/", "/lists/<list>/<code>/",
-}  # fmt: skip
+# U1.1: every role sees Plants; Staff and Lists are under Admin (Q2 a).
+WITH_A_ROLE_PAGES = EVERYONE_S_PAGES | {"/plants/"}
+# Staff and Lists are under Admin (Q2 a), so their inner pages (Add account, a
+# person, Add item, an item) are the third tap: AC6 is relaxed for them (Owner).
+ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {"/admin/", "/staff/", "/lists/"}
 
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
@@ -61,6 +62,12 @@ def open_from_menu(page: Page, name: str) -> None:
     the_menu(page).get_by_role("link", name=name).click()
 
 
+def open_admin_page(page: Page, name: str) -> None:
+    """Staff and Lists are links on the Admin page (U1.1 Q2 a)."""
+    open_from_menu(page, "Admin")
+    page.locator("main").get_by_role("link", name=name).click()
+
+
 def log_out(page: Page) -> None:
     """Log out lives on the Account page (Q3 a), §21.2), not on Home."""
     open_from_menu(page, "Account")
@@ -69,7 +76,9 @@ def log_out(page: Page) -> None:
 
 
 def pages_for(role: Role | None) -> set[str]:
-    return ADMIN_S_PAGES if role is Role.ADMIN else EVERYONE_S_PAGES
+    if role is Role.ADMIN:
+        return ADMIN_S_PAGES
+    return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES
 
 
 def is_staging(site_url: str) -> bool:

@@ -7,6 +7,7 @@ from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.core.views import health, practice
+from cucumber.plants import views as plants
 from cucumber.references import views as references
 
 # Shows the "Practice data" banner on staging, as every page does (U0.4a AC9).
@@ -30,6 +31,12 @@ urlpatterns = [
     path("accounts/password/", accounts.password, name="password"),
     path("account/", accounts.account, name="account"),
     path("practice/", practice, name="practice"),
+    path("admin/", accounts.admin_home, name="admin_home"),
+    # U1.1: the plant registry.
+    path("plants/", plants.plants, name="plants"),
+    path("plants/new/", plants.plant_new, name="plant_new"),
+    path("plants/<int:plant_id>/", plants.plant, name="plant"),
+    path("plants/<int:plant_id>/edit/", plants.plant_edit, name="plant_edit"),
     path("staff/", accounts.staff_list, name="staff"),
     path("staff/new/", accounts.staff_new, name="staff_new"),
     path("staff/<int:account_id>/", accounts.staff_detail, name="staff_detail"),

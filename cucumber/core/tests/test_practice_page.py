@@ -62,7 +62,7 @@ def send(client: Client, data: dict[str, str]) -> Response:
 
 
 def form_tag(html: str) -> str:
-    start = html.index("<form")
+    start = html.index("<form", html.index("<main"))  # not the top bar's search
     return html[start : html.index(">", start) + 1]
 
 

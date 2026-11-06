@@ -26,7 +26,7 @@ ROLES_AND_NONE: list[Role | None] = [*Role, NO_ROLE]
 
 # The spec's rows, in its order: who may, and where it is built today.
 SPEC: list[tuple[Permission, set[Role | None], Built]] = [
-    (Permission.LOG_WORK, {A, S, T}, Built.SERVICES),
+    (Permission.LOG_WORK, {A, S, T}, Built.BOTH),  # U1.1: Register page
     (Permission.SPLIT_CLOSE_LOSS, {A, S, T}, Built.SERVICES),
     (Permission.RELEASE_QUARANTINE, {A, S, T}, Built.SERVICES),
     (Permission.UNDO_OWN, {A, S, T}, Built.SERVICES),
@@ -36,9 +36,14 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.ENTER_FOR_OTHERS, {A, S}, Built.SERVICES),
     (Permission.PLANT_LIFECYCLE, {A}, Built.SERVICES),
     (Permission.RECLASSIFY_GENUS, {A}, Built.SERVICES),
+    # U1.1 design §12: four rows, after the other plant rows (G2's order).
+    (Permission.VIEW_PLANTS, {A, S, T, R}, Built.PAGES),
+    (Permission.EDIT_PLANT_NOTES, {A, S, T}, Built.SERVICES),
+    (Permission.CORRECT_PLANT_NAME, {A}, Built.SERVICES),
+    (Permission.FIX_OWN_PLANT, {A, S, T}, Built.SERVICES),
     (Permission.ZOHO_LINK, {A}, Built.LATER),
     (Permission.EDIT_REFERENCE_LISTS, {A}, Built.SERVICES),
-    (Permission.SEE_ZOHO_REFS, {A}, Built.LATER),
+    (Permission.SEE_ZOHO_REFS, {A}, Built.PAGES),  # U1.1: the plant page
     (Permission.VIEW_DASHBOARDS, {A, S, T, R}, Built.LATER),
     (Permission.MANAGE_USERS, {A}, Built.BOTH),
     (Permission.OWN_ACCOUNT, {A, S, T, R, NO_ROLE}, Built.PAGES),
@@ -132,9 +137,16 @@ def test_no_role_may_only_use_its_own_account() -> None:
 
 def test_read_only_may_change_nothing() -> None:
     assert {row.permission for row in MATRIX if may(R, row.permission)} == {
+        Permission.VIEW_PLANTS,  # U1.1: viewing, not changing
         Permission.VIEW_DASHBOARDS,
         Permission.OWN_ACCOUNT,
     }
+
+
+def test_u11_the_window_row_is_narrowed_by_too_late() -> None:
+    """Design §12: `FIX_OWN_PLANT` is narrowed by `plant_fix_too_late`."""
+    assert row_of(Permission.FIX_OWN_PLANT).narrowed_by == "plant_fix_too_late"
+    assert "plant_fix_too_late" in MESSAGES
 
 
 # ------------------------------------------------- nothing else decides (AC3)

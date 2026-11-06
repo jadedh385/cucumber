@@ -19,7 +19,7 @@ from e2e.conftest import HeldPosts
 from e2e.pages import (
     fits_the_phone,
     is_staging,
-    open_from_menu,
+    open_admin_page,
     sign_in_as,
     small_targets,
     tap,
@@ -39,7 +39,7 @@ def on_lists(site_url: str, page: Page, account: tuple[str, str]) -> Page:
         pytest.skip("changes the lists: runs against the local live server only")
     restore_reference_rows()  # a committing test's flush emptied the lists
     sign_in_as(Role.ADMIN, page, site_url, account)
-    open_from_menu(page, "Lists")
+    open_admin_page(page, "Lists")
     expect(page).to_have_url(re.compile(r"/lists/$"))
     return page
 

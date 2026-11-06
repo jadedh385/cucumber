@@ -22,7 +22,7 @@ from cucumber.ids.formats import SKU_PATTERN
 from cucumber.references.models import Genus, Vendor
 
 
-def regexp_replace(text: Func | F, pattern: str, replacement: str) -> Func:
+def regexp_replace(text: Func | F | Value, pattern: str, replacement: str) -> Func:
     return Func(
         text, Value(pattern), Value(replacement), Value("g"), function="regexp_replace"
     )
@@ -30,9 +30,16 @@ def regexp_replace(text: Func | F, pattern: str, replacement: str) -> Func:
 
 # Q6: the name without quote marks, spaces collapsed, lower case. So
 # 'Pink Princess', pink princess and Pink  Princess are the same name.
-NAME_KEY = Lower(
-    Trim(regexp_replace(regexp_replace(F("full_name"), "['\"‘’“”]", ""), r"\s+", " "))
-)
+def name_key_of(text: Func | F | Value) -> Func:
+    """The name key of any expression, so typed text and the column fold alike
+    (U1.1 design §7)."""
+    return Lower(
+        Trim(regexp_replace(regexp_replace(text, "['\"‘’“”]", ""), r"\s+", " "))
+    )
+
+
+NAME_KEY = name_key_of(F("full_name"))
+
 
 IS_PURCHASE = Exact(
     Coalesce(F("source"), Value(""), output_field=models.TextField()), Value("purchase")
