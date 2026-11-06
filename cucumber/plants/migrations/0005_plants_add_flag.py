@@ -3,10 +3,9 @@
 Waffle's defaults are set in Python and `superusers` defaults to on, so every
 switch is set here. The insert is named as System (`via = 'migration'`), so it
 has its audit row. The undo deletes the flag's group rows first (no database
-cascade), then the flag, which the `waffle_flag` delete trigger audits.
+cascade), then the flag, which the `waffle_flag` delete trigger audits. It refuses while
+the flag is on, as `core.0004` does when tables hold data.
 """
-
-import logging
 
 from django.apps.registry import Apps
 from django.db import connection, migrations
@@ -16,7 +15,6 @@ from cucumber.core import db_rules
 from cucumber.core.audit import SYSTEM_USERNAME
 from cucumber.core.management.commands.cucumber_flag import ALWAYS_OFF
 
-logger = logging.getLogger(__name__)
 FLAG = "plants_add"
 
 
@@ -36,16 +34,21 @@ def as_system() -> None:
 def add_flag(apps: Apps, schema_editor: BaseDatabaseSchemaEditor | None) -> None:
     as_system()
     flag = apps.get_model("waffle", "Flag")
-    flag.objects.create(name=FLAG, everyone=False, **ALWAYS_OFF)
+    # A flag that is already there was set by a person: keep it as it is.
+    flag.objects.get_or_create(name=FLAG, defaults={"everyone": False, **ALWAYS_OFF})
 
 
 def remove_flag(apps: Apps, schema_editor: BaseDatabaseSchemaEditor | None) -> None:
     flag = apps.get_model("waffle", "Flag").objects.filter(name=FLAG).first()
     if flag is None:
         return
-    as_system()
     if flag.everyone or flag.groups.exists():
-        logger.warning("plants.0005 undo: %s was on; deleting it anyway", FLAG)
+        raise RuntimeError(
+            f"Refusing to undo plants 0005: the {FLAG} flag is switched on, and"
+            " undoing would delete that setting. Switch it off with"
+            f" `cucumber_flag {FLAG} off`, then run the undo again."
+        )
+    as_system()
     flag.groups.clear()
     flag.delete()
 

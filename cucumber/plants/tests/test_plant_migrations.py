@@ -159,7 +159,20 @@ def test_0005_is_audited_as_system_and_its_undo_removes_the_flag() -> None:
 
 
 @pytest.mark.usefixtures("forward_again")
+def test_0005_keeps_a_flag_someone_made_before_it_ran() -> None:
+    migration(PLANTS_0005)
+    migrate(PLANTS_0004)
+    with as_system():
+        Flag.objects.create(name="plants_add", everyone=True, **ALWAYS_OFF)
+
+    migrate(PLANTS_0005)
+
+    assert Flag.objects.get(name="plants_add").everyone is True
+
+
+@pytest.mark.usefixtures("forward_again")
 def test_0005_undo_removes_the_flags_group_rows_first() -> None:
+    """Off for everyone, the flag goes; its group rows are gone before it."""
     migration(PLANTS_0005)
     migrate(PLANTS_0004)  # a flushed database has no flag: put it back
     migrate(PLANTS_0005)
@@ -167,10 +180,30 @@ def test_0005_undo_removes_the_flags_group_rows_first() -> None:
         group, _ = Group.objects.get_or_create(name="owner")
         flag = Flag.objects.get(name="plants_add")
         flag.groups.add(group)
+        flag.groups.clear()  # the Owner switched it off again
 
     migrate(PLANTS_0004)
 
     assert not Flag.objects.filter(name="plants_add").exists()
+
+
+@pytest.mark.usefixtures("forward_again")
+@pytest.mark.parametrize("how", ["everyone", "a group"])
+def test_0005_undo_refuses_while_the_flag_is_on(how: str) -> None:
+    migration(PLANTS_0005)
+    migrate(PLANTS_0004)
+    migrate(PLANTS_0005)
+    with as_system():
+        flag = Flag.objects.get(name="plants_add")
+        if how == "everyone":
+            Flag.objects.filter(pk=flag.pk).update(everyone=True)
+        else:
+            flag.groups.add(Group.objects.get_or_create(name="owner")[0])
+
+    with pytest.raises(RuntimeError, match="plants_add"):
+        migrate(PLANTS_0004)
+
+    assert Flag.objects.filter(name="plants_add").exists()
 
 
 @pytest.mark.django_db

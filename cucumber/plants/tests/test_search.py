@@ -326,3 +326,12 @@ def test_a_blank_text_is_the_list_not_a_search(v2_plants: dict[str, int]) -> Non
 
     assert results.opens is None and results.genus_code is None
     assert len(results.hits) == len(v2_plants)
+
+
+@pytest.mark.parametrize("typed", ["a\x00b", "\x00", "pink\x07 princess"])
+def test_a_control_character_in_the_text_is_dropped_not_a_crash(
+    typed: str, v2_plants: dict[str, int]
+) -> None:
+    results = search_plants(typed)
+
+    assert results.opens is None

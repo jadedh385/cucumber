@@ -5,6 +5,7 @@ Reads only. Both measures are pg_trgm's `word_similarity`, cut at
 """
 
 import unicodedata
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,6 +25,8 @@ MOST_CLOSE_MATCHES = 20
 MOST_DUPLICATES = 10
 LONGEST_SEARCH = 200  # characters of `q` kept (review F3)
 WORDS_TRIED_AS_IDS = 3  # review F3
+SPACE_LIKE = ("Zs", "Cc")
+PLANT_ORDER = ("genus__name", "name_key", "id")
 
 
 @dataclass(frozen=True)
@@ -50,7 +53,31 @@ class Results:
     opens: Plant | None = None
     former_sku: str | None = None
     genus_code: str | None = None
-    hits: list[Hit] = field(default_factory=list)
+    hits: Sequence[Hit] = field(default_factory=list)
+
+
+class Rows(Sequence[Hit]):
+    """Hits read from the database a page at a time: `len` counts, a slice
+    fetches only that slice, so a list of every plant is never built."""
+
+    def __init__(self, plants: QuerySet[Plant]) -> None:
+        self._plants = plants.order_by(*PLANT_ORDER)
+
+    def __len__(self) -> int:
+        return self._plants.count()
+
+    def __iter__(self) -> Iterator[Hit]:
+        return (Hit(plant) for plant in self._plants)
+
+    def __getitem__(self, index):  # type: ignore[no-untyped-def]
+        if isinstance(index, slice):
+            return [Hit(plant) for plant in self._plants[index]]
+        return Hit(self._plants[index])
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Sequence) and list(self) == list(other)
+
+    __hash__ = None  # type: ignore[assignment]
 
 
 def word_similarity(typed: Any, stored: Any) -> Func:
@@ -59,10 +86,11 @@ def word_similarity(typed: Any, stored: Any) -> Func:
 
 
 def _tidy(text: str) -> str:
-    """NFC, every space-like character a plain space, cut to `LONGEST_SEARCH`."""
+    """NFC, every space-like or control character a plain space (PostgreSQL
+    text can't hold NUL), cut to `LONGEST_SEARCH`."""
     folded = unicodedata.normalize("NFC", text)
     spaced = "".join(
-        " " if unicodedata.category(char) == "Zs" else char for char in folded
+        " " if unicodedata.category(char) in SPACE_LIKE else char for char in folded
     )
     return spaced[:LONGEST_SEARCH].strip()
 
@@ -72,7 +100,7 @@ def _visible() -> QuerySet[Plant]:
 
 
 def _ordered(plants: QuerySet[Plant]) -> list[Plant]:
-    return list(plants.order_by("genus__name", "name_key", "id"))
+    return list(plants.order_by(*PLANT_ORDER))
 
 
 def _leading_genus(text: str) -> tuple[Genus | None, str]:
@@ -131,7 +159,7 @@ def _split_ids(text: str, genus: Genus | None) -> tuple[list[Hit], str]:
 def search_plants(text: str) -> Results:
     tidy = _tidy(text)
     if not tidy:
-        return Results(hits=[Hit(plant) for plant in _ordered(_visible())])
+        return Results(hits=Rows(_visible()))
     found = _found(tidy)
     if found is not None and found.kind is Kind.PLANT:
         return Results(opens=found.record, former_sku=found.former_sku)  # type: ignore[arg-type]
@@ -139,7 +167,7 @@ def search_plants(text: str) -> Results:
     code = genus.code if genus else None
     scope = _visible() if genus is None else _visible().filter(genus=genus)
     if not rest:
-        return Results(genus_code=code, hits=[Hit(p) for p in _ordered(scope)])
+        return Results(genus_code=code, hits=Rows(scope))
     id_hits, rest = _split_ids(rest, genus)
     hits: list[Hit] = []
     if rest:

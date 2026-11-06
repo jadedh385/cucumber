@@ -15,7 +15,9 @@ import re
 
 import pytest
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils.html import escape
 
 from cucumber.accounts.tests.helpers import HOME, Response, text
@@ -116,6 +118,25 @@ def test_q3_the_list_is_fifty_a_page(tech_client: Client, user: int) -> None:
     assert len(plant_links(second)) == 1
     assert "Page 2 of 2" in text(second)
     assert "Previous" in text(second)
+
+
+@pytest.mark.parametrize("typed", ["", "Philodendron"], ids=["blank", "genus-only"])
+def test_q3_a_page_reads_only_its_own_fifty_rows(
+    typed: str, tech_client: Client, user: int
+) -> None:
+    for number in range(PAGE_SIZE + 1):
+        make_plant(user, full_name=f"Velvet {number:02}")
+
+    with CaptureQueriesContext(connection) as queries:
+        response = tech_client.get(PLANTS, {"q": typed})
+
+    assert len(plant_links(response)) == PAGE_SIZE
+    reads = [
+        sql["sql"]
+        for sql in queries.captured_queries
+        if sql["sql"].startswith("SELECT") and 'FROM "plants"' in sql["sql"]
+    ]
+    assert reads and all("COUNT(" in sql or "LIMIT" in sql for sql in reads), reads
 
 
 def test_q3_paging_keeps_the_search(tech_client: Client, user: int) -> None:
