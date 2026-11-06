@@ -39,18 +39,21 @@ PRACTICE = "/practice/"
 ROLES: list[Role | None] = [*Role, None]
 PROCESSOR = "cucumber.accounts.context_processors.menu"
 # Design §6.2, typed in again; Practice from the §12 wireframe (Q4 a).
+# U1.1 design §12 (Q2 a): Plants after Home; Staff and Lists fold into Admin.
+ADMIN_HOME = "/admin/"
 EVERYONE = ["home", "practice", "account"]
+WITH_A_ROLE = ["home", "plants", "practice", "account"]
 SEES = {
-    Role.ADMIN: ["home", "staff", "lists", "practice", "account"],
-    Role.SUPERVISOR: EVERYONE,
-    Role.TECH: EVERYONE,
-    Role.READ_ONLY: EVERYONE,
+    Role.ADMIN: ["home", "plants", "admin_home", "practice", "account"],
+    Role.SUPERVISOR: WITH_A_ROLE,
+    Role.TECH: WITH_A_ROLE,
+    Role.READ_ONLY: WITH_A_ROLE,
     None: EVERYONE,
 }
 ADDRESS = {
     "home": HOME,
-    "staff": STAFF,
-    "lists": "/lists/",
+    "plants": "/plants/",
+    "admin_home": ADMIN_HOME,
     "practice": PRACTICE,
     "account": ACCOUNT,
 }
@@ -112,8 +115,9 @@ def test_the_menu_is_the_designs() -> None:
         for item in MENU
     ] == [
         ("Home", "home", Permission.OWN_ACCOUNT, "home", True),
-        ("Staff", "staff", Permission.MANAGE_USERS, "users", True),
-        ("Lists", "lists", Permission.EDIT_REFERENCE_LISTS, "list", True),
+        ("Plants", "plants", Permission.VIEW_PLANTS, "leaf", True),
+        # The icon isn't in the design: G2 keeps Staff's (G2 note).
+        ("Admin", "admin_home", Permission.MANAGE_USERS, "users", True),
         ("Practice", "practice", Permission.OWN_ACCOUNT, "beaker", False),
         ("Account", "account", Permission.OWN_ACCOUNT, "user", True),
     ]
@@ -122,9 +126,14 @@ def test_the_menu_is_the_designs() -> None:
 def test_each_item_is_current_on_its_own_pages() -> None:
     assert {item.url_name: item.marks for item in MENU} == {
         "home": {"home"},
-        "staff": {"staff", "staff_new", "staff_detail"},
-        # A refused plain save draws the item page at its button's address (G4).
-        "lists": {
+        "plants": {"plants", "plant", "plant_new", "plant_edit"},
+        # Staff and Lists pages are under Admin (U1.1 Q2 a). A refused plain
+        # save draws the item page at its button's address (U0.10b G4).
+        "admin_home": {
+            "admin_home",
+            "staff",
+            "staff_new",
+            "staff_detail",
             "lists",
             "list_item",
             "list_item_new",
@@ -152,12 +161,18 @@ def test_each_items_page_is_labelled_with_the_items_row(item: MenuItem) -> None:
 
 @pytest.mark.parametrize("item", MENU, ids=lambda item: item.url_name)
 def test_each_page_an_item_marks_has_the_items_row(item: MenuItem) -> None:
-    """Being "current" on a page the item's row doesn't open would be drift too."""
-    rows = page_rows()
+    """Being "current" on a page the item's row doesn't open would be drift too.
 
-    assert {mark: rows.get(mark) for mark in item.marks} == dict.fromkeys(
-        item.marks, item.permission
-    )
+    U1.1: the Admin item marks the Lists pages, whose row is another
+    Admin-only row, so the check is the roles each row allows (G2 note)."""
+    rows = page_rows()
+    allowed = {row.permission: row.allowed for row in MATRIX}
+
+    marked = {mark: rows.get(mark) for mark in item.marks}
+    assert None not in marked.values(), marked
+    assert {
+        mark: allowed[row] for mark, row in marked.items() if row is not None
+    } == dict.fromkeys(item.marks, allowed[item.permission])
 
 
 # ------------------------------------------------------- who sees which item
@@ -241,8 +256,11 @@ def test_a_signed_out_page_has_no_menu_links() -> None:
     ("address", "current"),
     [
         (HOME, HOME),
-        (STAFF, STAFF),
-        (f"{STAFF}new/", STAFF),
+        (STAFF, ADMIN_HOME),
+        (f"{STAFF}new/", ADMIN_HOME),
+        ("/lists/", ADMIN_HOME),
+        (ADMIN_HOME, ADMIN_HOME),
+        ("/plants/", "/plants/"),
         (ACCOUNT, ACCOUNT),
         (PASSWORD_PAGE, ACCOUNT),
         (PRACTICE, PRACTICE),
@@ -257,12 +275,12 @@ def test_the_current_page_is_marked_on_its_item_only(
     assert current_links(response) == {current}
 
 
-def test_a_persons_page_marks_staff_as_current() -> None:
+def test_a_persons_page_marks_admin_as_current() -> None:
     gene = make_staff("gene", "tech", PASSWORD)
 
     response = client_for(Role.ADMIN).get(f"{STAFF}{gene.pk}/")
 
-    assert current_links(response) == {STAFF}
+    assert current_links(response) == {ADMIN_HOME}
 
 
 def test_the_no_access_page_shows_the_persons_own_items() -> None:

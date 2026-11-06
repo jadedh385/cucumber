@@ -79,4 +79,4 @@ def test_a_desktop_has_a_side_menu_and_no_bottom_bar(
     assert box["x"] < DESKTOP["width"] / 4, "the menu isn't on the left"
     assert box["width"] <= SIDE_MENU_WIDEST, "the menu runs across the screen"
     assert box["y"] < DESKTOP["height"] / 2, "the menu sits at the bottom"
-    expect(menu.get_by_role("link", name="Staff")).to_be_visible()
+    expect(menu.get_by_role("link", name="Admin")).to_be_visible()

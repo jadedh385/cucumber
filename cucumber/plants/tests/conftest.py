@@ -1,0 +1,132 @@
+"""U1.1 G2: what the plant registry tests share (design §13).
+
+The `plants_add` flag is off everywhere by migration (design §8); local and
+the test suite switch it on in their fixtures, so most tests ask for
+`adding_on`. Genera: the U0.2a seeds (HYA Hoya, PHL Philodendron, ALC
+Alocasia), plus a two-word genus and a switched-off one added here.
+"""
+
+from collections.abc import Iterable
+from datetime import timedelta
+
+import pytest
+from django.contrib.auth.models import Group, User
+from waffle.models import Flag
+
+from cucumber.core.audit import Reason
+from cucumber.core.management.commands.cucumber_flag import ALWAYS_OFF
+from cucumber.core.tests.rows import db_now, fetch_one, insert, make_plant, make_vendor
+from cucumber.core.tests.trail import NO_LONGER_USED, as_system
+from cucumber.ids.formats import plant_id
+from cucumber.plants.models import Plant
+from cucumber.plants.services import NewPlant
+
+PLANTS_ADD = "plants_add"
+TWO_WORD_GENUS = ("DIO", "Dionaea Muscipula")  # a two-word genus name (§3 step 3)
+SWITCHED_OFF_GENUS = ("ANT", "Anthurium")
+OUTSIDE_THE_WINDOW = timedelta(minutes=11)  # FIX_WINDOW is 10 minutes
+
+
+def set_plants_add(everyone: bool | None, groups: Iterable[Group] = ()) -> None:
+    """The flag as `cucumber_flag` leaves it: every other switch off."""
+    with as_system():
+        flag, _ = Flag.objects.update_or_create(
+            name=PLANTS_ADD, defaults={**ALWAYS_OFF, "everyone": everyone}
+        )
+        flag.groups.set(groups)
+
+
+@pytest.fixture
+def adding_on(db: None) -> None:
+    set_plants_add(True)
+
+
+@pytest.fixture
+def adding_off(db: None) -> None:
+    set_plants_add(False)
+
+
+@pytest.fixture
+def two_word_genus(db: None) -> str:
+    code, name = TWO_WORD_GENUS
+    with as_system():
+        insert("genera", {"code": code, "name": name, "active": True}, "code")
+    return code
+
+
+@pytest.fixture
+def switched_off_genus(db: None) -> str:
+    code, name = SWITCHED_OFF_GENUS
+    with as_system(Reason(NO_LONGER_USED)):
+        insert("genera", {"code": code, "name": name, "active": False}, "code")
+    return code
+
+
+# Real V.2 names behind design §7's table (genus word taken off), plus
+# unrelated ones that must not match; by genus code.
+V2_NAMES: list[tuple[str, str]] = [
+    ("PHL", "Pink Princess"),
+    ("PHL", "'Pink Princess' x 'White Knight'"),
+    ("PHL", "Jose Bueno"),
+    ("PHL", "gloriosum"),
+    ("PHL", "Black Cardinal"),
+    ("ALC", "Stingray"),
+    ("ALC", "Dragon Scale"),
+    ("HYA", "carnosa Snowball"),
+    ("HYA", "burmanii Humpty Doo"),
+    ("HYA", "Pink Silver"),
+    ("MON", "deliciosa Thai Constellation variegated"),
+]
+
+
+@pytest.fixture
+def v2_plants(user: int) -> dict[str, int]:
+    """The names above as Collection plants; each plant's id by its name."""
+    with as_system():
+        insert("genera", {"code": "MON", "name": "Monstera", "active": True}, "code")
+    return {
+        name: make_plant(user, genus_code=genus, full_name=name)
+        for genus, name in V2_NAMES
+    }
+
+
+def a_plant(**overrides: object) -> NewPlant:
+    """A valid form: a Philodendron we hold, given as a gift."""
+    values: dict[str, object] = {
+        "genus_code": "PHL",
+        "full_name": "erubescens 'Pink Princess'",
+        "held": True,
+        "source": "gift",
+        "source_note": "",
+        "notes": "",
+        **overrides,
+    }
+    return NewPlant(**values)  # type: ignore[arg-type]
+
+
+def plant_made_by(who: User, minutes_ago: float = 0, **overrides: object) -> int:
+    """A plant row `who` registered `minutes_ago` by the database clock."""
+    return make_plant(
+        who.pk, created_at=db_now() - timedelta(minutes=minutes_ago), **overrides
+    )
+
+
+def linked_plant(who: User, **overrides: object) -> int:
+    """A purchased plant the Admin has linked to a vendor and a Zoho reference."""
+    values: dict[str, object] = {
+        "source": "purchase",
+        "vendor_id": make_vendor(),
+        "zoho_ref": "ZR-77",
+        "created_at": db_now(),
+        **overrides,
+    }
+    return make_plant(who.pk, **values)
+
+
+def label_of(plant: Plant) -> str:
+    """The label staff see: the SKU, else the `PLT` number (SOP §2 principle 3)."""
+    return plant.sku_id or plant_id(plant.pk)
+
+
+def plant_count() -> int:
+    return int(str(fetch_one("SELECT count(*) FROM plants")[0]))

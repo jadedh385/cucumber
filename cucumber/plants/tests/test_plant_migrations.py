@@ -1,0 +1,223 @@
+"""U1.1 design §7, §8: `plants 0004` (pg_trgm), `0005` (the flag), the guard,
+and the `name_key_of` refactor.
+
+`0004` creates the extension as the database owner and its undo drops it
+only if `0004` made it (review F9). `0005` adds `plants_add`, off for
+everyone with every waffle switch set, as System; its undo removes the
+flag's group rows, then the flag. The guard reports a missing `pg_trgm`.
+
+The forward and undo tests migrate the test database itself, so they
+commit, and every app is migrated forward again afterwards. Each first
+looks the migration up by name, so before G3 it stops on "Cannot find".
+
+Contracts G2 fixed: `0005`'s step is `add_flag(apps, schema_editor)` and
+its undo `remove_flag(apps, schema_editor)`, refusing with `RuntimeError`
+as references `0008` does.
+"""
+
+import importlib
+from collections.abc import Iterator
+from types import ModuleType
+
+import pytest
+from django.apps import apps
+from django.contrib.auth.models import Group
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db.models import F, Value
+from waffle.models import Flag
+
+from cucumber.core import guards
+from cucumber.core.audit import SYSTEM_USERNAME
+from cucumber.core.management.commands.cucumber_flag import ALWAYS_OFF
+from cucumber.core.tests.rows import (
+    AppConnection,
+    fetch_all,
+    fetch_one,
+    make_plant,
+    run,
+)
+from cucumber.core.tests.trail import (
+    as_system,
+    audit_mark,
+    audit_rows_since,
+    system_id,
+)
+from cucumber.plants.models import Plant, name_key_of
+
+BEFORE_U11 = "0003_sku_grows"
+PLANTS_0004 = "0004_trigram"
+PLANTS_0005 = "0005_plants_add_flag"
+
+
+def migration(name: str) -> ModuleType:
+    try:
+        return importlib.import_module(f"cucumber.plants.migrations.{name}")
+    except ModuleNotFoundError:
+        pytest.fail(f"Cannot find a migration plants.{name} (U1.1 G3)")
+
+
+def migrate(name: str) -> None:
+    call_command("migrate", "plants", name, verbosity=0)
+
+
+@pytest.fixture
+def forward_again(transactional_db: None) -> Iterator[None]:
+    try:
+        yield
+    finally:
+        call_command("migrate", verbosity=0)
+
+
+def has_trgm() -> bool:
+    return bool(fetch_all("SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm'"))
+
+
+# ------------------------------------------------------------ 0004 (pg_trgm)
+@pytest.mark.usefixtures("forward_again")
+def test_0004_creates_pg_trgm_as_the_owner_and_its_undo_drops_it() -> None:
+    migration(PLANTS_0004)
+    migrate(BEFORE_U11)
+    run("DROP EXTENSION IF EXISTS pg_trgm")
+
+    migrate(PLANTS_0004)
+    owner = fetch_one(
+        "SELECT extowner::regrole::text = current_user FROM pg_extension"
+        " WHERE extname = 'pg_trgm'"
+    )[0]
+    migrate(BEFORE_U11)
+
+    assert owner is True
+    assert not has_trgm()
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_f9_0004_undo_keeps_a_pg_trgm_that_was_there_before() -> None:
+    migration(PLANTS_0004)
+    migrate(BEFORE_U11)
+    run("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+
+    migrate(PLANTS_0004)
+    migrate(BEFORE_U11)
+
+    assert has_trgm()
+
+
+@pytest.mark.django_db
+def test_the_app_role_may_use_the_trigram_functions(app_db: AppConnection) -> None:
+    """The functions are PUBLIC: `cucumber_app` needs no new grant (§8)."""
+    row = app_db.execute(
+        "SELECT word_similarity('pink princes', 'pink princess')"
+    ).fetchone()
+
+    assert row is not None and float(str(row[0])) >= 0.6
+
+
+@pytest.mark.django_db
+def test_the_guard_list_has_pg_trgm() -> None:
+    guard = guards.Guard(guards.Kind.EXTENSION, "pg_trgm", f"plants.{PLANTS_0004}")
+
+    assert guard in guards.GUARDS
+
+
+@pytest.mark.django_db
+def test_the_guard_reports_a_missing_pg_trgm() -> None:
+    run("DROP EXTENSION IF EXISTS pg_trgm")
+
+    with pytest.raises(CommandError, match="pg_trgm"):
+        call_command("cucumber_check_guards")
+
+
+# -------------------------------------------------------- 0005 (plants_add)
+@pytest.mark.django_db
+def test_0005_the_flag_is_there_and_off_for_everyone() -> None:
+    migration(PLANTS_0005)
+    flag = Flag.objects.get(name="plants_add")
+
+    assert flag.everyone is False
+    assert {field: getattr(flag, field) for field in ALWAYS_OFF} == ALWAYS_OFF
+    assert list(flag.groups.all()) == []
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0005_is_audited_as_system_and_its_undo_removes_the_flag() -> None:
+    migration(PLANTS_0005)
+    migrate(PLANTS_0004)
+    mark = audit_mark()
+
+    migrate(PLANTS_0005)
+    added = audit_rows_since(mark, "waffle_flag")
+    mark = audit_mark()
+    migrate(PLANTS_0004)
+    removed = audit_rows_since(mark, "waffle_flag")
+
+    assert [(row.action, row.actor_id, row.via) for row in added] == [
+        ("insert", system_id(), "migration")
+    ]
+    assert [row.action for row in removed] == ["delete"]
+    assert not Flag.objects.filter(name="plants_add").exists()
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0005_undo_removes_the_flags_group_rows_first() -> None:
+    migration(PLANTS_0005)
+    migrate(PLANTS_0005)
+    with as_system():
+        group, _ = Group.objects.get_or_create(name="owner")
+        flag = Flag.objects.get(name="plants_add")
+        flag.groups.add(group)
+
+    migrate(PLANTS_0004)
+
+    assert not Flag.objects.filter(name="plants_add").exists()
+
+
+@pytest.mark.django_db
+def test_0005_without_the_system_account_stops_naming_it() -> None:
+    step = migration(PLANTS_0005)
+    run("ALTER TABLE auth_user DISABLE TRIGGER USER")
+    try:
+        run(
+            "UPDATE auth_user SET username = 'gone@example.com',"
+            " email = 'gone@example.com' WHERE username = %s",
+            [SYSTEM_USERNAME],
+        )
+    finally:
+        run("ALTER TABLE auth_user ENABLE TRIGGER USER")
+    mark = audit_mark()
+
+    with pytest.raises(RuntimeError, match=SYSTEM_USERNAME):
+        step.add_flag(apps, None)
+
+    assert audit_rows_since(mark) == []
+
+
+# ------------------------------------------------ the name_key_of refactor (§7)
+@pytest.mark.django_db
+def test_the_column_is_name_key_of_full_name() -> None:
+    field = Plant._meta.get_field("name_key")
+
+    assert field.expression == name_key_of(F("full_name"))  # type: ignore[attr-defined]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "typed", ["PINK “princess”", "  'Pink'   Princess ", '"pink" ‘princess’']
+)
+def test_name_key_of_folds_typed_text_as_the_column_does(user: int, typed: str) -> None:
+    plant = make_plant(user, full_name="Pink Princess")
+
+    stored, folded = (
+        Plant.objects.filter(pk=plant)
+        .annotate(folded=name_key_of(Value(typed)))
+        .values_list("name_key", "folded")
+        .get()
+    )
+
+    assert stored == folded == "pink princess"
+
+
+@pytest.mark.django_db
+def test_the_refactor_needs_no_migration() -> None:
+    """`makemigrations --check` stays clean after `NAME_KEY` → `name_key_of`."""
+    call_command("makemigrations", "plants", "--check", "--dry-run", verbosity=0)

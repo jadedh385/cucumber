@@ -44,6 +44,11 @@ class Permission(StrEnum):
     ENTER_FOR_OTHERS = "enter_for_others"
     PLANT_LIFECYCLE = "plant_lifecycle"
     RECLASSIFY_GENUS = "reclassify_genus"
+    # U1.1 design §12; their rows come with G3 (U1.1 G2 stubs).
+    VIEW_PLANTS = "view_plants"
+    EDIT_PLANT_NOTES = "edit_plant_notes"
+    CORRECT_PLANT_NAME = "correct_plant_name"
+    FIX_OWN_PLANT = "fix_own_plant"
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
     SEE_ZOHO_REFS = "see_zoho_refs"

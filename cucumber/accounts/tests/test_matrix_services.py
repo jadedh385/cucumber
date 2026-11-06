@@ -32,14 +32,20 @@ from cucumber.accounts.services import (
 )
 from cucumber.core.audit import Reason
 from cucumber.core.refusals import Refused
-from cucumber.core.tests.rows import as_int, fetch_one, insert, make_event
+from cucumber.core.tests.rows import as_int, fetch_one, insert, make_event, make_plant
 from cucumber.core.tests.stock import intake_into_new_batch, log, make_staff
 from cucumber.core.tests.trail import LEFT_THE_COMPANY, NO_LONGER_USED, as_system
 from cucumber.events.models import Event
 from cucumber.events.reviews import review
 from cucumber.events.services import close, correct, split, void
 from cucumber.ids.issuing import issue_next_sku
-from cucumber.plants.services import reclassify_genus
+from cucumber.plants.services import (
+    NewPlant,
+    PlantChanges,
+    correct_plant,
+    reclassify_genus,
+    register_plant,
+)
 from cucumber.references.lists import ListName
 from cucumber.references.services import add_item, edit_label, switch_off, switch_on
 
@@ -96,6 +102,12 @@ def operation_of(event_id: int) -> uuid.UUID:
 
 def nothing_to_prepare(who: User, stock: Stock) -> int:
     return 0
+
+
+def own_plant(who: User, stock: Stock) -> int:
+    """A plant `who` registered just now, written straight into the table, so
+    a person who may not register still has one inside the 10 minutes."""
+    return make_plant(who.pk, full_name="Own plant")
 
 
 def own_entry(who: User, stock: Stock) -> int:
@@ -155,6 +167,18 @@ PROBES: dict[Permission, Probe] = {
     ),
     Permission.RECLASSIFY_GENUS: Probe(
         lambda who, s, _: reclassify_genus(who, s.plant, "ANT")
+    ),
+    # U1.1 design §12 (review F6). The stock plant is someone else's and
+    # older than nobody's window, so only the row decides.
+    Permission.EDIT_PLANT_NOTES: Probe(
+        lambda who, s, _: correct_plant(who, s.plant, PlantChanges(notes="checked"))
+    ),
+    Permission.CORRECT_PLANT_NAME: Probe(
+        lambda who, s, _: correct_plant(who, s.plant, PlantChanges(full_name="Renamed"))
+    ),
+    Permission.FIX_OWN_PLANT: Probe(
+        lambda who, s, own: correct_plant(who, own, PlantChanges(full_name="Own fix")),
+        prepare=own_plant,
     ),
     Permission.MANAGE_USERS: Probe(
         lambda who, s, _: add_account(who, "Mali", "mali@example.com", Role.TECH)
@@ -233,6 +257,15 @@ def test_each_person_may_do_exactly_what_their_row_allows(
 # Every other way into a row's action, so no service can skip the check.
 # Only the refused cells are tried: an allowed Close would need a batch at 0.
 OTHER_WAYS_IN: dict[str, tuple[Permission, Probe]] = {
+    # U1.1: the role is checked before the flag, so the flag needn't be on.
+    "register_plant": (
+        Permission.LOG_WORK,
+        Probe(
+            lambda who, s, _: register_plant(
+                who, NewPlant("PHL", "gloriosum", held=True, source="gift")
+            )
+        ),
+    ),
     "split": (
         Permission.SPLIT_CLOSE_LOSS,
         Probe(lambda who, s, _: split(uuid.uuid4(), who, s.batch, 1, note="sold")),

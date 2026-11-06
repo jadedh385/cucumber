@@ -36,6 +36,7 @@ class Kind(StrEnum):
     APP_ROLE = "app role"
     TRUNCATE = "truncate"
     SEQUENCE = "sequence"  # U0.8 §6: a table's number generator
+    EXTENSION = "extension"  # U1.1 §8: pg_trgm; its guard and check come with G3
 
 
 @dataclass(frozen=True)

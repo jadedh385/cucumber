@@ -34,6 +34,13 @@ NAME_KEY = Lower(
     Trim(regexp_replace(regexp_replace(F("full_name"), "['\"‘’“”]", ""), r"\s+", " "))
 )
 
+
+def name_key_of(text: Func | F | Value) -> Func:
+    """`NAME_KEY` for any expression, so typed text and the column fold alike
+    (U1.1 design §7). U1.1 G2 stub; the column uses it from G3."""
+    raise NotImplementedError("U1.1 G3")
+
+
 IS_PURCHASE = Exact(
     Coalesce(F("source"), Value(""), output_field=models.TextField()), Value("purchase")
 )

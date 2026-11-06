@@ -13,7 +13,7 @@ from playwright.sync_api import Page, expect
 from cucumber.accounts.services import give_new_password
 from cucumber.core.tests.stock import make_staff
 from e2e.conftest import E2E_PASSWORD
-from e2e.pages import fits_the_phone, log_in, log_out, open_from_menu
+from e2e.pages import fits_the_phone, log_in, log_out, open_admin_page, open_from_menu
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -72,7 +72,7 @@ def test_the_admin_adds_an_account_on_a_phone(
 ) -> None:
     log_in(page, site_url, *account)
 
-    open_from_menu(page, "Staff")
+    open_admin_page(page, "Staff")
     page.get_by_role("link", name="Add").click()
     page.get_by_label("Name").fill("Mali")
     page.get_by_label("Email").fill("mali@example.com")
