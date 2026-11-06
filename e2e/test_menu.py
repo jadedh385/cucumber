@@ -62,7 +62,10 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
 
     expect(the_menu(page)).to_have_count(1)
     assert the_menu(page).locator("a").count() <= MOST_ITEMS
-    assert set(pages_within_two_taps(page, site_url)) == pages_for(role)
+    expected = pages_for(role)
+    if role is Role.ADMIN and site_url.startswith("https://"):
+        expected = expected | {"/plants/new/"}  # staging has plants_add on (U1.1 G5)
+    assert set(pages_within_two_taps(page, site_url)) == expected
 
 
 def test_a_desktop_has_a_side_menu_and_no_bottom_bar(
