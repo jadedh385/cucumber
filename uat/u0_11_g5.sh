@@ -16,13 +16,13 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/cucumber/production/logs/backup.log"
 
 drill() {
-  local dump="$1" counts="$2" key="$3" name base copy_epoch start t_decrypt t_restore total
+  local dump="$1" counts="$2" key="$3" name base copy_epoch start t_decrypt t_restore total work
   [[ -f "$dump" && -f "$counts" && -f "$key" ]] || { echo "Missing a file." >&2; exit 2; }
   name="$(basename "$dump" .dump.age)"
   # cucumber-production-2026-11-05-0200-nightly-2026.11.1 -> 2026-11-05 02:00 Bangkok
   base="$(sed -E 's/^cucumber-[a-z]+-([0-9]{4}-[0-9]{2}-[0-9]{2})-([0-9]{2})([0-9]{2})-.*/\1 \2:\3/' <<<"$name")"
   copy_epoch="$(TZ=Asia/Bangkok date -j -f '%Y-%m-%d %H:%M' "$base" +%s)"
-  local work; work="$(mktemp -d)"; chmod 700 "$work"; trap 'rm -rf "$work"' EXIT
+  work="$(mktemp -d)"; chmod 700 "$work"; trap 'rm -rf "${work:-}"' EXIT
 
   start=$SECONDS
   age -d -i "$key" -o "$work/$name.dump" "$dump"
