@@ -301,7 +301,7 @@ def test_q1_a_switched_off_reason_is_refused(admin: User, user: int) -> None:
         ("", "status_note_required"),
         ("   ", "status_note_required"),
         ("x" * 501, "reason_note_too_long"),
-        ("rot\u200b", "plant_note_chars"),
+        ("rot\u200b", "status_note_chars"),
     ],
     ids=["blank", "spaces", "too-long", "hidden-character"],
 )
@@ -357,6 +357,10 @@ def test_ac16_void_s_trail_row_has_the_reason_code(admin: User, user: int) -> No
     ("rule", "words"),
     [
         ("status_note_required", "Say why."),
+        (
+            "status_note_chars",
+            "This note has a hidden or control character. Remove it and try again.",
+        ),
         ("plant_changed_meanwhile", "This plant is now {status}. Reload to see it."),
         ("plant_move_not_open", "A {status} plant can't be {move}."),
         (

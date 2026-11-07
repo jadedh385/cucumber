@@ -143,6 +143,16 @@ def test_ac3_a_plant_with_an_sku_keeps_it_and_nothing_is_issued(
     assert history_of(plant)[0].sku_assigned is None
 
 
+def test_a_note_posted_with_a_promote_is_ignored(admin: User, user: int) -> None:
+    """Q at G2: the page has no note box for Promote; a forged one is dropped."""
+    plant = plant_in("collection", user)
+
+    change_status(admin, plant, a_change(Move.PROMOTE, "collection", note="sneaky"))
+
+    assert status_of(plant)[0] == "portfolio"
+    assert history_of(plant)[0].reason is None
+
+
 # --------------------------------------------------------- purchases (AC4)
 @pytest.mark.parametrize(
     ("vendor", "zoho_ref", "missing"),
