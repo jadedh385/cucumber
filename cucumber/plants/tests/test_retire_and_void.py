@@ -204,6 +204,18 @@ def test_ac8_a_purchase_can_t_come_back_to_portfolio_without_its_link(
     assert status_of(plant) == ("retired", "PHL004")
 
 
+def test_g4_bring_back_refuses_a_plant_whose_source_was_cleared(
+    admin: User, user: int
+) -> None:
+    plant = plant_in("retired", user, source=None)
+    moved_before(plant, "collection", "retired", admin, minutes_ago=60)
+
+    with refused("plant_needs_source"):
+        change_status(admin, plant, a_change(Move.BRING_BACK, "retired"))
+
+    assert status_of(plant)[0] == "retired"
+
+
 def test_ac8_a_linked_purchase_comes_back_to_portfolio(admin: User, user: int) -> None:
     plant = plant_in(
         "portfolio", user, sku="PHL004", source="purchase",
@@ -295,6 +307,20 @@ def test_q1_a_switched_off_reason_is_refused(admin: User, user: int) -> None:
 
 
 # ------------------------------------------------------------------- notes
+@pytest.mark.parametrize("move", NOTED_MOVES)
+def test_g4_a_multi_line_note_is_kept_as_one_line(
+    admin: User, user: int, move: Move
+) -> None:
+    status = FROM_FOR[move]
+    plant = plant_in(status, user, sku="PHL004" if status == "portfolio" else None)
+
+    change_status(
+        admin, plant, a_change(move, status, note="first line\r\nsecond line")
+    )
+
+    assert (history_of(plant)[-1].reason or "").endswith("first line second line")
+
+
 @pytest.mark.parametrize(
     ("note", "rule"),
     [

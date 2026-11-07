@@ -168,6 +168,9 @@ def test_ac12_the_same_promote_twice_is_done_once(admin: User, user: int) -> Non
     assert Plant.objects.get(pk=plant).skus.count() == 1
 
 
+A_FEW_SECONDS = 0.05  # minutes: well inside the double-tap window
+
+
 def test_ac12_a_second_retire_by_the_same_admin_is_already_done(
     admin: User, user: int
 ) -> None:
@@ -187,16 +190,19 @@ def test_f7_already_done_keeps_the_plants_sku_for_its_message(
 ) -> None:
     """A history row with no SKU assigned (it kept one): the plant's SKU."""
     plant = plant_in("portfolio", user, sku="PHL004")
-    moved_before(plant, "collection", "portfolio", admin, minutes_ago=1)
+    moved_before(plant, "collection", "portfolio", admin, minutes_ago=A_FEW_SECONDS)
 
     outcome = change_status(admin, plant, a_change(Move.PROMOTE, "collection"))
 
     assert (outcome.already_done, outcome.sku_issued) == (True, "PHL004")
 
 
-def test_ac12_the_same_move_after_ten_minutes_is_stale(admin: User, user: int) -> None:
+def test_ac12_the_same_move_after_the_double_tap_window_is_stale(
+    admin: User, user: int
+) -> None:
+    """G4: a stale tab a minute later must not read as a double tap."""
     plant = plant_in("retired", user)
-    moved_before(plant, "collection", "retired", admin, minutes_ago=11)
+    moved_before(plant, "collection", "retired", admin, minutes_ago=1)
 
     with refused("plant_changed_meanwhile"):
         change_status(admin, plant, a_change(Move.RETIRE, "collection"))

@@ -85,6 +85,9 @@ MESSAGES: dict[str, str] = {
         "A Candidate becomes Collection at its first Intake."
         " It can't be promoted before that."
     ),
+    "plant_needs_source": gettext_noop(
+        "This plant has no source: set it on the Correct page first."
+    ),
     "plant_needs_zoho_link": gettext_noop(
         "This plant was bought: add its {missing} first,"
         " from the Zoho link missing list."
