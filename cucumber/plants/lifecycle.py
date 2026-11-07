@@ -213,8 +213,9 @@ def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
     require(by, Permission.PLANT_LIFECYCLE)
     reason, note = checked_reason(change)
     with database_refusals(), audited(by, reason=reason):
-        # Retire and Void must exclude a batch insert, which takes FOR KEY SHARE on
-        # the plant row; only a full FOR UPDATE conflicts with that (no_key does not).
+        # Retire and Void take a full FOR UPDATE, which waits for a batch insert that
+        # has committed. A batch still uncommitted is not seen: U1.3's batch service
+        # must lock the plant and check its status itself (carry-forward).
         is_closing = change.move in (Move.RETIRE, Move.VOID)
         plant = (
             Plant.objects.select_for_update(no_key=not is_closing)

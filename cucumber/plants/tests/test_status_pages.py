@@ -256,6 +256,20 @@ def test_ac2_an_htmx_move_is_a_204_with_hx_redirect(
     assert response["HX-Redirect"] == page_of(plant)
 
 
+def test_g4_a_made_up_previewed_sku_is_not_reported_as_taken(
+    admin_client: Client, user: int
+) -> None:
+    plant = plant_in("collection", user)
+
+    response = admin_client.post(
+        page_of(plant, Move.PROMOTE),
+        {"from_status": "collection", "previewed_sku": "XYZ999"},
+        follow=True,
+    )
+
+    assert "PHL001 promoted to Portfolio." in words(response)
+
+
 def test_s4_3_a_number_taken_meanwhile_is_said(admin_client: Client, user: int) -> None:
     plant = plant_in("collection", user)
     give_sku(plant_in("collection", user, full_name="Other"), "PHL001", user)

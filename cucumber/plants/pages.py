@@ -23,7 +23,13 @@ from cucumber.plants.lifecycle import (
     preview_sku,
     target_of,
 )
-from cucumber.plants.models import Plant, PlantSource, PlantStatus, PlantStatusChange
+from cucumber.plants.models import (
+    Plant,
+    PlantSource,
+    PlantStatus,
+    PlantStatusChange,
+    Sku,
+)
 from cucumber.plants.names import genus_word_fix
 from cucumber.plants.search import Hit
 from cucumber.plants.services import GENUS_RECLASSIFIED, former_skus
@@ -239,7 +245,12 @@ def done_message(outcome: Outcome, change: StatusChange) -> str:
     words = {"label": label_of(plant), "status": status_text(plant)}
     if change.move is Move.PROMOTE:
         taken = change.previewed_sku
-        if outcome.sku_issued and taken and taken != outcome.sku_issued:
+        # The shown number comes back in a form field: say "taken" only for a real SKU.
+        if (
+            outcome.sku_issued
+            and taken != outcome.sku_issued
+            and Sku.objects.filter(pk=taken).exists()
+        ):
             words["taken"] = taken
             return (
                 _("%(label)s promoted to Portfolio (%(taken)s was taken meanwhile).")
