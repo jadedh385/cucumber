@@ -36,6 +36,10 @@ subculture) — depth features follow in Phase 2.
 - **Acceptance:** SKU only set when `Portfolio`; unique; genus prefix matches;
   non-Owner gets 403; demote keeps SKU history in audit.
 - **Gate focus:** G2 rule-1 and rule-2 tests per role.
+- **From U1.2 G4 (2026-11-07), carried to later gates:**
+  **G5** Owner UAT: (a) type a multi-line note in the Retire and Void boxes. It is refused today as a control character, so the Owner decides: a one-line box, or newlines turned into spaces. (b) Retire a Collection plant, clear its source on the Correct page, then Bring back. Check the refusal's words are plain. (c) Watch whether the 10-minute double-tap window hides a real second change from a stale tab; shorten it if so.
+  **G6** before any production rollback of `plants 0006`, run `SELECT count(*) FROM plants WHERE status IN ('retired','voided') AND source IS NULL`; the undo refuses while it is above 0. The undo's count is a plain SELECT, so stop the app first.
+  **Later:** a real SKU put in the hidden `previewed_sku` field still gives a wrong "taken meanwhile" line on that Admin's own page. Fix only if the page ever shows it to someone else.
 
 ### U1.3 · Batches
 - **Size:** M · **Deps:** U1.1 · **Decisions:** D-02, D-14, D-15, **D-22 and D-23 (decided here, at G0)**; D-20 and D-28 settled before G0
@@ -50,6 +54,7 @@ subculture) — depth features follow in Phase 2.
   conserves units; a batch closes only at 0; voiding the Close reopens it;
   "empty but open" list for the Supervisor.
 - **Gate focus:** G1 display-ID rule documented · G2 split, close and reopen tests.
+- **From U1.2 G4 (2026-11-07):** the batch-create service must lock the plant row (`FOR NO KEY UPDATE`) and refuse unless the plant is Collection or Portfolio. Django's foreign keys are deferred, so a batch insert takes its `FOR KEY SHARE` only at commit, and Retire or Void (U1.2) can commit first. **G2** a race test: Retire or Void against a batch insert in flight, in both orders, and no batch ends up on a Retired or Voided plant. **G4** review this lock.
 - **From U0.9 G1 (2026-10-26):** the `S0 · Seed` rule (U0.9 AC1, Q4 a) is built
   here, with count units: an `S0` batch never changes stage, and no batch
   changes into `S0`; seedlings move into new child batches. Decide with D-22
