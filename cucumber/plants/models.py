@@ -116,7 +116,8 @@ class Plant(models.Model):
                 name="plant_source_valid",
             ),
             CheckConstraint(
-                condition=Q(status="candidate") | Q(source__isnull=False),
+                condition=Q(status__in=["candidate", "retired", "voided"])
+                | Q(source__isnull=False),
                 name="plant_source_required",
             ),
             CheckConstraint(

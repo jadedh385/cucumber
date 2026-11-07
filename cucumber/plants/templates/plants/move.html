@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  One move's confirm page (U1.2 §5.2, AC1, AC17): what will happen, the
+  fields it needs, Confirm and Cancel. Never cached (§10).
+{% endcomment %}
+{% block title %}{{ page.heading }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ plant_url }}">← {{ label }}</a></p>
+<h1 class="mb-2 text-2xl font-semibold">{{ page.heading }}</h1>
+<p class="mb-4">{{ page.says }}</p>
+{% include "plants/_move_form.html" %}
+<a class="btn btn-outline btn-block mt-2" href="{{ plant_url }}">{% translate "Cancel" %}</a>
+{% endblock %}
