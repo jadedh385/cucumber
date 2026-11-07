@@ -78,6 +78,10 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ("plants/templates/plants/_new_form.html", "plant"): (2, URL_NAME),
     ("core/guards.py", "plant"): (1, "a word in a guard message (every new plant)"),
     ("core/db_rules.py", "void"): (1, "the `void` reason list, not the action"),
+    ("plants/lifecycle.py", "void"): (
+        1,
+        "the plant move Void (U1.2 §3), not the action",
+    ),
     ("events/services.py", "out"): (1, "an event's direction, not the action"),
 }
 

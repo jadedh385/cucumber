@@ -1,4 +1,5 @@
-"""U1.1 G2: what the plant registry tests share (design §13).
+"""U1.1 G2: what the plant registry tests share (design §13); U1.2 G2 adds
+the status-move helpers (U1.2 design §11).
 
 The `plants_add` flag is off everywhere by migration (design §8); local and
 the test suite switch it on in their fixtures, so most tests ask for
@@ -6,7 +7,7 @@ the test suite switch it on in their fixtures, so most tests ask for
 Alocasia), plus a two-word genus and a switched-off one added here.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import timedelta
 
 import pytest
@@ -15,10 +16,26 @@ from waffle.models import Flag
 
 from cucumber.core.audit import Reason
 from cucumber.core.management.commands.cucumber_flag import ALWAYS_OFF
-from cucumber.core.tests.rows import db_now, fetch_one, insert, make_plant, make_vendor
-from cucumber.core.tests.trail import NO_LONGER_USED, as_system
+from cucumber.core.refusals import Refused
+from cucumber.core.tests.rows import (
+    db_now,
+    fetch_one,
+    give_sku,
+    insert,
+    make_plant,
+    make_vendor,
+    update,
+)
+from cucumber.core.tests.stock import make_staff
+from cucumber.core.tests.trail import (
+    DUPLICATE_ENTRY,
+    NO_LONGER_GROWN,
+    NO_LONGER_USED,
+    as_system,
+)
 from cucumber.ids.formats import plant_id
-from cucumber.plants.models import Plant
+from cucumber.plants.lifecycle import Move, StatusChange
+from cucumber.plants.models import Plant, PlantStatus, PlantStatusChange
 from cucumber.plants.services import NewPlant
 
 PLANTS_ADD = "plants_add"
@@ -130,3 +147,101 @@ def label_of(plant: Plant) -> str:
 
 def plant_count() -> int:
     return int(str(fetch_one("SELECT count(*) FROM plants")[0]))
+
+
+# ------------------------------------------------- U1.2: status moves (§11)
+# The AC9 table typed in again, so the service can't pass with a wrong MOVES.
+ALLOWED: dict[str, set[Move]] = {
+    "candidate": {Move.RETIRE, Move.VOID},
+    "collection": {Move.PROMOTE, Move.RETIRE, Move.VOID},
+    "portfolio": {Move.DEMOTE, Move.RETIRE, Move.VOID},
+    "retired": {Move.BRING_BACK, Move.VOID},
+    "voided": set(),
+}
+# Where each move lands; Bring back of a plant with no history and a source
+# goes to Collection (§4.4).
+TARGET = {
+    Move.PROMOTE: "portfolio",
+    Move.DEMOTE: "collection",
+    Move.RETIRE: "retired",
+    Move.BRING_BACK: "collection",
+    Move.VOID: "voided",
+}
+REASON_FOR = {Move.RETIRE: NO_LONGER_GROWN, Move.VOID: DUPLICATE_ENTRY}
+NOTE = "checked by hand"
+# Each move from a status that allows it, for the per-role tests.
+FROM_FOR = {
+    Move.PROMOTE: "collection",
+    Move.DEMOTE: "portfolio",
+    Move.RETIRE: "collection",
+    Move.BRING_BACK: "retired",
+    Move.VOID: "collection",
+}
+NON_ADMINS = ["supervisor", "tech", "read_only", "no_role"]
+
+
+def plant_in(status: str, by: int, sku: str | None = None, **overrides: object) -> int:
+    """A plant in `status`; a Portfolio plant gets `sku` (PHL004 if none)."""
+    if status != "portfolio":
+        plant = make_plant(by, status=status, **overrides)
+        if sku is not None:
+            give_sku(plant, sku, by)
+        return plant
+    plant = make_plant(by, **overrides)
+    give_sku(plant, sku or "PHL004", by)
+    with as_system():
+        update("plants", plant, {"status": "portfolio"})
+    return plant
+
+
+def moved_before(
+    plant: int,
+    from_status: str,
+    to_status: str,
+    by: User,
+    minutes_ago: float = 0,
+    sku: str | None = None,
+    reason: str | None = None,
+) -> None:
+    """A history row written straight into the table, `minutes_ago` back."""
+    values = {
+        "plant_id": plant,
+        "from_status": from_status,
+        "to_status": to_status,
+        "sku_assigned": sku,
+        "changed_by": by.pk,
+        "changed_at": db_now() - timedelta(minutes=minutes_ago),
+        "reason": reason,
+    }
+    insert("plant_status_changes", values)
+
+
+def a_change(move: Move, from_status: str, **overrides: object) -> StatusChange:
+    """A valid change: a note, and a listed reason for Retire and Void."""
+    values: dict[str, object] = {
+        "note": "" if move is Move.PROMOTE else NOTE,
+        "reason_code": REASON_FOR.get(move, ""),
+        **overrides,
+    }
+    return StatusChange(move, PlantStatus(from_status), **values)  # type: ignore[arg-type]
+
+
+def status_of(plant: int) -> tuple[str, str | None]:
+    stored = Plant.objects.get(pk=plant)
+    return stored.status, stored.sku_id
+
+
+def history_of(plant: int) -> list[PlantStatusChange]:
+    return list(PlantStatusChange.objects.filter(plant_id=plant).order_by("id"))
+
+
+@pytest.fixture
+def other_admin(db: None) -> User:
+    return make_staff("admin_2", "admin")
+
+
+def refusal_of(call: Callable[[], object]) -> Refused:
+    """The refusal `call` raised, so a test can check its rule and words."""
+    with pytest.raises(Refused) as caught:
+        call()
+    return caught.value

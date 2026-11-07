@@ -1,5 +1,6 @@
 """U1.1 design §7, §8: `plants 0004` (pg_trgm), `0005` (the flag), the guard,
-and the `name_key_of` refactor.
+and the `name_key_of` refactor. U1.2 design §7: `0006` lets a Retired or
+Voided plant have no source; its undo refuses while one has none.
 
 `0004` creates the extension as the database owner and its undo drops it
 only if `0004` made it (review F9). `0005` adds `plants_add`, off for
@@ -35,8 +36,10 @@ from cucumber.core.tests.rows import (
     fetch_all,
     fetch_one,
     make_plant,
+    refused_by,
     run,
 )
+from cucumber.core.tests.stock import make_staff, restore_reference_rows
 from cucumber.core.tests.trail import (
     as_system,
     audit_mark,
@@ -54,7 +57,7 @@ def migration(name: str) -> ModuleType:
     try:
         return importlib.import_module(f"cucumber.plants.migrations.{name}")
     except ModuleNotFoundError:
-        pytest.fail(f"Cannot find a migration plants.{name} (U1.1 G3)")
+        pytest.fail(f"Cannot find a migration plants.{name} (not built yet)")
 
 
 def migrate(name: str) -> None:
@@ -255,3 +258,42 @@ def test_name_key_of_folds_typed_text_as_the_column_does(user: int, typed: str) 
 def test_the_refactor_needs_no_migration() -> None:
     """`makemigrations --check` stays clean after `NAME_KEY` → `name_key_of`."""
     call_command("makemigrations", "plants", "--check", "--dry-run", verbosity=0)
+
+
+# ----------------------------------------- U1.2 0006 (the source rule, Q3)
+PLANTS_0006 = "0006_source_rule"
+
+
+def source_less(status: str, name: str = "No source") -> int:
+    """A plant with no source, written straight into the table."""
+    restore_reference_rows()  # the earlier tests' flush emptied the reasons
+    maker = make_staff(f"maker_{name.replace(' ', '_')}", None)
+    return make_plant(maker.pk, full_name=name, status=status, source=None)
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0006_undo_and_redo_on_clean_data() -> None:
+    migration(PLANTS_0006)
+    migrate(PLANTS_0005)
+
+    with refused_by("plant_source_required"):
+        source_less("retired")
+
+    migrate(PLANTS_0006)
+    assert source_less("retired", "Allowed again")
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0006_undo_refuses_while_a_retired_or_voided_plant_has_no_source() -> None:
+    migration(PLANTS_0006)
+    plant = source_less("voided")
+
+    with pytest.raises(RuntimeError, match="source") as caught:
+        migrate(PLANTS_0005)
+
+    assert "1" in str(caught.value)
+    assert Plant.objects.get(pk=plant).source is None
+    assert fetch_all(
+        "SELECT 1 FROM django_migrations WHERE app = 'plants' AND name = %s",
+        [PLANTS_0006],
+    )

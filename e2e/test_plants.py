@@ -1,4 +1,5 @@
 """U1.1 AC15, design §11 and §13: the plant registry one-handed, at 375 × 812.
+U1.2 AC17, design §11: the Admin promotes, retires and brings back a plant.
 
 Search from any page (the icon, Q1 a), register with the duplicates step,
 open the plant, correct its notes. No sideways scroll, 44 px targets. They
@@ -71,4 +72,50 @@ def test_a_tech_registers_after_checking_the_duplicates_and_corrects_notes(
 
     expect(page.get_by_text("Saved.")).to_be_visible()
     expect(page.get_by_text("In the shade house")).to_be_visible()
+    fits_one_hand(page)
+
+
+# ------------------------------------------------- U1.2: status moves (§11)
+@pytest.fixture
+def as_admin(site_url: str, page: Page, account: tuple[str, str]) -> Page:
+    if is_staging(site_url):
+        pytest.skip("adds plants: runs against the local live server only")
+    restore_reference_rows()
+    sign_in_as(Role.ADMIN, page, site_url, account)
+    return page
+
+
+def confirm(page: Page) -> None:
+    tap(page, page.get_by_role("button", name="Confirm"))
+
+
+def test_u12_the_admin_promotes_retires_and_brings_back_a_plant(
+    as_admin: Page, site_url: str
+) -> None:
+    page = as_admin
+    someone = make_staff("tech_other", "tech")
+    plant = make_plant(someone.pk, full_name="gloriosum")
+    page.goto(f"{site_url}/plants/{plant}/")
+
+    tap(page, page.get_by_role("link", name="Promote"))
+    expect(page.get_by_text("PHL001")).to_be_visible()
+    fits_one_hand(page)
+    confirm(page)
+    expect(page.get_by_text("PHL001 promoted to Portfolio.")).to_be_visible()
+    fits_one_hand(page)
+
+    page.goto(f"{site_url}/plants/?q=PHL001")
+    expect(page).to_have_url(re.compile(rf"/plants/{plant}/$"))
+
+    tap(page, page.get_by_role("link", name="Retire"))
+    page.get_by_label("Reason").select_option(label="No longer grown")
+    page.get_by_label("Note").fill("Mother plant sold")
+    fits_one_hand(page)
+    confirm(page)
+    expect(page.get_by_text("PHL001 retired.")).to_be_visible()
+
+    tap(page, page.get_by_role("link", name="Bring back"))
+    page.get_by_label("Note").fill("Bought a new mother plant")
+    confirm(page)
+    expect(page.get_by_text("PHL001 brought back as Portfolio.")).to_be_visible()
     fits_one_hand(page)

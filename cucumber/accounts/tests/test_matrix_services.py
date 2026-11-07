@@ -39,6 +39,7 @@ from cucumber.events.models import Event
 from cucumber.events.reviews import review
 from cucumber.events.services import close, correct, split, void
 from cucumber.ids.issuing import issue_next_sku
+from cucumber.plants.lifecycle import Move, change_status
 from cucumber.plants.services import (
     NewPlant,
     PlantChanges,
@@ -46,6 +47,7 @@ from cucumber.plants.services import (
     reclassify_genus,
     register_plant,
 )
+from cucumber.plants.tests.conftest import FROM_FOR, a_change
 from cucumber.references.lists import ListName
 from cucumber.references.services import add_item, edit_label, switch_off, switch_on
 
@@ -254,6 +256,15 @@ def test_each_person_may_do_exactly_what_their_row_allows(
         assert written() == before
 
 
+def a_move(move: Move) -> Probe:
+    """`change_status` for one move, from a status that allows it."""
+
+    def run(who: User, stock: Stock, _: int) -> object:
+        return change_status(who, stock.plant, a_change(move, FROM_FOR[move]))
+
+    return Probe(run)
+
+
 # Every other way into a row's action, so no service can skip the check.
 # Only the refused cells are tried: an allowed Close would need a batch at 0.
 OTHER_WAYS_IN: dict[str, tuple[Permission, Probe]] = {
@@ -266,6 +277,11 @@ OTHER_WAYS_IN: dict[str, tuple[Permission, Probe]] = {
             )
         ),
     ),
+    # U1.2 design §9: each move is another way into PLANT_LIFECYCLE (AC11).
+    **{
+        f"change_status {move}": (Permission.PLANT_LIFECYCLE, a_move(move))
+        for move in Move
+    },
     "split": (
         Permission.SPLIT_CLOSE_LOSS,
         Probe(lambda who, s, _: split(uuid.uuid4(), who, s.batch, 1, note="sold")),
