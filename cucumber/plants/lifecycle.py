@@ -4,7 +4,9 @@ One service, `change_status`, holds the AC9 table and every rule; the pages
 ask `moves_for` which buttons to show.
 """
 
+import re
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import StrEnum
 
 from django.contrib.auth.models import User
@@ -18,7 +20,7 @@ from cucumber.core.refusals import Refused, database_refusals, message_for, refu
 from cucumber.ids.formats import batch_id
 from cucumber.ids.issuing import issue_next_sku, next_sku
 from cucumber.plants.models import Plant, PlantSource, PlantStatus, PlantStatusChange
-from cucumber.plants.services import FIX_WINDOW, tidy_text
+from cucumber.plants.services import tidy_text
 from cucumber.references.labels import has_hidden_character
 from cucumber.references.models import Reason as ListedReason
 from cucumber.references.models import ReasonList
@@ -104,11 +106,15 @@ def move_done(move: Move) -> str:
     }[move]
 
 
+DOUBLE_TAP_WINDOW = timedelta(seconds=10)  # a second tap, not a stale tab (G4)
+LINE_BREAKS = re.compile(r"[\r\n]+")  # a pasted note is one line, not a refusal
+
+
 def checked_reason(change: StatusChange) -> tuple[Reason | None, str]:
     """The note and, for Retire and Void, the listed reason; before any write."""
     if change.move not in NOTE_MOVES:  # a Promote's note is dropped (Q at G2)
         return None, ""
-    note = tidy_text(change.note)
+    note = tidy_text(LINE_BREAKS.sub(" ", change.note))
     if has_hidden_character(note):
         raise refuse("status_note_chars")
     reason = Reason(change.reason_code, note)
@@ -155,7 +161,7 @@ def same_move_again(by: User, plant: Plant, change: StatusChange) -> Outcome | N
         target,
     )
     recent = PlantStatusChange.objects.filter(
-        pk=row.pk, changed_at__gt=TransactionNow() - FIX_WINDOW
+        pk=row.pk, changed_at__gt=TransactionNow() - DOUBLE_TAP_WINDOW
     )
     if not (same and recent.exists()):
         return None
@@ -170,6 +176,12 @@ def check_open(plant: Plant, move: Move) -> None:
     if status is PlantStatus.CANDIDATE and move is Move.PROMOTE:
         raise refuse("plant_needs_intake")
     raise said("plant_move_not_open", status=status_text(status), move=move_done(move))
+
+
+def check_source(plant: Plant, target: PlantStatus) -> None:
+    """A Collection or Portfolio plant has a source; Retire and Void may clear it."""
+    if target in (PlantStatus.COLLECTION, PlantStatus.PORTFOLIO) and not plant.source:
+        raise refuse("plant_needs_source")
 
 
 def check_link(plant: Plant) -> None:
@@ -230,6 +242,7 @@ def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
             raise said("plant_changed_meanwhile", status=status_text(plant.status))
         check_open(plant, change.move)
         target = target_of(plant, change.move)
+        check_source(plant, target)
         if target is PlantStatus.PORTFOLIO:
             check_link(plant)
         check_batches(plant, change.move)

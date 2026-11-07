@@ -36,9 +36,9 @@ subculture) — depth features follow in Phase 2.
 - **Acceptance:** SKU only set when `Portfolio`; unique; genus prefix matches;
   non-Owner gets 403; demote keeps SKU history in audit.
 - **Gate focus:** G2 rule-1 and rule-2 tests per role.
-- **From U1.2 G4 (2026-11-07), carried to later gates:**
-  **G5** Owner UAT: (a) type a multi-line note in the Retire and Void boxes. It is refused today as a control character, so the Owner decides: a one-line box, or newlines turned into spaces. (b) Retire a Collection plant, clear its source on the Correct page, then Bring back. Check the refusal's words are plain. (c) Watch whether the 10-minute double-tap window hides a real second change from a stale tab; shorten it if so.
-  **G6** before any production rollback of `plants 0006`, run `SELECT count(*) FROM plants WHERE status IN ('retired','voided') AND source IS NULL`; the undo refuses while it is above 0. The undo's count is a plain SELECT, so stop the app first.
+- **From U1.2 G4 (2026-11-07, Owner decided 2026-11-08):** built at G4: pasted line breaks in a note become spaces; Bring back refuses a plant with no source ("set it on the Correct page first"); the double-tap grace is 10 seconds, not 10 minutes.
+  **G5** Owner UAT: paste a two-line note into Retire; retire a Collection plant, clear its source on the Correct page, then Bring back and read the refusal; tap Retire twice quickly (one history row) and from a stale tab a minute later ("changed meanwhile").
+  **G6** before any production rollback of `plants 0006`, run `SELECT count(*) FROM plants WHERE status IN ('retired','voided') AND source IS NULL`; the undo refuses while it is above 0. Stop the app first (the count is a plain SELECT, no table lock).
   **Later:** a real SKU put in the hidden `previewed_sku` field still gives a wrong "taken meanwhile" line on that Admin's own page. Fix only if the page ever shows it to someone else.
 
 ### U1.3 · Batches
