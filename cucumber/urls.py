@@ -1,14 +1,17 @@
 """Which page answers which web address."""
 
 from django.contrib.auth.views import LoginView, LogoutView
-from django.urls import path
+from django.urls import path, register_converter
 
 from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.core.views import health, practice
 from cucumber.plants import views as plants
+from cucumber.plants.converters import MoveConverter
 from cucumber.references import views as references
+
+register_converter(MoveConverter, "move")
 
 # Shows the "Practice data" banner on staging, as every page does (U0.4a AC9).
 handler500 = "cucumber.core.views.server_error"
@@ -37,6 +40,8 @@ urlpatterns = [
     path("plants/new/", plants.plant_new, name="plant_new"),
     path("plants/<int:plant_id>/", plants.plant, name="plant"),
     path("plants/<int:plant_id>/edit/", plants.plant_edit, name="plant_edit"),
+    # U1.2: one confirm page per move.
+    path("plants/<int:plant_id>/<move:move>/", plants.plant_move, name="plant_move"),
     path("staff/", accounts.staff_list, name="staff"),
     path("staff/new/", accounts.staff_new, name="staff_new"),
     path("staff/<int:account_id>/", accounts.staff_detail, name="staff_detail"),

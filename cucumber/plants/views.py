@@ -24,8 +24,16 @@ from cucumber.core.refusals import Refused
 from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.ids.formats import plant_id
 from cucumber.plants import pages
-from cucumber.plants.forms import CorrectForm, RegisterForm
-from cucumber.plants.models import Plant
+from cucumber.plants.forms import CorrectForm, MoveForm, RegisterForm
+from cucumber.plants.lifecycle import (
+    Move,
+    StatusChange,
+    change_status,
+    check_open,
+    moves_for,
+    preview_sku,
+)
+from cucumber.plants.models import Plant, PlantStatus
 from cucumber.plants.search import likely_duplicates, search_plants
 from cucumber.plants.services import (
     GenusWordRefused,
@@ -47,6 +55,8 @@ NEW_PAGE = "plants/new.html"
 EDIT_PAGE = "plants/edit.html"
 NEW_FORM = "plants/_new_form.html"
 EDIT_FORM = "plants/_edit_form.html"
+MOVE_PAGE = "plants/move.html"
+MOVE_FORM = "plants/_move_form.html"
 FIELD_NAMES = tuple(field.value for field in PlantField)
 
 
@@ -59,10 +69,12 @@ def answer_refused(
     return render(request, page, context)
 
 
-def refused_on(form: RegisterForm | CorrectForm, refusal: Refused) -> None:
-    """Under its field (escaped), or on top of the form."""
+def refused_on(form: RegisterForm | CorrectForm | MoveForm, refusal: Refused) -> bool:
+    """Under its field (escaped), or on top of the form; True when under a field."""
     field = getattr(refusal, "field", None) or form.REFUSAL_FIELDS.get(refusal.rule)
-    form.add_error(field if field in form.fields else None, refusal.message)
+    under_field = field in form.fields
+    form.add_error(field if under_field else None, refusal.message)
+    return under_field
 
 
 # ------------------------------------------------------------- the Plants page
@@ -204,8 +216,70 @@ def plant(request: HttpRequest, plant_id: int) -> HttpResponse:
         "detail": pages.plant_detail(found, show_zoho),
         "can_correct": bool(fields_open_to(user, found)),
         "edit_url": pages.plant_url(found.pk, "edit"),
+        "buttons": pages.move_buttons(found, moves_for(user, found)),
+        "history": pages.status_history(found),
     }
     return render(request, "plants/plant.html", context)
+
+
+# ---------------------------------------------------------------- the moves
+
+
+def move_context(
+    request: HttpRequest, found: Plant, move: Move, form: MoveForm, is_stuck: bool
+) -> dict[str, Any]:
+    """`is_stuck`: the refusal isn't about a field, so only Cancel is left."""
+    return {
+        "form": form,
+        "action": request.path,
+        "plant_url": pages.plant_url(found.pk),
+        "label": pages.label_of(found),
+        "page": pages.move_page(found, move),
+        "is_stuck": is_stuck,
+    }
+
+
+def change_posted(form: MoveForm, move: Move) -> StatusChange:
+    data = form.cleaned_data
+    return StatusChange(
+        move=move,
+        from_status=PlantStatus(data["from_status"]),
+        note=data.get("note", ""),
+        reason_code=data.get("reason_code", ""),
+        previewed_sku=data.get("previewed_sku", ""),
+    )
+
+
+@allowed_for(Permission.PLANT_LIFECYCLE)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def plant_move(request: HttpRequest, plant_id: int, move: Move) -> HttpResponse:
+    """`/plants/<id>/<move>/`: the confirm page and the move (U1.2 §5.2)."""
+    found = get_object_or_404(Plant.objects.select_related("genus"), pk=plant_id)
+    if request.method != "POST":
+        try:
+            check_open(found, move)
+        except Refused as refusal:  # a stale link: say why on the plant page
+            messages.error(request, refusal.message)
+            return redirect(pages.plant_url(found.pk))
+        initial = {"from_status": found.status, "previewed_sku": preview_sku(found)}
+        form = MoveForm(move, initial=initial)
+        return render(
+            request, MOVE_PAGE, move_context(request, found, move, form, False)
+        )
+    form = MoveForm(move, request.POST)
+    is_stuck = False
+    if form.is_valid():
+        change = change_posted(form, move)
+        try:
+            outcome = change_status(signed_in_user(request), found.pk, change)
+        except Refused as refusal:
+            is_stuck = not refused_on(form, refusal)
+        else:
+            messages.success(request, pages.done_message(outcome, change))
+            return redirect_to(request, pages.plant_url(found.pk))
+    context = move_context(request, found, move, form, is_stuck)
+    return answer_refused(request, MOVE_PAGE, MOVE_FORM, context)
 
 
 # ------------------------------------------------------------------- Correct

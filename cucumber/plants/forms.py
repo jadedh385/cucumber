@@ -5,14 +5,16 @@ it, so a page shows the same refusals a script gets. Each form maps a rule to
 the field it shows under; a rule not in the map is a message on top.
 """
 
+from copy import deepcopy
 from typing import Any, ClassVar
 
 from django import forms
 from django.utils.html import escape
 from django.utils.translation import gettext_lazy as _
 
-from cucumber.core.kit import ListChoiceField
-from cucumber.plants.models import Plant, PlantSource
+from cucumber.core.kit import ListChoiceField, ReasonChoiceField
+from cucumber.plants.lifecycle import REASON_LISTS, Move
+from cucumber.plants.models import Plant, PlantSource, PlantStatus
 from cucumber.plants.services import PlantField
 from cucumber.references.lists import ListName
 
@@ -27,6 +29,7 @@ NAME_RULES = (
 SOURCE_RULES = ("plant_source_required", "plant_vendor_only_if_purchased")
 GENUS_RULES = ("list_item_unknown", "list_item_inactive")
 NOTE_RULES = ("plant_note_too_long", "plant_note_chars")
+MAX_SKU_CHARS = 12  # three letters and up to nine digits; a tampered field is cut here
 CHOOSE_A_SOURCE = ("", _("Choose where it came from"))
 SOURCES = [CHOOSE_A_SOURCE, *PlantSource.choices]
 # The kit shows help text as HTML (it comes from code), so escape it here.
@@ -106,3 +109,34 @@ class CorrectForm(forms.Form):
         for name, field in every.items():
             if name in open_fields:
                 self.fields[name.value] = field
+
+
+class MoveForm(forms.Form):
+    """A confirm page's fields (U1.2 §5.2): only what the move asks for."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        "status_note_required": "note",
+        "status_note_chars": "note",
+        "reason_note_too_long": "note",
+        "reason_required": "reason_code",
+        "reason_wrong_list": "reason_code",
+    }
+
+    from_status = forms.ChoiceField(
+        choices=PlantStatus.choices, widget=forms.HiddenInput
+    )
+    previewed_sku = forms.CharField(
+        required=False, max_length=MAX_SKU_CHARS, widget=forms.HiddenInput
+    )
+    note = text_field(_("Note"), widget=forms.Textarea(attrs={"rows": 3}))
+
+    def __init__(self, move: Move, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if move is Move.PROMOTE:
+            del self.fields["note"]
+        else:
+            del self.fields["previewed_sku"]
+        if move in REASON_LISTS:
+            # Copied so the field reads its list's reasons, as a class field is.
+            reason = ReasonChoiceField(REASON_LISTS[move], label=_("Reason"))
+            self.fields = {"reason_code": deepcopy(reason), **self.fields}

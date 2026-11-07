@@ -141,9 +141,9 @@ MATRIX: tuple[Row, ...] = (
     ),
     Row(
         Permission.PLANT_LIFECYCLE,
-        "Promote / demote / retire / void a plant, assign SKU",
+        "Promote / demote / retire / bring back / void a plant, assign SKU",
         ADMIN_ONLY,
-        built=Built.SERVICES,
+        built=Built.BOTH,
     ),
     Row(
         Permission.RECLASSIFY_GENUS,

@@ -1,17 +1,27 @@
 """Moving a plant between statuses (U1.2 design §3, §4).
 
 One service, `change_status`, holds the AC9 table and every rule; the pages
-ask `moves_for` which buttons to show. The bodies come with G3 (U1.2 G2 stubs).
+ask `moves_for` which buttons to show.
 """
 
 from dataclasses import dataclass
 from enum import StrEnum
 
 from django.contrib.auth.models import User
+from django.utils.translation import gettext as _
 
-from cucumber.plants.models import Plant, PlantStatus
-
-G3 = "U1.2 G3"
+from cucumber.accounts.permissions import Permission, may, require, standing
+from cucumber.batches.models import Batch, BatchStatus
+from cucumber.core.audit import Reason, audited, checked_note, require_reason
+from cucumber.core.expressions import TransactionNow
+from cucumber.core.refusals import Refused, database_refusals, message_for, refuse
+from cucumber.ids.formats import batch_id
+from cucumber.ids.issuing import issue_next_sku, next_sku
+from cucumber.plants.models import Plant, PlantSource, PlantStatus, PlantStatusChange
+from cucumber.plants.services import FIX_WINDOW, tidy_text
+from cucumber.references.labels import has_hidden_character
+from cucumber.references.models import Reason as ListedReason
+from cucumber.references.models import ReasonList
 
 
 class Move(StrEnum):
@@ -48,16 +58,192 @@ class Outcome:
     already_done: bool  # the double tap (§4.5)
 
 
+# Button order on the plant page (§5.1).
+BUTTON_ORDER = (Move.PROMOTE, Move.DEMOTE, Move.BRING_BACK, Move.RETIRE, Move.VOID)
+TARGETS = {
+    Move.PROMOTE: PlantStatus.PORTFOLIO,
+    Move.DEMOTE: PlantStatus.COLLECTION,
+    Move.RETIRE: PlantStatus.RETIRED,
+    Move.VOID: PlantStatus.VOIDED,
+}
+REASON_LISTS = {Move.RETIRE: ReasonList.RETIRE, Move.VOID: ReasonList.VOID}
+NOTE_MOVES = frozenset({Move.DEMOTE, Move.RETIRE, Move.BRING_BACK, Move.VOID})
+
+
 def moves_for(user: User, plant: Plant) -> tuple[Move, ...]:
-    """The moves this person may make on this plant, in button order."""
-    raise NotImplementedError(G3)
+    """The moves the person may make on the plant now; none unless an Admin."""
+    current = standing(user)
+    if not (current.is_active and may(current.role, Permission.PLANT_LIFECYCLE)):
+        return ()
+    open_now = MOVES[PlantStatus(plant.status)]
+    return tuple(move for move in BUTTON_ORDER if move in open_now)
 
 
 def preview_sku(plant: Plant) -> str:
-    """The plant's own SKU, else the next one for its genus (AC1)."""
-    raise NotImplementedError(G3)
+    """What the confirm page shows: its own SKU, else the genus's next (§4.3)."""
+    return plant.sku_id or next_sku(plant.genus_id)
+
+
+def said(rule: str, **words: str) -> Refused:
+    """A refusal whose words have blanks to fill."""
+    return Refused(rule, message_for(rule).format(**words))
+
+
+def status_text(status: str) -> str:
+    return str(PlantStatus(status).label)
+
+
+def move_done(move: Move) -> str:
+    """The move as a past participle, for "A Collection plant can't be demoted"."""
+    return {
+        Move.PROMOTE: _("promoted"),
+        Move.DEMOTE: _("demoted"),
+        Move.RETIRE: _("retired"),
+        Move.BRING_BACK: _("brought back"),
+        Move.VOID: _("voided"),
+    }[move]
+
+
+def checked_reason(change: StatusChange) -> tuple[Reason | None, str]:
+    """The note and, for Retire and Void, the listed reason; before any write."""
+    if change.move not in NOTE_MOVES:  # a Promote's note is dropped (Q at G2)
+        return None, ""
+    note = tidy_text(change.note)
+    if has_hidden_character(note):
+        raise refuse("status_note_chars")
+    reason = Reason(change.reason_code, note)
+    checked_note(reason)
+    if not note:
+        raise refuse("status_note_required")
+    if change.move in REASON_LISTS:
+        return require_reason(reason, REASON_LISTS[change.move]), note
+    return None, note
+
+
+def latest_change(plant_pk: int, **where: object) -> PlantStatusChange | None:
+    """The newest history row; a transaction's rows share `changed_at` (§17)."""
+    rows = PlantStatusChange.objects.filter(plant_id=plant_pk, **where)
+    return rows.order_by("-changed_at", "-id").first()
+
+
+def status_before_retiring(plant: Plant) -> PlantStatus:
+    """Bring back lands here (§4.4): the history, else Collection or Candidate."""
+    kept = PlantStatusChange.objects.filter(
+        plant_id=plant.pk, to_status=PlantStatus.RETIRED
+    ).exclude(from_status=PlantStatus.RETIRED)
+    row = kept.order_by("-changed_at", "-id").first()
+    if row is not None:
+        return PlantStatus(row.from_status)
+    return PlantStatus.COLLECTION if plant.source else PlantStatus.CANDIDATE
+
+
+def target_of(plant: Plant, move: Move) -> PlantStatus:
+    return status_before_retiring(plant) if move is Move.BRING_BACK else TARGETS[move]
+
+
+def same_move_again(by: User, plant: Plant, change: StatusChange) -> Outcome | None:
+    """A double tap (§4.5): the move just made, by this person, in the window."""
+    if change.move not in MOVES[change.from_status]:
+        return None
+    target = target_of(plant, change.move)
+    row = latest_change(plant.pk)
+    if row is None or plant.status != target:
+        return None
+    same = (row.changed_by_id, row.from_status, row.to_status) == (
+        by.pk,
+        change.from_status,
+        target,
+    )
+    recent = PlantStatusChange.objects.filter(
+        pk=row.pk, changed_at__gt=TransactionNow() - FIX_WINDOW
+    )
+    if not (same and recent.exists()):
+        return None
+    return Outcome(plant, row.sku_assigned or plant.sku_id, already_done=True)
+
+
+def check_open(plant: Plant, move: Move) -> None:
+    """AC9: the table says whether the move is open from here."""
+    status = PlantStatus(plant.status)
+    if move in MOVES[status]:
+        return
+    if status is PlantStatus.CANDIDATE and move is Move.PROMOTE:
+        raise refuse("plant_needs_intake")
+    raise said("plant_move_not_open", status=status_text(status), move=move_done(move))
+
+
+def check_link(plant: Plant) -> None:
+    """AC4: a purchase joins the Portfolio only with its vendor and Zoho reference."""
+    if plant.source != PlantSource.PURCHASE:
+        return
+    missing = [
+        label
+        for label, value in (
+            (_("vendor"), plant.vendor_id),
+            (_("Zoho reference"), plant.zoho_ref),
+        )
+        if value is None
+    ]
+    if missing:
+        raise said("plant_needs_zoho_link", missing=_(" and ").join(missing))
+
+
+def check_batches(plant: Plant, move: Move) -> None:
+    """AC7, AC10: Retire waits for open batches, Void for any batch."""
+    batches = Batch.objects.filter(plant_id=plant.pk).order_by("id")
+    if move is Move.RETIRE:
+        if (open_one := batches.filter(status=BatchStatus.OPEN).first()) is not None:
+            raise said("plant_has_open_batch", batch=batch_id(open_one.pk))
+    elif move is Move.VOID and batches.exists():
+        raise refuse("plant_has_batches")
+
+
+def history_reason(change: StatusChange, note: str) -> str | None:
+    """Retire and Void freeze the reason's label with the note (§6.1)."""
+    if change.move is Move.PROMOTE:
+        return None
+    if change.move not in REASON_LISTS:
+        return note
+    label = ListedReason.objects.get(pk=change.reason_code).label
+    return f"{label}: {note}"
 
 
 def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
-    """Make one move (design §4.2)."""
-    raise NotImplementedError(G3)
+    """Make one move on a plant, or refuse with nothing written (§4.2)."""
+    require(by, Permission.PLANT_LIFECYCLE)
+    reason, note = checked_reason(change)
+    with database_refusals(), audited(by, reason=reason):
+        # Retire and Void must exclude a batch insert, which takes FOR KEY SHARE on
+        # the plant row; only a full FOR UPDATE conflicts with that (no_key does not).
+        is_closing = change.move in (Move.RETIRE, Move.VOID)
+        plant = (
+            Plant.objects.select_for_update(no_key=not is_closing)
+            .filter(pk=plant_id)
+            .first()
+        )
+        if plant is None:
+            raise refuse("plant_not_found")
+        if plant.status != change.from_status:
+            if (again := same_move_again(by, plant, change)) is not None:
+                return again
+            raise said("plant_changed_meanwhile", status=status_text(plant.status))
+        check_open(plant, change.move)
+        target = target_of(plant, change.move)
+        if target is PlantStatus.PORTFOLIO:
+            check_link(plant)
+        check_batches(plant, change.move)
+        issued = None
+        if change.move is Move.PROMOTE and plant.sku_id is None:
+            issued = issue_next_sku(plant.pk, plant.genus_id, by)
+        Plant.objects.filter(pk=plant.pk).update(
+            status=target, **({"sku_id": issued} if issued else {})
+        )
+        PlantStatusChange.objects.create(
+            plant_id=plant.pk,
+            from_status=plant.status,
+            to_status=target,
+            sku_assigned=issued,
+            changed_by=by,
+            reason=history_reason(change, note),
+        )
+        return Outcome(Plant.objects.get(pk=plant.pk), issued, already_done=False)

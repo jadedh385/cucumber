@@ -72,6 +72,29 @@ MESSAGES: dict[str, str] = {
     "plant_fix_too_late": gettext_noop(
         "The 10 minutes to change this have passed. Ask the Admin."
     ),
+    # U1.2 (design §8)
+    "status_note_required": gettext_noop("Say why."),
+    "status_note_chars": gettext_noop(
+        "This note has a hidden or control character. Remove it and try again."
+    ),
+    "plant_changed_meanwhile": gettext_noop(
+        "This plant is now {status}. Reload to see it."
+    ),
+    "plant_move_not_open": gettext_noop("A {status} plant can't be {move}."),
+    "plant_needs_intake": gettext_noop(
+        "A Candidate becomes Collection at its first Intake."
+        " It can't be promoted before that."
+    ),
+    "plant_needs_zoho_link": gettext_noop(
+        "This plant was bought: add its {missing} first,"
+        " from the Zoho link missing list."
+    ),
+    "plant_has_open_batch": gettext_noop(
+        "Batch {batch} is still open. Close or void it first."
+    ),
+    "plant_has_batches": gettext_noop(
+        "This plant has batches, so it can't be voided. Retire it instead."
+    ),
     # Batches
     "batch_lab_needs_stage": gettext_noop("Batches in the Lab need a stage."),
     "batch_count_not_negative": gettext_noop(

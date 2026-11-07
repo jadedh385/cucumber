@@ -19,7 +19,13 @@ from cucumber.references.models import Genus
 
 def next_sku(genus_code: str) -> str:
     """The genus's next SKU, read without a lock or an insert (U1.2 §4.3)."""
-    raise NotImplementedError("U1.2 G3")
+    highest = (
+        Sku.objects.filter(genus_id=genus_code)
+        .order_by(*SKU_ORDER)
+        .values_list("sku", flat=True)
+        .last()
+    )
+    return sku(genus_code, 1 if highest is None else sku_number(highest) + 1)
 
 
 def issue_next_sku(plant_id: int, genus_code: str, assigned_by: User) -> str:
@@ -31,13 +37,7 @@ def issue_next_sku(plant_id: int, genus_code: str, assigned_by: User) -> str:
     """
     require(assigned_by, Permission.PLANT_LIFECYCLE)
     list(Genus.objects.select_for_update(no_key=True).filter(pk=genus_code))
-    highest = (
-        Sku.objects.filter(genus_id=genus_code)
-        .order_by(*SKU_ORDER)
-        .values_list("sku", flat=True)
-        .last()
-    )
-    issued = sku(genus_code, 1 if highest is None else sku_number(highest) + 1)
+    issued = next_sku(genus_code)
     Sku.objects.create(
         sku=issued, plant_id=plant_id, genus_id=genus_code, assigned_by=assigned_by
     )

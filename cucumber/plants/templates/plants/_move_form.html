@@ -1,0 +1,1 @@
+{% comment %}A move's confirm form, alone, for a refused HTMX answer (U1.2 §5.2). With a refusal that is not about a field, Confirm is off and only Cancel is left.{% endcomment %}{% load i18n %}{% include "kit/form.html" with action=action save=_("Confirm") htmx=True disabled=is_stuck %}

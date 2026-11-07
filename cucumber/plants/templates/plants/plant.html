@@ -1,10 +1,20 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n kit %}
 {% comment %}
-  One plant (U1.1 §5, AC13): the facts, and Correct when a field is open.
+  One plant (U1.1 §5, AC13): the facts, the moves the Admin may make
+  (U1.2 §5.1), Correct when a field is open, and the status history (§6.2).
 {% endcomment %}
 {% block title %}{{ detail.title }}{% endblock %}
 {% block content %}
 <p class="mb-2"><a class="link" href="{% url 'plants' %}">← {% translate "Plants" %}</a></p>
 {% include "kit/detail.html" %}
+{% if buttons %}
+<div class="mt-6 flex flex-wrap gap-2">
+  {% for button in buttons %}<a class="btn btn-outline{% if button.is_danger %} btn-error{% endif %} min-h-11" href="{{ button.url }}">{{ button.label }}</a>{% endfor %}
+</div>
+{% endif %}
 {% if can_correct %}<a class="btn btn-primary btn-block mt-6" href="{{ edit_url }}">{% translate "Correct" %}</a>{% endif %}
+{% if history %}
+<h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "Status history" %}</h2>
+{% kit_table history %}
+{% endif %}
 {% endblock %}
