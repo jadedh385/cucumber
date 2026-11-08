@@ -19,6 +19,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from io import StringIO
+from typing import Any
 
 import django
 
@@ -147,7 +148,7 @@ LOADED_BY = "timing load"
 # ------------------------------------------------------------------- the load
 
 
-def run_sql(query: str, params: SqlParams | None = None) -> None:
+def run_sql(query: str, params: SqlParams | Sequence[Any] | None = None) -> None:
     with connection.cursor() as cursor:
         cursor.execute(query, params)
 
