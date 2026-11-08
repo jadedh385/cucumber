@@ -147,7 +147,7 @@ LOADED_BY = "timing load"
 # ------------------------------------------------------------------- the load
 
 
-def run_sql(query: str, params: SqlParams | None = None) -> None:
+def run_sql(query: str, params: SqlParams | Sequence[object] | None = None) -> None:
     with connection.cursor() as cursor:
         cursor.execute(query, params)
 
