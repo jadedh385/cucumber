@@ -30,7 +30,7 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | Unit | Name | Size | Blocked by | G0 | G1 | G2 | G3 | G4 | G5 | G6 |
 |---|---|:-:|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | U1.1 | Plant registry | M | | 11-05 | 11-06 | 11-06 | 11-06 | 11-06 | 11-06 | 11-06 |
-| U1.2 | Status & SKU promotion | S | T-1 | 11-06 | 11-06 | 11-07 | 11-07 | 11-08 | 11-08 | … |
+| U1.2 | Status & SKU promotion | S | T-1 | 11-06 | 11-06 | 11-07 | 11-07 | 11-08 | 11-08 | 11-08 |
 | U1.3 | Batches | M | D-02, D-15, D-20, D-22, D-23, D-28 | · | · | · | · | · | · | · |
 | U1.4 | Events & live counts | L | D-28 | · | · | · | · | · | · | · |
 | U1.5 | Subculture & branching | M | | · | · | · | · | · | · | · |
