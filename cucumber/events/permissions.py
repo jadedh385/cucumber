@@ -88,6 +88,11 @@ def check_void(standing: Standing, originals: Sequence[Event]) -> None:
         raise refuse("undo_too_late")
 
 
+def can_void(standing: Standing, originals: Sequence[Event]) -> bool:
+    """`check_void` as a yes or no, for showing a button (U1.3 design §5.2)."""
+    raise NotImplementedError("U1.3 G3")
+
+
 def check_correction(standing: Standing, originals: Sequence[Event]) -> None:
     """A reviewer other than the Admin can't correct what they did or saved."""
     if standing.role != Role.ADMIN and standing.user_id in people_on(originals):

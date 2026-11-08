@@ -5,6 +5,7 @@ ask `moves_for` which buttons to show.
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
@@ -261,3 +262,11 @@ def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
             reason=history_reason(change, note),
         )
         return Outcome(Plant.objects.get(pk=plant.pk), issued, already_done=False)
+
+
+def take_new_batches(by: User, plant_ids: Collection[int]) -> None:
+    """Under the plant locks: may these plants take a new batch? (U1.3 §4.2).
+
+    Retired or Voided: refused. A Candidate with a source becomes Collection.
+    """
+    raise NotImplementedError("U1.3 G3")

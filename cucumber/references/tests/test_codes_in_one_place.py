@@ -39,7 +39,7 @@ ACTIONS = (
     "quarantine", "release", "transfer", "out", "loss", "close", "correction",
     "void",
 )  # fmt: skip
-COUNT_UNITS = ("plant", "vessel", "mg")
+COUNT_UNITS = ("plant", "vessel", "mg", "seed")  # U1.3 G0 Q2 b
 KIND = {
     **dict.fromkeys(STAGES, "stage"),
     **dict.fromkeys(LOCATIONS, "location"),

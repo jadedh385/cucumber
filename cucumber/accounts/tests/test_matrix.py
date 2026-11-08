@@ -27,9 +27,9 @@ ROLES_AND_NONE: list[Role | None] = [*Role, NO_ROLE]
 # The spec's rows, in its order: who may, and where it is built today.
 SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.LOG_WORK, {A, S, T}, Built.BOTH),  # U1.1: Register page
-    (Permission.SPLIT_CLOSE_LOSS, {A, S, T}, Built.SERVICES),
+    (Permission.SPLIT_CLOSE_LOSS, {A, S, T}, Built.BOTH),  # U1.3 design §9
     (Permission.RELEASE_QUARANTINE, {A, S, T}, Built.SERVICES),
-    (Permission.UNDO_OWN, {A, S, T}, Built.SERVICES),
+    (Permission.UNDO_OWN, {A, S, T}, Built.BOTH),  # U1.3: the Reopen page
     (Permission.REVIEW_EVENTS, {A, S}, Built.SERVICES),
     (Permission.VOID_OR_CORRECT, {A, S}, Built.SERVICES),
     (Permission.REVIEW_VOIDS, {A}, Built.SERVICES),
@@ -44,6 +44,7 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.ZOHO_LINK, {A}, Built.LATER),
     (Permission.EDIT_REFERENCE_LISTS, {A}, Built.SERVICES),
     (Permission.SEE_ZOHO_REFS, {A}, Built.PAGES),  # U1.1: the plant page
+    (Permission.SEE_EMPTY_BATCHES, {A, S}, Built.PAGES),  # U1.3 design §9
     (Permission.VIEW_DASHBOARDS, {A, S, T, R}, Built.LATER),
     (Permission.MANAGE_USERS, {A}, Built.BOTH),
     (Permission.OWN_ACCOUNT, {A, S, T, R, NO_ROLE}, Built.PAGES),

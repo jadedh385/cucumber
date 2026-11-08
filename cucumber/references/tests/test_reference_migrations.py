@@ -319,7 +319,7 @@ def refused_undo(step: ModuleType, code: str) -> None:
 def test_0008_undo_refuses_while_a_batch_is_at_s0(
     step: ModuleType, plant: int, user: int
 ) -> None:
-    make_batch(plant, user, location_code="lab", stage_code="S0")
+    make_batch(plant, user, location_code="lab", stage_code="S0", count_unit="mg")
 
     refused_undo(step, "S0")
 
