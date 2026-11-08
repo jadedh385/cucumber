@@ -99,7 +99,7 @@ are not compared alphabetically.
 
 | Order | Code | Stage | In use |
 |:-:|---|---|---|
-| 0 | `S0` | Seed (a seed lot, counted in `mg`) | ✅ new (U0.9 Q1) |
+| 0 | `S0` | Seed (a seed lot, counted in `mg` or `seed`) | ✅ new (U0.9 Q1) |
 | 1 | `P0` | Sterilization / new species introduction | ✅ |
 | 2 | `P1` | Multiplication | ✅ |
 | 3 | `P2` | Growth | ✅ |
@@ -109,7 +109,8 @@ are not compared alphabetically.
 | — | `T1` | Digital content | reserved |
 | — | `C0` | Clean | reserved |
 
-- A seed lot in the Lab is a batch at `S0`, counted in `mg`, and stays `S0` for
+- A seed lot in the Lab is a batch at `S0`, counted in `mg` (weighed) or `seed`
+  (counted), and stays `S0` for
   life. Germinated seedlings move into a new child batch, counted in plants or
   vessels; the stage they start in is decided at U1.5 G0.
 - Lab batches **always** have a stage. Cultures grow through P0 → P1 → P2 → A1 →
@@ -132,7 +133,7 @@ confirmed at U1.3 G0)
 | **Vessel** | Count unit `vessel`. One container counted as a whole (flask, jar, tube, magenta box, cup, culture bag), whether its contents can be counted or not (callus, protocorms, sown seed). |
 | **mg** | Count unit `mg`. An amount of material too small or numerous to count, mainly seed, in whole milligrams so counts stay whole numbers. |
 | **Seed** | Count unit `seed`. A seed lot counted one seed at a time. A seed lot at `S0 · Seed` uses `mg` (weighed) or `seed` (counted); the two are never added together. |
-| **Batch** | **Holds** a count; it is never what gets counted. Each batch has one count unit, fixed for its whole life. The unit changes only when stock moves into a new child batch (subculture, transfer, split), with each side recorded in its own unit. |
+| **Batch** | **Holds** a count; it is never what gets counted. Each batch has one count unit, fixed for its whole life. The unit changes only when stock moves into a new child batch by subculture or transfer, with each side recorded in its own unit. A split always keeps the parent's unit and container type. |
 | **Selling unit** | One way of selling a plant: the count unit it draws on and how many it takes, e.g. single = 1 plant, bag of 5 = 5 plants, flask = 1 vessel, 1 g packet = 1,000 mg. Bags are made up at packing, not kept as batches. Each selling unit has its own eligible stages. |
 
 - **Count units** are a **fixed list**: `plant`, `vessel`, `mg`, `seed`. Like event
