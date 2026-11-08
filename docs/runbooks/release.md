@@ -209,6 +209,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U1.1 too: stop the app before the deploy** (`dc stop app`), staging first. Migrations `plants 0004` (the `pg_trgm` extension) and `0005` (the `plants_add` flag, off) are quick, and the flag stays off on production. `scripts.restore` stops at its own check when the copy lacks migrations the current version has; for a rehearsal that is the state wanted, so check `pending_migrations` by hand and deploy the tag forward ([U1.1 G6](../roadmap/units/u1.1-g6-release.md)). No `timeout` command on the production Mac.
 
+**U1.2 too: stop the app before the deploy** (`dc stop app`), staging first. Migration `plants 0006` relaxes the source rule for Retired and Voided plants and is quick; no flag. Going back past it means restoring the pre-deploy copy; the migration's own undo refuses while `SELECT count(*) FROM plants WHERE status IN ('retired','voided') AND source IS NULL` is above 0 (stop the app first; it is a plain SELECT). To rehearse, restore the copy taken before the first deploy that had `0006`, not a later one ([U1.2 G6](../roadmap/units/u1.2-g6-release.md)). `scripts.restore` needs `--counts-from-source --expect-loss` on staging too.
+
 **U0.7 only: everyone is signed out once.** The new login backend
 (`AuditedRehashBackend`) replaces the old one, and Django ends any session made
 through a backend that is no longer listed. Each person logs in again after the
