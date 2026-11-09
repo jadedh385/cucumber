@@ -7,7 +7,7 @@ ask `moves_for` which buttons to show.
 import re
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from django.contrib.auth.models import User
@@ -279,6 +279,20 @@ def check_reopen(plant_ids: Collection[int]) -> None:
         check_takes_batch(plant)
 
 
+def check_can_start(plant: Plant) -> None:
+    """May this plant take a new batch? A Candidate needs a source first."""
+    check_takes_batch(plant)
+    if plant.status == PlantStatus.CANDIDATE and plant.source is None:
+        raise said("batch_plant_needs_source", plant=plant_label(plant.pk))
+
+
+def first_batch_promoted(plant_id: int, saved_at: datetime) -> bool:
+    """Did the save at `saved_at` (the batch's `created_at`) make it Collection?"""
+    return PlantStatusChange.objects.filter(
+        plant_id=plant_id, reason=FIRST_BATCH_REASON, changed_at=saved_at
+    ).exists()
+
+
 def take_new_batches(by: User, plant_ids: Collection[int]) -> None:
     """Under the plant locks: may these plants take a new batch? (U1.3 §4.2).
 
@@ -290,11 +304,9 @@ def take_new_batches(by: User, plant_ids: Collection[int]) -> None:
     if len(plants) != len(set(plant_ids)):
         raise refuse("plant_not_found")  # lock_plants locks nothing for a missing id
     for plant in plants:
-        check_takes_batch(plant)
+        check_can_start(plant)
         if plant.status != PlantStatus.CANDIDATE:
             continue
-        if plant.source is None:
-            raise said("batch_plant_needs_source", plant=plant_label(plant.pk))
         Plant.objects.filter(pk=plant.pk).update(status=PlantStatus.COLLECTION)
         PlantStatusChange.objects.create(
             plant_id=plant.pk,

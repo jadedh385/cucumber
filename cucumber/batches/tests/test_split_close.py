@@ -179,6 +179,31 @@ def test_ac14_a_note_with_a_hidden_character_is_refused(
     assert written() == before
 
 
+def test_g4_a_split_note_of_500_characters_is_kept_and_501_refused(
+    tech: User, twelve: int
+) -> None:
+    split_off(tech, twelve, 1, "n" * 500)
+
+    with refused("reason_note_too_long"):
+        split_off(tech, twelve, 1, "n" * 501)
+
+
+@pytest.mark.parametrize("note", ["closed​wrong", "closed\x07wrong", "n" * 501])
+def test_g4_a_reopen_note_is_checked_like_a_split_note(
+    tech: User, held: int, note: str
+) -> None:
+    batch = intake_into_new_batch(tech, held, 2)
+    emptied(tech, batch)
+    close_now(tech, batch)
+    before = written()
+
+    with refused("split_note_chars" if len(note) < 500 else "reason_note_too_long"):
+        void(tech, close_event_of(batch), VOID_REASON, note)
+
+    assert written() == before
+    assert batch_of(batch).status == "closed"
+
+
 # ------------------------------------------------------------ split all (AC15)
 def test_ac15_splitting_all_leaves_the_parent_open_at_zero(
     tech: User, twelve: int

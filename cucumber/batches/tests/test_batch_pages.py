@@ -251,6 +251,36 @@ def test_q3_the_check_step_says_a_candidate_becomes_collection(
     assert f"{plant_id(plant)} becomes Collection." in words(response)
 
 
+def test_g4_the_check_step_refuses_a_candidate_with_no_source(
+    tech_client: Client, user: int
+) -> None:
+    plant = plant_in("candidate", user, source=None)
+
+    response = tech_client.post(start_page(plant), start_form(step="check"))
+
+    assert "Say where" in words(response)
+    assert 'value="save"' not in text(response)
+
+
+def test_g4_the_check_step_posts_step_only_from_its_buttons(
+    tech_client: Client, held: int
+) -> None:
+    response = tech_client.post(start_page(held), start_form(step="check"))
+
+    assert len(re.findall(r'name="step"', text(response))) == 2  # Save, Change
+
+
+def test_g4_an_estimate_far_too_large_is_a_message_not_a_500(
+    tech_client: Client, held: int
+) -> None:
+    response = tech_client.post(
+        start_page(held), start_form(plants_per_vessel="3000000000", step="check")
+    )
+
+    assert response.status_code == 200
+    assert "Plants per vessel is only for" in words(response)
+
+
 def test_s5_3_saving_lands_on_the_batch_page_with_the_done_words(
     tech_client: Client, held: int
 ) -> None:
@@ -315,7 +345,7 @@ def test_s8_an_estimate_on_a_plant_batch_is_said(
     response = tech_client.post(start_page(held), start_form(count_unit="plant"))
 
     assert (
-        "Plants per vessel is only for batches counted in vessels, and at least 1."
+        "Plants per vessel is only for batches counted in vessels, from 1 to 10,000."
         in words(response)
     )
     assert written() == (0, 0)
@@ -601,6 +631,41 @@ def test_ac18_a_reopen_needs_a_reason(
     )
 
     assert "Choose a reason." in words(response)
+    assert batch_of(batch).status == "closed"
+
+
+def test_g4_a_double_tapped_reopen_is_not_called_not_closed(
+    tech: User, tech_client: Client, held: int
+) -> None:
+    batch = closed_by(tech, held)
+    form = reopen_form()
+
+    tech_client.post(batch_page(batch, "reopen"), form)
+    again = tech_client.post(batch_page(batch, "reopen"), form, follow=True)
+
+    assert "This batch is not closed." not in words(again)
+    assert batch_of(batch).status == "open"
+
+
+def test_g4_reopening_an_open_batch_over_htmx_is_an_hx_redirect(
+    tech_client: Client, batch: int
+) -> None:
+    response = tech_client.get(batch_page(batch, "reopen"), headers=HTMX)
+
+    assert response.status_code == 204
+    assert response.headers["HX-Redirect"] == batch_page(batch)
+
+
+def test_g4_a_reopen_note_with_a_hidden_character_shows_under_the_note(
+    tech: User, tech_client: Client, held: int
+) -> None:
+    batch = closed_by(tech, held)
+
+    response = tech_client.post(
+        batch_page(batch, "reopen"), {**reopen_form(), "note": "oops\u200bx"}
+    )
+
+    assert "hidden or control character" in words(response)
     assert batch_of(batch).status == "closed"
 
 

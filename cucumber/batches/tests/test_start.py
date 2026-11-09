@@ -13,7 +13,7 @@ import uuid
 import pytest
 from django.contrib.auth.models import User
 
-from cucumber.batches.services import START_QTY_MAX, start_batch
+from cucumber.batches.services import PLANTS_PER_VESSEL_MAX, START_QTY_MAX, start_batch
 from cucumber.batches.tests.conftest import (
     NOT_WORKERS,
     VOID_REASON,
@@ -253,6 +253,16 @@ def test_ac9_an_estimate_on_a_batch_not_counted_in_vessels_is_refused(
 def test_ac9_an_estimate_below_one_is_refused(tech: User, held: int) -> None:
     with refused("batch_estimate_vessel_only"):
         started(tech, held, plants_per_vessel=0)
+
+
+def test_g4_an_estimate_above_the_most_is_refused_not_a_database_error(
+    tech: User, held: int
+) -> None:
+    with refused("batch_estimate_vessel_only"):
+        started(tech, held, plants_per_vessel=PLANTS_PER_VESSEL_MAX + 1)
+
+    assert written() == (0, 0)
+    assert counted_as(started(tech, held, plants_per_vessel=PLANTS_PER_VESSEL_MAX))[2]
 
 
 def test_ac9_a_vessel_batch_may_leave_the_estimate_blank(tech: User, held: int) -> None:

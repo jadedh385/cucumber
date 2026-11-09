@@ -101,6 +101,7 @@ class SplitForm(OperationForm):
         "split_more_than_left": "qty",
         "split_needs_note": "note",
         "split_note_chars": "note",
+        "reason_note_too_long": "note",
     }
 
     qty = whole_number(_("How many"), "split_qty_positive")
@@ -126,6 +127,7 @@ class ReopenForm(OperationForm):
         "reason_required": "reason_code",
         "event_reason_required": "reason_code",
         "reason_wrong_list": "reason_code",
+        "split_note_chars": "note",
         "reason_note_too_long": "note",
     }
 

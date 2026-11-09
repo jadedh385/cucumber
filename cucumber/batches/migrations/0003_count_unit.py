@@ -60,6 +60,8 @@ def refuse_if_not_the_fill(
     """Stop with the count named, before anything is dropped."""
     database = schema_editor.connection if schema_editor else connection
     with database.cursor() as cursor:
+        # Held from the check to the drops, so a batch saved meanwhile is counted.
+        cursor.execute("LOCK TABLE batches IN ACCESS EXCLUSIVE MODE")
         cursor.execute(NOT_THE_FILL_SQL, [SEED_STAGE, FILL_CONTAINER])
         row = cursor.fetchone()
     count = row[0] if row else 0
