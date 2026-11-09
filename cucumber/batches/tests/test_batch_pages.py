@@ -668,3 +668,25 @@ def test_q3_the_plant_history_says_first_batch(
 
     assert "Candidate → Collection" in shown
     assert "first batch" in shown
+
+
+# ---------------------- where the empty list is linked (Owner, G2 gate 1)
+# No menu item: the menu stays at five. The Admin finds the list on the Admin
+# page, a Supervisor on the Home page; nobody else is shown it.
+def test_g2_the_admin_page_links_to_the_empty_list(admin: User) -> None:
+    assert EMPTY in links(client_of(admin).get("/admin/"))
+
+
+def test_g2_the_home_page_links_a_supervisor_to_the_empty_list(
+    supervisor: User,
+) -> None:
+    assert EMPTY in links(client_of(supervisor).get("/"))
+
+
+@pytest.mark.parametrize("person", ["tech", "read_only"])
+def test_g2_no_one_else_is_linked_to_the_empty_list(
+    person: str, request: pytest.FixtureRequest
+) -> None:
+    client = client_of(request.getfixturevalue(person))
+
+    assert EMPTY not in links(client.get("/"))

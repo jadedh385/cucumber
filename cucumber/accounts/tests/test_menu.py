@@ -43,17 +43,9 @@ PROCESSOR = "cucumber.accounts.context_processors.menu"
 ADMIN_HOME = "/admin/"
 EVERYONE = ["home", "practice", "account"]
 WITH_A_ROLE = ["home", "plants", "practice", "account"]
-# U1.3 design §9: the empty-but-open list for the Reviewers, after Plants.
 SEES = {
-    Role.ADMIN: [
-        "home",
-        "plants",
-        "empty_batches",
-        "admin_home",
-        "practice",
-        "account",
-    ],
-    Role.SUPERVISOR: ["home", "plants", "empty_batches", "practice", "account"],
+    Role.ADMIN: ["home", "plants", "admin_home", "practice", "account"],
+    Role.SUPERVISOR: WITH_A_ROLE,
     Role.TECH: WITH_A_ROLE,
     Role.READ_ONLY: WITH_A_ROLE,
     None: EVERYONE,
@@ -62,7 +54,6 @@ ADDRESS = {
     "home": HOME,
     "plants": "/plants/",
     "admin_home": ADMIN_HOME,
-    "empty_batches": "/batches/empty/",
     "practice": PRACTICE,
     "account": ACCOUNT,
 }
