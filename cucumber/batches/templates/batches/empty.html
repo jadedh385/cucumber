@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load i18n kit %}
+{% comment %}Batches that are open but empty (U1.3 §5.7, AC19), oldest first. Never cached.{% endcomment %}
+{% block title %}{% translate "Empty batches" %}{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-semibold">{% translate "Empty but open" %}</h1>
+{% kit_table table %}
+{% endblock %}

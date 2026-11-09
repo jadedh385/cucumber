@@ -30,6 +30,7 @@ WITH_A_ROLE_PAGES = EVERYONE_S_PAGES | {"/plants/"}
 # person, Add item, an item) are the third tap: AC6 is relaxed for them (Owner).
 ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {"/admin/", "/staff/", "/lists/"}
 
+EMPTY_LIST = {"/batches/empty/"}
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
 CHECKED = "Checked. Nothing was saved (practice page)."
@@ -76,8 +77,11 @@ def log_out(page: Page) -> None:
 
 
 def pages_for(role: Role | None) -> set[str]:
+    # U1.3: the empty-but-open list is a tile on the reviewers' Home or Admin page.
     if role is Role.ADMIN:
-        return ADMIN_S_PAGES
+        return ADMIN_S_PAGES | EMPTY_LIST
+    if role is Role.SUPERVISOR:
+        return WITH_A_ROLE_PAGES | EMPTY_LIST
     return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES
 
 

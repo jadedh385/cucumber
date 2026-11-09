@@ -400,12 +400,15 @@ def test_0008_undo_refuses_while_the_admin_added_an_item(
 
 # --------------------------------------- 0008's undo completes (L1, §2.4)
 @pytest.mark.django_db
-def test_0008_undo_completes_with_deferred_checks_pending(
-    step: ModuleType, plant: int, user: int
-) -> None:
+def test_0008_undo_completes_with_deferred_checks_pending(step: ModuleType) -> None:
     """L1: removing `S0` and a new batch at `P2` both leave deferred checks on
     `stages`; the undo runs only those, by name, not the one elsewhere."""
-    make_batch(plant, user, location_code="lab", stage_code="P2")
+    # A new row at P2 (a batch holds a container type the undo would delete).
+    run(
+        "CREATE TABLE at_p2 (stage text REFERENCES stages (code)"
+        " DEFERRABLE INITIALLY DEFERRED)"
+    )
+    run("INSERT INTO at_p2 VALUES ('P2')")
     run(
         "CREATE TABLE elsewhere (id integer PRIMARY KEY, parent integer"
         " REFERENCES elsewhere (id) DEFERRABLE INITIALLY DEFERRED)"
@@ -417,6 +420,7 @@ def test_0008_undo_completes_with_deferred_checks_pending(
     assert stage_labels() == U02A_STAGE_LABELS
     assert fetch_one("SELECT count(*) FROM container_types") == (0,)
     run("DELETE FROM elsewhere")  # so the test's own clean-up check passes
+    run("DELETE FROM at_p2")
 
 
 @pytest.mark.django_db

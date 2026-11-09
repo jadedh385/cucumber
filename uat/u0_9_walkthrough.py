@@ -413,7 +413,13 @@ def old_events() -> list[tuple[object, ...]]:
 
 
 def new_intake(tech: User, plant_id: int) -> Attempt:
-    batch = NewBatch(plant_id=plant_id, origin="intake", location_code="lab")
+    batch = NewBatch(
+        plant_id=plant_id,
+        origin="intake",
+        location_code="lab",
+        count_unit="plant",
+        container_type_code="jar",
+    )
     entry = NewEvent(
         "intake", new_batch=batch, qty_in=1, stage_to="P1", media_code="M004"
     )

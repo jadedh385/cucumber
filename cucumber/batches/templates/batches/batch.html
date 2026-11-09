@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load i18n kit %}
+{% comment %}
+  One batch (U1.3 §5.2, AC13): its facts, its history and the buttons this
+  person may use. Never cached (§10).
+{% endcomment %}
+{% block title %}{{ detail.title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ plant_url }}">← {{ plant_label }}</a></p>
+{% include "kit/detail.html" %}
+{% if parent %}<p class="mt-4">{% translate "Parent" %}: <a class="link" href="{{ parent.1 }}">{{ parent.0 }}</a></p>{% endif %}
+{% if children %}<p class="mt-2">{% translate "Children" %}: {% for name, url in children %}<a class="link" href="{{ url }}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+<div class="mt-6 flex flex-wrap gap-2">
+  {% if can_split %}<a class="btn btn-outline min-h-11" href="{{ split_url }}">{% translate "Split" %}</a>{% endif %}
+  {% if can_close %}<a class="btn btn-outline min-h-11" href="{{ close_url }}">{% translate "Close" %}</a>{% endif %}
+  {% if still_has %}<button type="button" class="btn btn-outline min-h-11" disabled>{% translate "Close" %}</button> <span class="self-center">{% blocktranslate with count=still_has_text %}Still has {{ count }}{% endblocktranslate %}</span>{% endif %}
+  {% if can_reopen %}<a class="btn btn-outline min-h-11" href="{{ reopen_url }}">{% translate "Reopen" %}</a>{% endif %}
+</div>
+<h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "History" %}</h2>
+{% kit_table history %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}Split a batch (U1.3 §5.4, AC13–AC15). Never cached (§10).{% endcomment %}
+{% block title %}{% blocktranslate with name=name %}Split {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ batch_url }}">← {{ name }}</a></p>
+<h1 class="mb-2 text-2xl font-semibold">{% blocktranslate with name=name %}Split {{ name }}{% endblocktranslate %}</h1>
+<p class="mb-4">{{ holds }}</p>
+{% include "batches/_split_form.html" %}
+<a class="btn btn-outline btn-block mt-2" href="{{ batch_url }}">{% translate "Cancel" %}</a>
+{% endblock %}

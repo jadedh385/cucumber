@@ -139,6 +139,7 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
 | Release a batch from quarantine (SOP-9, U0.6 Q2) | ✅ | ✅ | ✅ | — |
 | Edit reference lists | ✅ | — | — | — |
 | See Zoho references | ✅ | — | — | — |
+| See batches that are empty but open (U1.3) | ✅ | ✅ | — | — |
 | View dashboards | ✅ | ✅ | ✅ | ✅ |
 | Manage users: add, deactivate (with a reason, U0.7), give a new password, lift a lock (U0.5); give, change or remove a role (U0.6) | ✅ | — | — | — |
 | Log in, log out, change own password, home page (U0.5); also an account with no role | ✅ | ✅ | ✅ | ✅ |

@@ -155,7 +155,11 @@ def issuing(admin: User, tech: User) -> list[tuple[str, base.Summary]]:
 
     def new_batch(n: int) -> None:
         batch = NewBatch(
-            plant_id=without_sku[350 + n], origin="intake", location_code="nursery"
+            plant_id=without_sku[350 + n],
+            origin="intake",
+            location_code="nursery",
+            count_unit="plant",
+            container_type_code="jar",
         )
         entry = NewEvent(
             "intake", new_batch=batch, qty_in=10, stage_to="P0", media_code="M001"

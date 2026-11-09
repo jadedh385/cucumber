@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Close a batch at 0 (U1.3 §5.5, AC16, AC17). Above 0 it says what the batch
+  still has and offers no Confirm. Never cached (§10).
+{% endcomment %}
+{% block title %}{% blocktranslate with name=name %}Close {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ batch_url }}">← {{ name }}</a></p>
+{% if stuck_text %}
+<h1 class="mb-2 text-2xl font-semibold">{% blocktranslate with name=name %}Close {{ name }}{% endblocktranslate %}</h1>
+<p class="alert alert-warning mb-4" role="status">{{ stuck_text }}</p>
+{% else %}
+<h1 class="mb-2 text-2xl font-semibold">{{ ask }}</h1>
+{% include "batches/_close_form.html" %}
+{% endif %}
+<a class="btn btn-outline btn-block mt-2" href="{{ batch_url }}">{% translate "Cancel" %}</a>
+{% endblock %}

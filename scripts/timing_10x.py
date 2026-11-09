@@ -178,6 +178,8 @@ def seed_reference_rows() -> None:
             ON CONFLICT DO NOTHING;
         INSERT INTO locations (code, label, active) VALUES ('nursery', 'Nursery', true)
             ON CONFLICT DO NOTHING;
+        INSERT INTO container_types (code, label, active) VALUES ('jar', 'Jar', true)
+            ON CONFLICT DO NOTHING;
         INSERT INTO reasons (code, label, applies_to, active) VALUES
             ('void_test_entry', 'Test entry', 'void', true),
             ('correction_wrong_quantity', 'Wrong quantity', 'correction', true)
@@ -189,8 +191,8 @@ def seed_reference_rows() -> None:
 
 def load_plants(scale: Scale, tech: User) -> None:
     run_sql(
-        """INSERT INTO plants (genus_code, full_name, status, created_by)
-           SELECT %(genus)s, 'Timing plant ' || n, 'candidate', %(tech)s
+        """INSERT INTO plants (genus_code, full_name, status, source, created_by)
+           SELECT %(genus)s, 'Timing plant ' || n, 'collection', 'gift', %(tech)s
            FROM generate_series(1, %(plants)s) AS n""",
         {"genus": GENUS, "plants": scale.plants, "tech": tech.pk},
     )
@@ -225,9 +227,10 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
     )
     run_sql(
         """INSERT INTO batches (plant_seq, origin, created_operation_id, live_count,
-                                created_by, location_code, plant_id)
+                                created_by, location_code, plant_id,
+                                count_unit, container_type_code)
            SELECT (n - 1) / %(plants)s + 1, 'intake', md5('b' || n)::uuid, %(live)s,
-                  %(tech)s, 'nursery', p.id
+                  %(tech)s, 'nursery', p.id, 'plant', 'jar'
            FROM generate_series(%(first)s, %(last)s) AS n
            JOIN (SELECT id, row_number() OVER (ORDER BY id) AS rank FROM plants) AS p
              ON p.rank = (n - 1) %% %(plants)s + 1""",
@@ -314,7 +317,13 @@ def service_timings(staff: Staff, runs: int) -> list[Summary]:
         [runs * 2],
     )
     waiting = [event.operation_id for event in waiting_for_review()][:runs]
-    new_batch = NewBatch(plant_id=plant, origin="intake", location_code="nursery")
+    new_batch = NewBatch(
+        plant_id=plant,
+        origin="intake",
+        location_code="nursery",
+        count_unit="plant",
+        container_type_code="jar",
+    )
     return [
         timed(lambda n: entry(tech, typical[n]), runs),
         timed(lambda n: entry(tech, busy), runs),

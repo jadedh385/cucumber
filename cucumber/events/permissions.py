@@ -12,7 +12,7 @@ from uuid import UUID
 
 from cucumber.accounts.permissions import NotAllowed, Permission, Role, Standing, may
 from cucumber.core.expressions import TransactionNow
-from cucumber.core.refusals import refuse
+from cucumber.core.refusals import Refused, refuse
 from cucumber.events.models import Action, Event, Operation
 
 logger = logging.getLogger(__name__)
@@ -90,7 +90,11 @@ def check_void(standing: Standing, originals: Sequence[Event]) -> None:
 
 def can_void(standing: Standing, originals: Sequence[Event]) -> bool:
     """`check_void` as a yes or no, for showing a button (U1.3 design §5.2)."""
-    raise NotImplementedError("U1.3 G3")
+    try:
+        check_void(standing, originals)
+    except Refused:
+        return False
+    return True
 
 
 def check_correction(standing: Standing, originals: Sequence[Event]) -> None:

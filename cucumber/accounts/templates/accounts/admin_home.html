@@ -8,5 +8,6 @@
 <ul class="kit-tiles mb-6 grid grid-cols-2 gap-3">
   <li><a class="btn btn-outline h-auto min-h-16 w-full flex-col py-3" href="{% url 'staff' %}">{% include "kit/icon.html" with name="users" %}{% translate "Staff" %}</a></li>
   <li><a class="btn btn-outline h-auto min-h-16 w-full flex-col py-3" href="{% url 'lists' %}">{% include "kit/icon.html" with name="list" %}{% translate "Lists" %}</a></li>
+  <li><a class="btn btn-outline h-auto min-h-16 w-full flex-col py-3" href="{% url 'empty_batches' %}">{% include "kit/icon.html" with name="beaker" %}{% translate "Empty but open" %}</a></li>
 </ul>
 {% endblock %}

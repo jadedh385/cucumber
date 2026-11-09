@@ -106,6 +106,35 @@ MESSAGES: dict[str, str] = {
     "batch_closed_needs_zero": gettext_noop(
         "A batch can only be closed or voided when it has 0 units."
     ),
+    # U1.3 (design §8)
+    "start_qty_range": gettext_noop("Start with 1 to 10,000,000."),
+    "batch_count_unit_valid": gettext_noop("Choose what this batch counts."),
+    "batch_estimate_vessel_only": gettext_noop(
+        "Plants per vessel is only for batches counted in vessels, and at least 1."
+    ),
+    "batch_seed_lot_unit": gettext_noop(
+        "A seed lot at S0 counts in mg (weighed) or seeds (counted)."
+    ),
+    "batch_count_unit_fixed": gettext_noop(
+        "A batch's count unit never changes. Move the stock into a new batch instead."
+    ),
+    "batch_seed_stage_fixed": gettext_noop(
+        "A seed lot stays at S0. Seedlings go into a new batch."
+    ),
+    "plant_takes_no_batch": gettext_noop(
+        "{plant} is {status}, so it can't have an open batch. Bring it back first."
+    ),
+    "batch_plant_needs_source": gettext_noop(
+        "Say where {plant} came from on its Correct page first. A Candidate"
+        " becomes Collection at its first batch."
+    ),
+    "split_more_than_left": gettext_noop("Only {n} left."),
+    "split_note_chars": gettext_noop(
+        "This note has a hidden or control character. Remove it and try again."
+    ),
+    "batch_still_has": gettext_noop(
+        "This batch still has {count}. It can be closed only at 0."
+    ),
     # Events and reviews
     "event_qty_not_negative": gettext_noop("Quantities can't be negative."),
     "event_counted_not_negative": gettext_noop("A count can't be negative."),
@@ -285,6 +314,11 @@ def message_for(rule: str) -> str:
 def refuse(rule: str, event_ids: Sequence[int] = ()) -> Refused:
     """A `Refused` for `rule`, with its §7.1 message; the caller raises it."""
     return Refused(rule, message_for(rule), event_ids)
+
+
+def said(rule: str, **words: object) -> Refused:
+    """A refusal whose words have blanks to fill."""
+    return Refused(rule, message_for(rule).format(**words))
 
 
 def rule_of(error: DatabaseError) -> str:

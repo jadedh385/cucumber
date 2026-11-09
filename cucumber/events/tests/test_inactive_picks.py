@@ -38,7 +38,13 @@ def lab_intake(
     plant: int, *, media: str = "M001", stage: str = "P2", location: str = "lab"
 ) -> NewEvent:
     """An intake of 5 into a new batch, with the values a person picked."""
-    batch = NewBatch(plant_id=plant, origin="intake", location_code=location)
+    batch = NewBatch(
+        plant_id=plant,
+        origin="intake",
+        location_code=location,
+        count_unit="plant",
+        container_type_code="jar",
+    )
     return NewEvent(
         "intake", new_batch=batch, qty_in=5, stage_to=stage, media_code=media
     )

@@ -52,7 +52,7 @@ class Permission(StrEnum):
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
     SEE_ZOHO_REFS = "see_zoho_refs"
-    SEE_EMPTY_BATCHES = "see_empty_batches"  # U1.3 design §9; its row comes at G3
+    SEE_EMPTY_BATCHES = "see_empty_batches"  # U1.3 design §9
     VIEW_DASHBOARDS = "view_dashboards"
     MANAGE_USERS = "manage_users"
     OWN_ACCOUNT = "own_account"
@@ -97,7 +97,7 @@ MATRIX: tuple[Row, ...] = (
         "Split, close, record loss, quarantine",
         WORKERS,
         narrowed_by="staff_must_be_you",
-        built=Built.SERVICES,
+        built=Built.BOTH,
     ),
     Row(
         Permission.RELEASE_QUARANTINE,
@@ -111,7 +111,7 @@ MATRIX: tuple[Row, ...] = (
         "Undo an entry they saved, within 10 minutes",
         WORKERS,
         narrowed_by="undo_not_yours, undo_too_late",
-        built=Built.SERVICES,
+        built=Built.BOTH,
     ),
     Row(
         Permission.REVIEW_EVENTS,
@@ -189,6 +189,12 @@ MATRIX: tuple[Row, ...] = (
         Permission.SEE_ZOHO_REFS,
         "See Zoho references",
         ADMIN_ONLY,
+        built=Built.PAGES,
+    ),
+    Row(
+        Permission.SEE_EMPTY_BATCHES,
+        "See batches that are empty but open",
+        REVIEWERS,
         built=Built.PAGES,
     ),
     Row(Permission.VIEW_DASHBOARDS, "View dashboards", EVERY_ROLE),

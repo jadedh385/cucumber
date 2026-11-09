@@ -47,6 +47,7 @@ def test_a_supervisor_starts_splits_and_closes_a_batch(
     page.goto(f"{site_url}/plants/{plant}/")
 
     tap(page, page.get_by_role("link", name="Start a batch"))
+    expect(page.get_by_role("heading", name="Start a batch")).to_be_visible()
     fits_one_hand(page)
     page.locator(field("location")).select_option("lab")
     page.locator(field("stage")).select_option("P2")

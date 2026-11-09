@@ -12,7 +12,8 @@ from django.db.models import CheckConstraint, F, Q, UniqueConstraint
 
 from cucumber.core.expressions import TransactionNow
 from cucumber.plants.models import Plant
-from cucumber.references.models import Location, Stage
+from cucumber.references.fixed import SEED_STAGE, CountUnit
+from cucumber.references.models import ContainerType, Location, Stage
 
 
 def status_matches_stamp(status: str, stamp: str) -> Q:
@@ -55,6 +56,16 @@ class Batch(models.Model):
         db_column="stage_code",
         related_name="+",
     )
+    # U1.3: what the count counts (never changes, a trigger), the vessel it is
+    # in, and a rough plants-per-vessel that is shown and never counted.
+    count_unit = models.TextField(choices=CountUnit.choices)
+    container_type = models.ForeignKey(
+        ContainerType,
+        on_delete=models.PROTECT,
+        db_column="container_type_code",
+        related_name="+",
+    )
+    plants_per_vessel = models.IntegerField(null=True)
     quarantined = models.BooleanField(db_default=False)
     status = models.TextField(choices=BatchStatus.choices, db_default=BatchStatus.OPEN)
     live_count = models.IntegerField(db_default=0)
@@ -108,6 +119,20 @@ class Batch(models.Model):
             CheckConstraint(  # D-02
                 condition=Q(quarantined=False) | Q(origin="quarantine"),
                 name="batch_quarantine_origin",
+            ),
+            CheckConstraint(  # AC7
+                condition=Q(count_unit__in=CountUnit.values),
+                name="batch_count_unit_valid",
+            ),
+            CheckConstraint(  # AC9
+                condition=Q(plants_per_vessel__isnull=True)
+                | (Q(count_unit=CountUnit.VESSEL) & Q(plants_per_vessel__gte=1)),
+                name="batch_estimate_vessel_only",
+            ),
+            CheckConstraint(  # AC10
+                condition=~Q(stage=SEED_STAGE)
+                | Q(count_unit__in=[CountUnit.MG, CountUnit.SEED]),
+                name="batch_seed_lot_unit",
             ),
             UniqueConstraint(
                 fields=["plant", "plant_seq"], name="batch_plant_seq_unique"

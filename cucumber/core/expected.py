@@ -25,6 +25,7 @@ U09 = "references.0007_container_type_rules"
 EVENTS_0002 = "events.0002_rules"
 PLANTS_0002 = "plants.0002_rules"
 BATCHES_0002 = "batches.0002_rules"
+BATCHES_0003 = "batches.0003_count_unit"
 REFERENCES_0003 = "references.0003_rules"
 ACCOUNTS_0001 = "accounts.0001_initial"
 
@@ -204,6 +205,11 @@ TRIGGERS: dict[str, tuple[Trigger, str]] = {
         )
         for spec in db_rules.OWNER_ONLY
     },
+    # U1.3 §7: a batch's count unit never changes; a seed lot stays at S0.
+    **{
+        name: (Trigger("batches", name, BEFORE_UPDATE), BATCHES_0003)
+        for name in db_rules.BATCH_UNIT_FUNCTIONS
+    },
 }
 
 # ----------------------------------------------------------------- functions
@@ -250,6 +256,14 @@ FUNCTIONS: dict[str, tuple[Function, str]] = {
     "cucumber_owner_only": (
         Function("11bdda9bec339790dfef4993f3ce1a3d", FIXED_SEARCH_PATH),
         U09,
+    ),
+    "batch_count_unit_fixed": (
+        Function("09a906c661e63bdf3fd64c55f0f5bd0d", FIXED_SEARCH_PATH),
+        BATCHES_0003,
+    ),
+    "batch_seed_stage_fixed": (
+        Function("51b70124f5392b176207eded77e15704", FIXED_SEARCH_PATH),
+        BATCHES_0003,
     ),
 }
 

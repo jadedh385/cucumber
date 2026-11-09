@@ -63,6 +63,10 @@ def forward_again(transactional_db: None) -> Iterator[None]:
     try:
         yield
     finally:
+        # references 0008 inserts `S0`, which `restore_reference_rows` made too.
+        run("ALTER TABLE stages DISABLE TRIGGER stages_no_delete")
+        run("DELETE FROM stages WHERE code = 'S0'")
+        run("ALTER TABLE stages ENABLE TRIGGER stages_no_delete")
         call_command("migrate", verbosity=0)
 
 

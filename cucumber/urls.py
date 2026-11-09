@@ -6,6 +6,7 @@ from django.urls import path, register_converter
 from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
+from cucumber.batches import views as batches
 from cucumber.core.views import health, practice
 from cucumber.plants import views as plants
 from cucumber.plants.converters import MoveConverter
@@ -42,6 +43,13 @@ urlpatterns = [
     path("plants/<int:plant_id>/edit/", plants.plant_edit, name="plant_edit"),
     # U1.2: one confirm page per move.
     path("plants/<int:plant_id>/<move:move>/", plants.plant_move, name="plant_move"),
+    # U1.3: batches.
+    path("plants/<int:plant_id>/batches/new/", batches.batch_start, name="batch_start"),
+    path("batches/empty/", batches.empty_batches, name="empty_batches"),
+    path("batches/<int:batch_id>/", batches.batch, name="batch"),
+    path("batches/<int:batch_id>/split/", batches.batch_split, name="batch_split"),
+    path("batches/<int:batch_id>/close/", batches.batch_close, name="batch_close"),
+    path("batches/<int:batch_id>/reopen/", batches.batch_reopen, name="batch_reopen"),
     path("staff/", accounts.staff_list, name="staff"),
     path("staff/new/", accounts.staff_new, name="staff_new"),
     path("staff/<int:account_id>/", accounts.staff_detail, name="staff_detail"),

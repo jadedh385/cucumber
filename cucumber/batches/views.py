@@ -1,0 +1,368 @@
+"""The batch pages (U1.3 design §5, §10). Thin: read the form, call a service,
+shape the answer.
+
+A save says what happened and goes on: a 302, or to htmx a 204 with
+`HX-Redirect`. A refusal shows by its field: htmx gets the form alone (422), a
+plain POST the whole page (200). Role refusals are `NotAllowed`, a 403 that no
+view catches.
+"""
+
+from typing import Any
+
+from django.contrib import messages
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_safe
+
+from cucumber.accounts.permissions import Permission, allowed_for, may, standing
+from cucumber.accounts.views import signed_in_user
+from cucumber.batches import pages
+from cucumber.batches.forms import CloseForm, ReopenForm, SplitForm, StartForm
+from cucumber.batches.models import Batch, BatchStatus
+from cucumber.batches.services import Start, check_start, empty_but_open, start_batch
+from cucumber.core.answers import answer_refused, refused_on
+from cucumber.core.refusals import Refused, refuse, said
+from cucumber.core.requests import is_htmx, redirect_to
+from cucumber.events.models import Action, Event
+from cucumber.events.permissions import can_void
+from cucumber.events.services import close, split, void
+from cucumber.plants.models import Plant, PlantStatus
+from cucumber.plants.pages import label_of
+from cucumber.references.fixed import count_words
+from cucumber.references.models import ContainerType, Location
+
+START_PAGE = "batches/start.html"
+START_FORM = "batches/_start_form.html"
+SPLIT_PAGE = "batches/split.html"
+SPLIT_FORM = "batches/_split_form.html"
+CLOSE_PAGE = "batches/close.html"
+CLOSE_FORM = "batches/_close_form.html"
+REOPEN_PAGE = "batches/reopen.html"
+REOPEN_FORM = "batches/_reopen_form.html"
+
+
+def batch_or_404(batch_id: int) -> Batch:
+    return get_object_or_404(
+        Batch.objects.select_related(
+            "plant__genus", "location", "stage", "container_type", "created_by"
+        ),
+        pk=batch_id,
+    )
+
+
+def page_context(
+    request: HttpRequest, batch: Batch, form: Any, **more: Any
+) -> dict[str, Any]:
+    return {
+        "form": form,
+        "action": request.path,
+        "batch": batch,
+        "name": pages.name_of(batch),
+        "batch_url": pages.batch_url(batch.pk),
+        **more,
+    }
+
+
+# ------------------------------------------------------------------- Start
+
+
+def start_context(
+    request: HttpRequest, plant: Plant, form: StartForm
+) -> dict[str, Any]:
+    return {
+        "form": form,
+        "action": request.path,
+        "plant": plant,
+        "plant_url": reverse("plant", args=[plant.pk]),
+        "label": label_of(plant),
+    }
+
+
+def start_from(form: StartForm) -> Start:
+    data = form.cleaned_data
+    return Start(
+        location_code=data["location"],
+        stage_code=data["stage"] or None,
+        count_unit=data["count_unit"],
+        container_type_code=data["container_type"],
+        qty=data["qty"],
+        plants_per_vessel=data["plants_per_vessel"],
+        occurred_at=pages.occurred_at(data["date"]),
+    )
+
+
+def check_step(request: HttpRequest, plant: Plant, form: StartForm) -> HttpResponse:
+    """The "Check" answer: what will be saved, nothing written (AC22)."""
+    data = form.cleaned_data
+    context = start_context(request, plant, form)
+    try:
+        check_start(start_from(form))
+    except Refused as refusal:
+        refused_on(form, refusal)
+        return answer_refused(request, START_PAGE, START_FORM, context)
+    location = Location.objects.get(pk=data["location"]).label
+    container = ContainerType.objects.get(pk=data["container_type"]).label
+    context["summary"] = pages.start_summary(plant, data, location, container)
+    if is_htmx(request):
+        return render(request, START_FORM, context)
+    return render(request, START_PAGE, context)
+
+
+@allowed_for(Permission.LOG_WORK)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def batch_start(request: HttpRequest, plant_id: int) -> HttpResponse:
+    """`/plants/<id>/batches/new/`: Start, with the check step (§5.3)."""
+    plant = get_object_or_404(Plant.objects.select_related("genus"), pk=plant_id)
+    if request.method != "POST":
+        form = StartForm(initial=StartForm.fresh(step="check"))
+        return render(request, START_PAGE, start_context(request, plant, form))
+    form = StartForm(request.POST)
+    context = start_context(request, plant, form)
+    if form.is_valid():
+        step = form.cleaned_data["step"]
+        if step == "change":
+            return render(request, START_PAGE, context)
+        if step != "save":
+            return check_step(request, plant, form)
+        try:
+            saved = start_batch(
+                form.cleaned_data["operation_id"],
+                signed_in_user(request),
+                plant.pk,
+                start_from(form),
+            )
+        except Refused as refusal:
+            refused_on(form, refusal)
+        else:
+            made = batch_or_404(saved.batch_ids[0])
+            was_candidate = plant.status == PlantStatus.CANDIDATE
+            messages.success(request, pages.started_message(made, was_candidate))
+            return redirect_to(request, pages.batch_url(made.pk))
+    return answer_refused(request, START_PAGE, START_FORM, context)
+
+
+# --------------------------------------------------------------- the batch
+
+
+def reopenable(request: HttpRequest, batch: Batch) -> bool:
+    """Is there a Close this person may void? (§5.2; no button that always refuses.)"""
+    close_event = last_close(batch)
+    if close_event is None:
+        return False
+    who = standing(signed_in_user(request))
+    if not may(who.role, Permission.UNDO_OWN):
+        return False
+    originals = list(Event.objects.filter(operation_id=close_event.operation_id))
+    return can_void(who, originals)
+
+
+def last_close(batch: Batch) -> Event | None:
+    """The Close that closed this batch, if it is closed and still closed."""
+    if batch.status != BatchStatus.CLOSED:
+        return None
+    closes = Event.objects.filter(
+        batch_id=batch.pk, action=Action.CLOSE, voided_by__isnull=True
+    )
+    return closes.order_by("-id").first()
+
+
+@allowed_for(Permission.VIEW_PLANTS)
+@never_cache
+@require_safe
+def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
+    """`/batches/<id>/`: facts, history and the buttons this person may use (§5.2)."""
+    found = batch_or_404(batch_id)
+    role = standing(signed_in_user(request)).role
+    is_open = found.status == BatchStatus.OPEN
+    may_work = may(role, Permission.SPLIT_CLOSE_LOSS)
+    children = list(
+        Batch.objects.filter(parent_batch_id=found.pk)
+        .select_related("plant")
+        .order_by("plant_seq")
+    )
+    parent = (
+        Batch.objects.select_related("plant").get(pk=found.parent_batch_id)
+        if found.parent_batch_id
+        else None
+    )
+    context = {
+        "detail": pages.batch_facts(found),
+        "plant_url": reverse("plant", args=[found.plant_id]),
+        "plant_label": label_of(found.plant),
+        "parent": parent and (pages.name_of(parent), pages.batch_url(parent.pk)),
+        "children": [(pages.name_of(c), pages.batch_url(c.pk)) for c in children],
+        "can_split": is_open and may_work,
+        "can_close": is_open and may_work and found.live_count == 0,
+        "still_has": is_open and may_work and found.live_count > 0,
+        "still_has_text": pages.count_text(found),
+        "can_reopen": reopenable(request, found),
+        "split_url": pages.batch_url(found.pk, "batch_split"),
+        "close_url": pages.batch_url(found.pk, "batch_close"),
+        "reopen_url": pages.batch_url(found.pk, "batch_reopen"),
+        "history": pages.batch_history(found),
+    }
+    return render(request, "batches/batch.html", context)
+
+
+# ------------------------------------------------------------------ Split
+
+
+@allowed_for(Permission.SPLIT_CLOSE_LOSS)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def batch_split(request: HttpRequest, batch_id: int) -> HttpResponse:
+    """`/batches/<id>/split/`: Split units into a new batch (§5.4)."""
+    found = batch_or_404(batch_id)
+    context = {
+        "holds": _("%(name)s has %(held)s.")
+        % {"name": pages.name_of(found), "held": pages.count_text(found)}
+    }
+    if request.method != "POST":
+        form = SplitForm(initial=SplitForm.fresh())
+        return render(
+            request, SPLIT_PAGE, page_context(request, found, form, **context)
+        )
+    form = SplitForm(request.POST)
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            saved = split(
+                data["operation_id"],
+                signed_in_user(request),
+                found.pk,
+                data["qty"],
+                data["note"],
+                pages.occurred_at(data["date"]),
+            )
+        except Refused as refusal:
+            refused_on(form, refusal)
+        else:
+            return after_split(request, found, saved.batch_ids[0], data["qty"])
+    context = page_context(request, found, form, **context)
+    return answer_refused(request, SPLIT_PAGE, SPLIT_FORM, context)
+
+
+def after_split(
+    request: HttpRequest, parent: Batch, child_id: int, qty: int
+) -> HttpResponse:
+    """Say what was split; a parent now at 0 is offered its Close (AC15)."""
+    child = batch_or_404(child_id)
+    done = _("Split %(held)s into %(child)s.") % {
+        "held": count_words(parent.count_unit, qty),
+        "child": pages.name_of(child),
+    }
+    messages.success(request, done)
+    parent.refresh_from_db()
+    if parent.live_count != 0:
+        return redirect_to(request, pages.batch_url(parent.pk))
+    messages.info(
+        request,
+        _("%(name)s is at 0. Close it?") % {"name": pages.name_of(parent)},
+    )
+    return redirect_to(request, pages.batch_url(parent.pk, "batch_close"))
+
+
+# ------------------------------------------------------------------ Close
+
+
+def cannot_close(batch: Batch) -> str | None:
+    """Why this batch can't be closed now, in words; None when it can."""
+    if batch.status != BatchStatus.OPEN:
+        return refuse("batch_not_open").message
+    if batch.live_count != 0:
+        return said("batch_still_has", count=pages.count_text(batch)).message
+    return None
+
+
+@allowed_for(Permission.SPLIT_CLOSE_LOSS)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def batch_close(request: HttpRequest, batch_id: int) -> HttpResponse:
+    """`/batches/<id>/close/`: Close at 0 (§5.5)."""
+    found = batch_or_404(batch_id)
+    ask = _("Close %(name)s? It is at 0.") % {"name": pages.name_of(found)}
+    if request.method != "POST":
+        form = CloseForm(initial=CloseForm.fresh())
+        why = cannot_close(found)
+        context = page_context(
+            request, found, form, ask=ask, stuck=why is not None, stuck_text=why
+        )
+        return render(request, CLOSE_PAGE, context)
+    form = CloseForm(request.POST)
+    is_stuck = False
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            close(
+                data["operation_id"],
+                signed_in_user(request),
+                found.pk,
+                pages.occurred_at(data["date"]),
+            )
+        except Refused as refusal:
+            is_stuck = not refused_on(form, refusal)
+        else:
+            messages.success(
+                request, _("%(name)s closed.") % {"name": pages.name_of(found)}
+            )
+            return redirect_to(request, pages.batch_url(found.pk))
+    context = page_context(request, found, form, ask=ask, stuck=is_stuck)
+    return answer_refused(request, CLOSE_PAGE, CLOSE_FORM, context)
+
+
+# ----------------------------------------------------------------- Reopen
+
+
+@allowed_for(Permission.UNDO_OWN)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def batch_reopen(request: HttpRequest, batch_id: int) -> HttpResponse:
+    """`/batches/<id>/reopen/`: Reopen by voiding the Close (§5.6)."""
+    found = batch_or_404(batch_id)
+    close_event = last_close(found)
+    if close_event is None:
+        messages.error(request, _("This batch is not closed."))
+        return redirect(pages.batch_url(found.pk))
+    ask = _("Reopen %(name)s? Its Close is voided; it comes back open at 0.") % {
+        "name": pages.name_of(found)
+    }
+    if request.method != "POST":
+        form = ReopenForm(initial=ReopenForm.fresh())
+        return render(request, REOPEN_PAGE, page_context(request, found, form, ask=ask))
+    form = ReopenForm(request.POST)
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            void(
+                signed_in_user(request),
+                close_event.pk,
+                data["reason_code"] or None,
+                data["note"],
+                operation_id=data["operation_id"],
+            )
+        except Refused as refusal:
+            refused_on(form, refusal)
+        else:
+            messages.success(
+                request, _("%(name)s reopened.") % {"name": pages.name_of(found)}
+            )
+            return redirect_to(request, pages.batch_url(found.pk))
+    context = page_context(request, found, form, ask=ask)
+    return answer_refused(request, REOPEN_PAGE, REOPEN_FORM, context)
+
+
+# --------------------------------------------------------- empty but open
+
+
+@allowed_for(Permission.SEE_EMPTY_BATCHES)
+@never_cache
+@require_safe
+def empty_batches(request: HttpRequest) -> HttpResponse:
+    """`/batches/empty/`: open batches at 0, oldest first (§5.7)."""
+    return render(
+        request, "batches/empty.html", {"table": pages.empty_table(empty_but_open())}
+    )
