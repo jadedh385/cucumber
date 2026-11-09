@@ -314,6 +314,22 @@ def test_s5_8_an_htmx_start_is_a_204_with_hx_redirect(
     assert redirect_target(response)[0] == batch_page(made)
 
 
+def test_g5_change_on_the_check_step_sends_the_form_alone_to_htmx(
+    tech_client: Client, held: int
+) -> None:
+    """UAT step 3: Change nested the whole page inside the form."""
+    form = start_form(step="change")
+
+    htmx = tech_client.post(start_page(held), form, headers=HTMX)
+    plain = tech_client.post(start_page(held), form)
+
+    assert htmx.status_code == plain.status_code == 200
+    assert text(htmx).lstrip().startswith("<form")
+    assert "<html" not in text(htmx)
+    assert "<html" in text(plain)
+    assert written() == (0, 0)
+
+
 def test_ac6_a_double_tap_on_save_starts_one_batch(
     tech_client: Client, held: int
 ) -> None:

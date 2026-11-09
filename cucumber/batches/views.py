@@ -127,7 +127,10 @@ def batch_start(request: HttpRequest, plant_id: int) -> HttpResponse:
     if form.is_valid():
         step = form.cleaned_data["step"]
         if step == "change":
-            return render(request, START_PAGE, context)
+            # HTMX swaps the form itself: send the form alone, not the page.
+            return render(
+                request, START_FORM if is_htmx(request) else START_PAGE, context
+            )
         if step != "save":
             return check_step(request, plant, form)
         try:
