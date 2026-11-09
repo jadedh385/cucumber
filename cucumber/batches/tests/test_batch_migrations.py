@@ -12,6 +12,7 @@ name, so before G3 it stops on "Cannot find".
 """
 
 import importlib
+import re
 from collections.abc import Iterator
 from types import ModuleType
 
@@ -147,16 +148,18 @@ def test_0003_undo_refuses_while_a_batch_holds_what_the_fill_wouldnt_give(
     plant = make_plant(maker)
     make_batch(plant, maker)  # one the fill would give back
     batch = make_batch(plant, maker, **held)
+    other = make_batch(plant, maker, **held)  # two the fill wouldn't: say "2"
 
     with pytest.raises(RuntimeError) as caught:
         migrate(BATCHES_0002)
 
-    assert "1" in str(caught.value)
+    assert re.search(r"(?<![\w.])2(?![\w.])", str(caught.value)), caught.value
     assert is_applied()
     assert columns() >= NEW_COLUMNS
     for column, value in held.items():
         query = f"SELECT {column} FROM batches WHERE id = %s"  # noqa: S608 (ours)
         assert fetch_one(query, [batch]) == (value,)
+        assert fetch_one(query, [other]) == (value,)
 
 
 # ---------------------------------------------------------------- the model

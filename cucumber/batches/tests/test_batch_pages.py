@@ -11,7 +11,10 @@ Contracts G2 fixed (where §5 and §10 left them open): the form fields are
 `plants_per_vessel`, `date` (Start), `qty`, `note`, `date` (Split), `date`
 (Close), `reason_code`, `note` (Reopen), each with `operation_id`, and Start's
 `step` (`check` or `save`); a done Split lands on the parent's page, or on
-its Close page when the parent is at 0; a disabled Close is not a link.
+its Close page when the parent is at 0; a disabled Close is not a link; the
+Close page reads "Close X? It is at 0." on a direct visit, and after a split
+to 0 the redirect goes to the bare `/close/` address with "X is at 0. Close
+it?" as the page's message.
 
 Red until G3: none of these pages exists yet.
 """
@@ -36,7 +39,7 @@ from cucumber.batches.tests.conftest import (
     written,
 )
 from cucumber.core.dates import bangkok_today
-from cucumber.core.tests.stock import intake_into_new_batch, live_count
+from cucumber.core.tests.stock import days_ago, intake_into_new_batch, live_count
 from cucumber.events.services import close, split, void
 from cucumber.events.tests.test_event_permissions import saved_ago
 from cucumber.ids.formats import plant_id
@@ -206,7 +209,12 @@ def test_s5_3_the_start_page_asks_for_everything(
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
     assert field_names(response) == START_FIELDS
-    radios = re.findall(r'name="count_unit"[^>]*value="([a-z]+)"', text(response))
+    tags = re.findall(r"<input\b[^>]*>", text(response))
+    radios = [
+        re.search(r'value="([a-z]+)"', tag)[1]  # type: ignore[index]
+        for tag in tags
+        if 'name="count_unit"' in tag
+    ]
     assert sorted(radios) == ["mg", "plant", "seed", "vessel"]
 
 
@@ -348,7 +356,8 @@ def test_s5_2_the_batch_page_shows_its_facts_and_history(
     for fact in ["PHL004 · B001", "8 vessels", "Magenta box", "about 5 plants each"]:
         assert fact in shown
     assert "PHL004 · B002" in shown  # its child
-    assert shown.index("Split") < shown.index("Intake")  # newest first
+    history = shown[shown.index("History") :]
+    assert history.index("Split") < history.index("Intake")  # newest first
     assert NOTE in shown
 
 
@@ -406,7 +415,10 @@ def test_f5_no_reopen_button_for_the_closer_after_ten_minutes(
     batch = closed_by(tech, held)
     saved_ago(close_event_of(batch), OUTSIDE_THE_WINDOW)
 
-    assert batch_page(batch, "reopen") not in links(tech_client.get(batch_page(batch)))
+    response = tech_client.get(batch_page(batch))
+
+    assert response.status_code == 200
+    assert batch_page(batch, "reopen") not in links(response)
 
 
 def test_f5_no_reopen_button_for_another_tech(
@@ -416,6 +428,7 @@ def test_f5_no_reopen_button_for_another_tech(
 
     response = client_of(other_tech).get(batch_page(batch))
 
+    assert response.status_code == 200
     assert batch_page(batch, "reopen") not in links(response)
 
 
@@ -477,6 +490,33 @@ def test_ac14_too_many_is_said_under_how_many(
     assert written() == before
 
 
+@pytest.mark.parametrize(
+    ("qty", "words_"),
+    [(0, "Split off at least 1 unit."), (-1, "Split off at least 1 unit.")],
+)
+def test_ac14_none_or_less_is_said(
+    tech_client: Client, batch: int, qty: int, words_: str
+) -> None:
+    response = tech_client.post(batch_page(batch, "split"), split_form(qty))
+
+    assert words_ in words(response)
+    assert live_count(batch) == 12
+
+
+def test_ac14_a_hidden_character_in_the_note_is_said(
+    tech_client: Client, batch: int
+) -> None:
+    response = tech_client.post(
+        batch_page(batch, "split"), split_form(4, note="pre-order\u200bKim")
+    )
+
+    assert (
+        "This note has a hidden or control character. Remove it and try again."
+        in words(response)
+    )
+    assert live_count(batch) == 12
+
+
 def test_ac14_a_missing_note_is_said(tech_client: Client, batch: int) -> None:
     response = tech_client.post(batch_page(batch, "split"), split_form(4, note=""))
 
@@ -491,6 +531,9 @@ def test_ac16a_a_closed_batch_s_split_page_says_it_is_not_open(
     response = tech_client.post(batch_page(batch, "split"), split_form(1))
 
     assert response.status_code == 200
+    assert "This batch is closed. Only voiding its Close can be logged on it." in words(
+        response
+    )
     assert batch_of(batch).status == "closed"
 
 
@@ -517,7 +560,9 @@ def test_ac17_close_above_zero_says_what_it_still_has_and_offers_no_confirm(
 
     shown = words(response)
     assert "This batch still has 12 vessels. It can be closed only at 0." in shown
-    assert not re.search(r'<button[^>]*type="submit"(?![^>]*disabled)', text(response))
+    assert response.status_code == 200
+    assert "Confirm" not in shown
+    assert not re.search(r"<button\b(?![^>]*disabled)", text(response))
 
 
 def test_ac17_a_close_posted_above_zero_is_refused(
@@ -564,8 +609,10 @@ def test_f5_another_tech_s_reopen_is_refused(
 ) -> None:
     batch = closed_by(tech, held)
 
-    client_of(other_tech).post(batch_page(batch, "reopen"), reopen_form())
+    response = client_of(other_tech).post(batch_page(batch, "reopen"), reopen_form())
 
+    assert response.status_code == 200
+    assert "You can undo only entries you saved." in words(response)
     assert batch_of(batch).status == "closed"
 
 
@@ -580,8 +627,25 @@ def test_ac19_reviewers_see_the_empty_batches(
 
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
-    assert "PHL004 · B001" in words(response)
+    shown = words(response)
+    for fact in ["PHL004 · B001", "Pink Princess", "Lab", "P2"]:
+        assert fact in shown
     assert batch_page(batch, "close") in links(response)
+
+
+def test_ac19_the_oldest_empty_batch_is_listed_first(
+    tech: User, supervisor: User, held: int
+) -> None:
+    newer = intake_into_new_batch(tech, held, 2, occurred_at=days_ago(3, 9))
+    older = intake_into_new_batch(tech, held, 2, occurred_at=days_ago(5, 9))
+    split(uuid.uuid4(), tech, newer, 2, NOTE, occurred_at=days_ago(2, 10))
+    split(uuid.uuid4(), tech, older, 2, NOTE, occurred_at=days_ago(4, 10))
+
+    page = text(client_of(supervisor).get(EMPTY))
+
+    assert page.index(batch_page(older, "close")) < page.index(
+        batch_page(newer, "close")
+    )
 
 
 def test_ac19_no_empty_batches_is_said(supervisor: User) -> None:

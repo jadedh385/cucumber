@@ -43,6 +43,7 @@ from cucumber.events.tests.test_concurrency import (
     at_the_same_moment,
 )
 from cucumber.plants.lifecycle import Move, Outcome, change_status
+from cucumber.plants.models import PlantStatusChange
 from cucumber.plants.tests.conftest import a_change, status_of
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -134,7 +135,14 @@ def test_ac3_released_together_no_batch_ends_on_a_closed_plant(move: Move) -> No
 
     results = at_the_same_moment([start(tech, plant), closing(admin, plant, move)])
 
-    assert len([r for r in results if isinstance(r, Refused)]) == 1, results
+    [refused] = [r for r in results if isinstance(r, Refused)]
+    # Refused for the plant's status, not for some unrelated rule.
+    assert refused.rule in {
+        "plant_takes_no_batch",
+        "plant_has_open_batch",
+        "plant_has_batches",
+    }, results
+    assert len([r for r in results if isinstance(r, Saved | Outcome)]) == 1, results
     if status_of(plant)[0] == CLOSING[move]:
         assert not Batch.objects.filter(plant_id=plant).exists()
 
@@ -217,3 +225,34 @@ def test_ac21_the_second_split_that_doesnt_fit_is_told_what_is_left() -> None:
     assert refusals[0].message == "Only 4 left."
     children = Batch.objects.filter(parent_batch_id=batch)
     assert live_count(batch) + sum(c.live_count for c in children) == 10
+
+
+# ----------------------------------------- a Candidate's first batch (Q3)
+@pytest.mark.usefixtures("ready")
+def test_q3_two_starts_on_one_candidate_make_it_collection_once() -> None:
+    tech = make_staff("tech_1", "tech")
+    other = make_staff("tech_2", "tech")
+    plant = make_plant(tech.pk, status="candidate")
+
+    results = at_the_same_moment([start(tech, plant), start(other, plant)])
+
+    assert all(isinstance(r, Saved) for r in results), results
+    assert status_of(plant)[0] == "collection"
+    assert Batch.objects.filter(plant_id=plant).count() == 2
+    assert PlantStatusChange.objects.filter(plant_id=plant).count() == 1
+
+
+@pytest.mark.usefixtures("ready")
+def test_q3_a_candidate_retired_first_takes_no_batch() -> None:
+    tech = make_staff("tech_1", "tech")
+    admin = make_staff("admin", "admin")
+    plant = make_plant(tech.pk, status="candidate")
+
+    retired, saved = first_holds_then(
+        lambda: change_status(admin, plant, a_change(Move.RETIRE, "candidate")),
+        start(tech, plant),
+    )
+
+    assert isinstance(retired, Outcome), retired
+    assert rule_of(saved) == "plant_takes_no_batch"
+    assert not Batch.objects.filter(plant_id=plant).exists()

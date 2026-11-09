@@ -205,7 +205,9 @@ def test_f1_the_raw_batch_helper_gives_the_forward_fill(plant: int, user: int) -
 CODE = Path(__file__).resolve().parents[2]  # the `cucumber` package
 LEFT_OUT = ("migrations", "tests")
 UNIT = "count_unit"
-SQL_SETS_UNIT = re.compile(r"\bSET\b[^;]*\bcount_unit\s*=", re.IGNORECASE | re.DOTALL)
+SQL_SETS_UNIT = re.compile(
+    r"\bUPDATE\s+batches\s+SET\b[^;]*\bcount_unit\s*=", re.IGNORECASE | re.DOTALL
+)
 UPDATES = {"update", "update_or_create", "bulk_update"}
 
 

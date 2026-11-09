@@ -223,7 +223,13 @@ def test_ac17_a_batch_above_zero_cannot_be_closed_and_says_what_it_has(
 
 @pytest.mark.parametrize(
     ("unit", "qty", "words"),
-    [("plant", 1, "1 plant"), ("plant", 3, "3 plants"), ("mg", 250, "250 mg")],
+    [
+        ("plant", 1, "1 plant"),
+        ("plant", 3, "3 plants"),
+        ("mg", 250, "250 mg"),
+        ("seed", 40, "40 seeds"),
+        ("vessel", 1, "1 vessel"),
+    ],
 )
 def test_ac17_the_count_is_said_in_the_batch_s_unit(
     tech: User, held: int, unit: str, qty: int, words: str
