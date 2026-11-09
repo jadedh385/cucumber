@@ -99,7 +99,7 @@ are not compared alphabetically.
 
 | Order | Code | Stage | In use |
 |:-:|---|---|---|
-| 0 | `S0` | Seed (a seed lot, counted in `mg`) | ✅ new (U0.9 Q1) |
+| 0 | `S0` | Seed (a seed lot, counted in `mg` or `seed`) | ✅ new (U0.9 Q1) |
 | 1 | `P0` | Sterilization / new species introduction | ✅ |
 | 2 | `P1` | Multiplication | ✅ |
 | 3 | `P2` | Growth | ✅ |
@@ -109,7 +109,8 @@ are not compared alphabetically.
 | — | `T1` | Digital content | reserved |
 | — | `C0` | Clean | reserved |
 
-- A seed lot in the Lab is a batch at `S0`, counted in `mg`, and stays `S0` for
+- A seed lot in the Lab is a batch at `S0`, counted in `mg` (weighed) or `seed`
+  (counted), and stays `S0` for
   life. Germinated seedlings move into a new child batch, counted in plants or
   vessels; the stage they start in is decided at U1.5 G0.
 - Lab batches **always** have a stage. Cultures grow through P0 → P1 → P2 → A1 →
@@ -122,7 +123,7 @@ are not compared alphabetically.
 app. A media code names a medium recipe. Later, each code gets a versioned
 recipe (U3.4), and staff can log prepared media lots made from it (U3.5).
 
-**Counting** (D-22, D-23; the convention proposed in the
+**Counting** (D-22, D-23; the convention from the
 [Shopify decisions](docs/research/shopify-decisions.md#1-what-a-count-means-and-what-is-sold-d-22--d-23-together),
 confirmed at U1.3 G0)
 
@@ -131,10 +132,11 @@ confirmed at U1.3 G0)
 | **Plant** | Count unit `plant`. One individual you can pick up and separate: a rooted plantlet, a deflasked seedling, a potted plant, a cutting once taken. |
 | **Vessel** | Count unit `vessel`. One container counted as a whole (flask, jar, tube, magenta box, cup, culture bag), whether its contents can be counted or not (callus, protocorms, sown seed). |
 | **mg** | Count unit `mg`. An amount of material too small or numerous to count, mainly seed, in whole milligrams so counts stay whole numbers. |
-| **Batch** | **Holds** a count; it is never what gets counted. Each batch has one count unit, fixed for its whole life. The unit changes only when stock moves into a new child batch (subculture, transfer, split), with each side recorded in its own unit. |
+| **Seed** | Count unit `seed`. A seed lot counted one seed at a time. A seed lot at `S0 · Seed` uses `mg` (weighed) or `seed` (counted); the two are never added together. |
+| **Batch** | **Holds** a count; it is never what gets counted. Each batch has one count unit, fixed for its whole life. The unit changes only when stock moves into a new child batch by subculture or transfer, with each side recorded in its own unit. A split always keeps the parent's unit and container type. |
 | **Selling unit** | One way of selling a plant: the count unit it draws on and how many it takes, e.g. single = 1 plant, bag of 5 = 5 plants, flask = 1 vessel, 1 g packet = 1,000 mg. Bags are made up at packing, not kept as batches. Each selling unit has its own eligible stages. |
 
-- **Count units** are a **fixed list**: `plant`, `vessel`, `mg`. Like event
+- **Count units** are a **fixed list**: `plant`, `vessel`, `mg`, `seed`. Like event
   actions, they can't be added, renamed or deactivated, because stock sums
   depend on them.
 - **Container types** are an **editable reference list**, for example
@@ -407,7 +409,7 @@ its stage's default interval (D-11).
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
 | V.2 (amended) | 2026-10-25 | New stage `S0 · Seed` (sort order before `P0`) for a seed lot in the Lab, counted in `mg`; reference lists are changed by the Admin only, a switch-off needs a reason (U0.9 Q1–Q3, Q5). §3. |
 | V.2 (amended) | 2026-10-23 | IDs: an SKU grows to 4 digits from the 1 000th in a genus (`PHL1000`), earlier SKUs unchanged; `PLT-` numbers already in use are kept at the V.2 import (U0.8 Q1, Q2). §3. |
-| V.2 (amended) | 2026-10-23 | Counting vocabulary: count units `plant` / `vessel` / `mg` (fixed list), a batch holds a count in one unit for life, selling units; container types as an editable reference list; variant SKU `<SKU>-<suffix>`, a label built from SKU + selling unit, not an issued ID (D-22, D-23 as proposed in the Shopify decisions, confirmed at U1.3 G0). §3. |
+| V.2 (amended) | 2026-10-23 | Counting vocabulary: count units `plant` / `vessel` / `mg` (fixed list; `seed` added at U1.3 G0), a batch holds a count in one unit for life, selling units; container types as an editable reference list; variant SKU `<SKU>-<suffix>`, a label built from SKU + selling unit, not an issued ID (D-22, D-23 as proposed in the Shopify decisions, confirmed at U1.3 G0). §3. |
 | V.2 (amended) | 2026-10-11 | One action is voided as a whole; refused while a batch it created has later events; Split / Transfer quantity corrections change both batches (U0.2 Q8). SOP-10. |
 | V.2 (amended) | 2026-10-10 | Closing a batch is a `Close` event; a wrong close is voided to reopen; one-standing-batch rule removed (any number of batches per plant per location); new `Split` action; transfers go to a new batch by default; availability sums a plant's batches; pre-orders parked as D-20 (U0.2 Q7). §4, SOP-5, SOP-10, SOP-12, SOP-13, §8. |
 | V.2 (amended) | 2026-10-10 | Duplicate plant names blocked by any non-voided plant, Retired included; case, spaces and quotes ignored; no `???` names; naming standard parked as D-19 (U0.2 Q6). §5 rules 12–13, SOP-1. |
