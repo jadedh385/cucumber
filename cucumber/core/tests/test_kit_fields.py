@@ -62,7 +62,12 @@ CHOICES = {
         ("magenta_box", "Magenta box"),
         ("tray", "Tray"),
     ],
-    ListName.COUNT_UNITS: [("plant", "Plant"), ("vessel", "Vessel"), ("mg", "mg")],
+    ListName.COUNT_UNITS: [
+        ("plant", "Plant"),
+        ("vessel", "Vessel"),
+        ("mg", "mg"),
+        ("seed", "Seed"),
+    ],
 }
 ACTION_CHOICES_START = [("intake", "Intake"), ("subculture", "Subculture")]
 

@@ -79,8 +79,8 @@ def test_actions_are_read_as_the_fourteen_in_fixed_order() -> None:
     assert codes(ListName.ACTIONS) == [action.value for action in Action]
 
 
-def test_count_units_are_read_as_plant_vessel_mg() -> None:
-    assert codes(ListName.COUNT_UNITS) == ["plant", "vessel", "mg"]
+def test_count_units_are_read_as_plant_vessel_mg_seed() -> None:
+    assert codes(ListName.COUNT_UNITS) == ["plant", "vessel", "mg", "seed"]
 
 
 # ------------------------------------------- active_items: switched-off items
@@ -279,7 +279,7 @@ def test_a_fixed_list_check_is_membership_with_no_query() -> None:
     assert count_queries(lambda: check_active(ListName.ACTIONS, "intake", "void")) == 0
     assert refusal_of(ListName.ACTIONS, "sale") == "list_item_unknown"
     assert refusal_of(ListName.COUNT_UNITS, "kg") == "list_item_unknown"
-    check_active(ListName.COUNT_UNITS, "plant", "vessel", "mg")
+    check_active(ListName.COUNT_UNITS, "plant", "vessel", "mg", "seed")
 
 
 # ------------------------------------------------------------ stage_at_or_after
@@ -346,8 +346,9 @@ def test_the_event_actions_are_exactly_these_fourteen() -> None:
     ]  # fmt: skip
 
 
-def test_the_count_units_are_exactly_plant_vessel_and_mg() -> None:
-    assert [unit.value for unit in CountUnit] == ["plant", "vessel", "mg"]
+def test_the_count_units_are_exactly_plant_vessel_mg_and_seed() -> None:
+    """U1.3 G0 Q2 b: a fourth unit, `seed`, for seed lots counted one by one."""
+    assert [unit.value for unit in CountUnit] == ["plant", "vessel", "mg", "seed"]
     assert CountUnit.MG.label == "mg"
 
 
@@ -361,8 +362,8 @@ def test_the_event_action_labels_stay_django_s_own() -> None:
     ]  # fmt: skip
 
 
-def test_the_count_unit_labels_are_plant_vessel_and_mg() -> None:
-    assert [unit.label for unit in CountUnit] == ["Plant", "Vessel", "mg"]
+def test_the_count_unit_labels_are_plant_vessel_mg_and_seed() -> None:
+    assert [unit.label for unit in CountUnit] == ["Plant", "Vessel", "mg", "Seed"]
 
 
 def test_action_is_still_imported_from_events_models() -> None:

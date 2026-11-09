@@ -23,6 +23,7 @@ TABLE_COLUMNS = {
         "created_operation_id", "location_code", "stage_code", "quarantined",
         "status", "live_count", "created_at", "created_by", "closed_at",
         "voided_at",
+        "count_unit", "container_type_code", "plants_per_vessel",  # U1.3 §7
     },
     "operations": {"id", "recorded_by", "recorded_at"},
     "events": {
@@ -70,6 +71,8 @@ CONSTRAINT_NAMES = [
     "batch_closed_needs_zero", "batch_closed_at_matches",
     "batch_voided_at_matches", "batch_quarantine_origin",
     "batch_plant_seq_unique", "batch_parent_same_plant",
+    "batch_count_unit_valid", "batch_estimate_vessel_only",  # U1.3 §7
+    "batch_seed_lot_unit",
     "event_action_valid", "event_entered_via_valid", "event_qty_not_negative",
     "event_qty_one_direction", "event_counted_not_negative",
     "event_void_target", "event_correction_target", "event_reason_required",
@@ -101,6 +104,7 @@ NO_DELETE_TABLES = ["plants", "batches", "vendors", *REFERENCE_TABLES]
 
 TRIGGER_NAMES = (
     ["plant_sku_static", "events_recorded_at_now"]
+    + ["batch_count_unit_fixed", "batch_seed_stage_fixed"]  # U1.3 §7
     + [f"{table}_append_only" for table in INSERT_ONLY_TABLES]
     + [f"{table}_no_delete" for table in NO_DELETE_TABLES]
     + [f"{table}_code_rename" for table in REFERENCE_TABLES]
@@ -114,7 +118,8 @@ NULLABLE_COLUMNS = {
     "plants": {"sku", "source", "source_note", "vendor_id", "zoho_ref",
                "min_saleable_qty"},
     "plant_status_changes": {"sku_assigned", "reason"},
-    "batches": {"parent_batch_id", "stage_code", "closed_at", "voided_at"},
+    "batches": {"parent_batch_id", "stage_code", "closed_at", "voided_at",
+                "plants_per_vessel"},  # U1.3 §7
     "events": {"counted_qty", "media_code", "stage_to", "reason_code",
                "voids_event_id", "corrects_event_id"},
     "audit_log": {"actor_id", "before", "after", "reason_code", "note"},  # U0.7

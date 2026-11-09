@@ -52,6 +52,7 @@ class Permission(StrEnum):
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
     SEE_ZOHO_REFS = "see_zoho_refs"
+    SEE_EMPTY_BATCHES = "see_empty_batches"  # U1.3 design §9; its row comes at G3
     VIEW_DASHBOARDS = "view_dashboards"
     MANAGE_USERS = "manage_users"
     OWN_ACCOUNT = "own_account"

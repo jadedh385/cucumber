@@ -35,3 +35,7 @@ class CountUnit(models.TextChoices):
     PLANT = "plant", "Plant"
     VESSEL = "vessel", "Vessel"
     MG = "mg", "mg"
+
+
+# U1.3 AC10: a seed lot's stage; the only place outside lists that names it.
+SEED_STAGE = "S0"

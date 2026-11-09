@@ -221,16 +221,19 @@ def insert_reference_rows() -> None:
             VALUES ('lab', 'Lab', true), ('nursery', 'Nursery', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO stages (code, label, sort_order, active)
-            VALUES ('P2', 'P2', 3, true) ON CONFLICT DO NOTHING;
+            VALUES ('S0', 'Seed', 0, true), ('P1', 'P1', 2, true), ('P2', 'P2', 3, true)
+            ON CONFLICT DO NOTHING;
         INSERT INTO media_codes (code, label, active) VALUES ('M001', 'M001', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO reasons (code, label, applies_to, active)
             VALUES ('void_wrong_batch', 'Wrong batch', 'void', true),
                    ('void_duplicate_entry', 'Duplicate entry', 'void', true),
-                   ('retire_no_longer_grown', 'No longer grown', 'retire', true)
+                   ('retire_no_longer_grown', 'No longer grown', 'retire', true),
+                   ('loss_rot', 'Rot', 'loss', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO container_types (code, label, active)
-            VALUES ('magenta_box', 'Magenta box', true) ON CONFLICT DO NOTHING;
+            VALUES ('magenta_box', 'Magenta box', true), ('jar', 'Jar', true)
+            ON CONFLICT DO NOTHING;
     """)
 
 

@@ -123,6 +123,13 @@ PAGE_ROWS = {
     "plant_edit": Permission.VIEW_PLANTS,
     "plant_new": Permission.LOG_WORK,
     "plant_move": Permission.PLANT_LIFECYCLE,  # U1.2 design §9 (review F3)
+    # U1.3 design §10: the batch pages.
+    "batch": Permission.VIEW_PLANTS,
+    "batch_start": Permission.LOG_WORK,
+    "batch_split": Permission.SPLIT_CLOSE_LOSS,
+    "batch_close": Permission.SPLIT_CLOSE_LOSS,
+    "batch_reopen": Permission.UNDO_OWN,
+    "empty_batches": Permission.SEE_EMPTY_BATCHES,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

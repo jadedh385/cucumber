@@ -251,11 +251,30 @@ def batch_values(
         "voided_at": None,
         **overrides,
     }
+    values = {**fill_of(values["stage_code"]), **values}
     if values["plant_seq"] is None:
         values["plant_seq"] = next_plant_seq(plant_id)
     if values["created_operation_id"] is None:
         values["created_operation_id"] = make_operation(created_by)
     return values
+
+
+def fill_of(stage_code: object) -> dict[str, object]:
+    """U1.3 design §2 (review F1): `batches 0003`'s columns at its forward fill.
+
+    Only once 0003 has added them, as migration tests run before it; equal to
+    the fill, so a test that goes back past 0003 is never stopped by its undo.
+    """
+    if not fetch_all(
+        "SELECT 1 FROM information_schema.columns"
+        " WHERE table_name = 'batches' AND column_name = 'count_unit'"
+    ):
+        return {}
+    return {
+        "count_unit": "mg" if stage_code == "S0" else "plant",
+        "container_type_code": "jar",
+        "plants_per_vessel": None,
+    }
 
 
 def make_batch(plant_id: int, created_by: int, **overrides: object) -> int:
