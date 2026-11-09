@@ -20,8 +20,10 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from cucumber.accounts.permissions import Permission, allowed_for, may, standing
 from cucumber.accounts.views import signed_in_user
+from cucumber.batches.pages import plant_batches
+from cucumber.core.answers import answer_refused, refused_on
 from cucumber.core.refusals import Refused
-from cucumber.core.requests import is_htmx, redirect_to
+from cucumber.core.requests import redirect_to
 from cucumber.ids.formats import plant_id
 from cucumber.plants import pages
 from cucumber.plants.forms import CorrectForm, MoveForm, RegisterForm
@@ -49,6 +51,8 @@ from cucumber.plants.services import (
     tidy_text,
 )
 
+# U1.3 §5.1: where Start is offered (the service refuses the rest).
+BATCH_STATUSES = (PlantStatus.CANDIDATE, PlantStatus.COLLECTION, PlantStatus.PORTFOLIO)
 PAGE_SIZE = 50
 MOST_SEARCH_SHOWN = 200
 NEW_PAGE = "plants/new.html"
@@ -58,23 +62,6 @@ EDIT_FORM = "plants/_edit_form.html"
 MOVE_PAGE = "plants/move.html"
 MOVE_FORM = "plants/_move_form.html"
 FIELD_NAMES = tuple(field.value for field in PlantField)
-
-
-def answer_refused(
-    request: HttpRequest, page: str, fragment: str, context: dict[str, Any]
-) -> HttpResponse:
-    """htmx: the form alone, 422; a plain POST: the whole page, 200."""
-    if is_htmx(request):
-        return render(request, fragment, context, status=422)
-    return render(request, page, context)
-
-
-def refused_on(form: RegisterForm | CorrectForm | MoveForm, refusal: Refused) -> bool:
-    """Under its field (escaped), or on top of the form; True when under a field."""
-    field = getattr(refusal, "field", None) or form.REFUSAL_FIELDS.get(refusal.rule)
-    under_field = field in form.fields
-    form.add_error(field if under_field else None, refusal.message)
-    return under_field
 
 
 # ------------------------------------------------------------- the Plants page
@@ -218,6 +205,10 @@ def plant(request: HttpRequest, plant_id: int) -> HttpResponse:
         "edit_url": pages.plant_url(found.pk, "edit"),
         "buttons": pages.move_buttons(found, moves_for(user, found)),
         "history": pages.status_history(found),
+        "batches": plant_batches(found),
+        "start_url": reverse("batch_start", args=[found.pk]),
+        "can_start": may(standing(user).role, Permission.LOG_WORK)
+        and found.status in BATCH_STATUSES,
     }
     return render(request, "plants/plant.html", context)
 

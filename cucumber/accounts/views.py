@@ -34,7 +34,14 @@ from cucumber.accounts.forms import (
     RoleForm,
 )
 from cucumber.accounts.pages import name_of, staff_row
-from cucumber.accounts.permissions import Permission, Role, allowed_for, role_named
+from cucumber.accounts.permissions import (
+    Permission,
+    Role,
+    allowed_for,
+    may,
+    role_named,
+    standing,
+)
 from cucumber.core.audit import SYSTEM_USERNAME
 from cucumber.core.kit import Empty
 from cucumber.core.refusals import Refused
@@ -66,7 +73,11 @@ def safe_next(request: HttpRequest) -> str | None:
 def home(request: HttpRequest) -> HttpResponse:
     """`/`: a greeting and a tile per menu item but Home (U0.10a §10.1, AC23)."""
     no_work = Empty(_("No work to show yet. Lab work will appear here."))
-    return render(request, "accounts/home.html", {"no_work": no_work})
+    see_empty = may(
+        standing(signed_in_user(request)).role, Permission.SEE_EMPTY_BATCHES
+    )
+    context = {"no_work": no_work, "see_empty": see_empty}
+    return render(request, "accounts/home.html", context)
 
 
 @allowed_for(Permission.MANAGE_USERS)

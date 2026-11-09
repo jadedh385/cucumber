@@ -95,7 +95,9 @@ def test_ac7_the_app_cannot_change_a_batch_s_unit(app_db: AppConnection) -> None
     batch = make_batch(make_plant(tech.pk), tech.pk, count_unit="vessel")
 
     with pytest.raises(psycopg.Error) as caught, app_db.transaction():
-        app_db.execute("SELECT set_config('cucumber.actor_id', %s, true)", [tech.pk])
+        app_db.execute(
+            "SELECT set_config('cucumber.actor_id', %s, true)", [str(tech.pk)]
+        )
         app_db.execute("UPDATE batches SET count_unit = 'plant' WHERE id = %s", [batch])
 
     # The trigger, or no UPDATE grant on the column: either way, never changed.

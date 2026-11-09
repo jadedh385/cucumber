@@ -71,6 +71,12 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1,
         "the ID kind (U0.8 reading.Kind), not a count unit",
     ),
+    ("batches/pages.py", "plant"): (3, FIELD + " (select_related) and a message blank"),
+    ("batches/views.py", "plant"): (
+        5,
+        "a template context key, the plant page's URL name and the `plant` field"
+        " (select_related); not a count unit",
+    ),
     ("urls.py", "plant"): (1, URL_NAME),
     ("accounts/menu.py", "plant"): (1, URL_NAME),
     ("plants/pages.py", "plant"): (1, URL_NAME),

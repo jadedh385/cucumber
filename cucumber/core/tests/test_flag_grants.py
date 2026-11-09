@@ -125,7 +125,7 @@ def grants_undone(transactional_db: None) -> Iterator[None]:
     try:
         yield
     finally:
-        call_command("migrate", "core", verbosity=0)
+        call_command("migrate", verbosity=0)
 
 
 def test_undoing_the_grants_puts_the_defaults_back(grants_undone: None) -> None:
@@ -134,7 +134,7 @@ def test_undoing_the_grants_puts_the_defaults_back(grants_undone: None) -> None:
 
 
 def test_the_grants_migration_runs_forward_again(grants_undone: None) -> None:
-    call_command("migrate", "core", verbosity=0)
+    call_command("migrate", verbosity=0)
 
     for table, rights in FLAG_GRANTS.items():
         assert app_rights(table) == rights, table

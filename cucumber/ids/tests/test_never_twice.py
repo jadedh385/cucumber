@@ -91,7 +91,11 @@ def test_ac9_100_intakes_at_once_make_100_batches_and_100_events(tech: User) -> 
 
     def intake(number: int) -> Saved:
         new_batch = NewBatch(
-            plant_id=plants[number], origin="intake", location_code="nursery"
+            plant_id=plants[number],
+            origin="intake",
+            location_code="nursery",
+            count_unit="plant",
+            container_type_code="jar",
         )
         return save(tech, NewEvent("intake", new_batch=new_batch, qty_in=1))
 

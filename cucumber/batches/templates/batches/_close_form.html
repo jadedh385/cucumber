@@ -1,0 +1,1 @@
+{% comment %}The Close form, alone, for a refused HTMX answer (U1.3 §5.5). After a refusal that is not about a field, Confirm is off.{% endcomment %}{% load i18n %}{% include "kit/form.html" with action=action save=_("Confirm") htmx=True disabled=stuck %}

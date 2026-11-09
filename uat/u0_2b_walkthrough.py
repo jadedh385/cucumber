@@ -143,6 +143,8 @@ class Story:
             plant_id=self.plant,
             origin="subculture",
             location_code="lab",
+            count_unit="plant",
+            container_type_code="jar",
             parent_batch_id=parent,
         )
         return NewEvent(
@@ -154,7 +156,13 @@ class Story:
             "SOP-3 · Start a lab batch, 3 days ago (Tech)",
             "a new Lab batch starts with its explant count and its stage.",
         )
-        new = NewBatch(plant_id=self.plant, origin="intake", location_code="lab")
+        new = NewBatch(
+            plant_id=self.plant,
+            origin="intake",
+            location_code="lab",
+            count_unit="plant",
+            container_type_code="jar",
+        )
         entry = NewEvent(
             "intake",
             new_batch=new,

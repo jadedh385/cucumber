@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}Reopen a closed batch by voiding its Close (U1.3 §5.6, AC18). Never cached (§10).{% endcomment %}
+{% block title %}{% blocktranslate with name=name %}Reopen {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ batch_url }}">← {{ name }}</a></p>
+<h1 class="mb-2 text-2xl font-semibold">{{ ask }}</h1>
+{% include "batches/_reopen_form.html" %}
+<a class="btn btn-outline btn-block mt-2" href="{{ batch_url }}">{% translate "Cancel" %}</a>
+{% endblock %}

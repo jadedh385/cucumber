@@ -54,7 +54,13 @@ with audited(SYSTEM, via=VIA):
     plant_ids = [make_plant(name, sku, tech.pk) for name, sku in PLANTS]
 
 for plant_id in plant_ids:
-    new = NewBatch(plant_id=plant_id, origin="intake", location_code="lab")
+    new = NewBatch(
+        plant_id=plant_id,
+        origin="intake",
+        location_code="lab",
+        count_unit="plant",
+        container_type_code="jar",
+    )
     intake = NewEvent(
         "intake", new_batch=new, qty_in=12, stage_to="P0", media_code="M001"
     )

@@ -22,7 +22,7 @@ from cucumber.accounts.permissions import Permission, require
 from cucumber.accounts.services import active_workers
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.audit import audited
-from cucumber.core.refusals import Refused, database_refusals, refuse
+from cucumber.core.refusals import Refused, database_refusals, refuse, said
 from cucumber.events.models import Action, Event
 from cucumber.events.permissions import (
     check_actions,
@@ -43,6 +43,10 @@ from cucumber.events.writing import (
     start_operation,
 )
 from cucumber.ids.issuing import lock_plants, plant_seqs
+from cucumber.plants.lifecycle import check_reopen, take_new_batches
+from cucumber.plants.services import tidy_text
+from cucumber.references.fixed import count_words
+from cucumber.references.labels import has_hidden_character
 from cucumber.references.lists import ListName
 from cucumber.references.reading import check_active
 
@@ -59,6 +63,9 @@ class NewBatch:
     plant_id: int
     origin: str
     location_code: str
+    count_unit: str
+    container_type_code: str
+    plants_per_vessel: int | None = None
     parent_batch_id: int | None = None
 
 
@@ -182,6 +189,7 @@ def write_operation(
     check_work_for(standing, [entry.staff_id for entry in entries])
     plant_ids = {entry.new_batch.plant_id for entry in entries if entry.new_batch}
     next_seq = lock_plants(plant_ids)
+    take_new_batches(recorded_by, plant_ids)
     locked = lock_batches(
         {entry.batch_id for entry in entries if entry.batch_id is not None}
     )
@@ -254,7 +262,10 @@ def check_entry(entry: NewEvent, locked: dict[int, Batch]) -> None:
         if batch.status != BatchStatus.OPEN:
             raise refuse("batch_not_open")
         if entry.action == Action.CLOSE and batch.live_count != 0:
-            raise refuse("batch_closed_needs_zero")
+            raise said(
+                "batch_still_has",
+                count=count_words(batch.count_unit, batch.live_count),
+            )
     if entry.action == Action.SPLIT and not entry.note.strip():
         raise refuse("split_needs_note")
     check_reason(entry.action, entry.reason_code)
@@ -268,6 +279,9 @@ def check_picked(entries: Sequence[NewEvent]) -> None:
         ListName.STAGES: {entry.stage_to for entry in entries},
         ListName.LOCATIONS: {
             entry.new_batch.location_code for entry in entries if entry.new_batch
+        },
+        ListName.CONTAINER_TYPES: {
+            entry.new_batch.container_type_code for entry in entries if entry.new_batch
         },
     }
     for name, codes in picks.items():
@@ -320,6 +334,9 @@ def make_batch(
         origin=new.origin,
         created_operation_id=operation_id,
         location_id=new.location_code,
+        count_unit=new.count_unit,
+        container_type_id=new.container_type_code,
+        plants_per_vessel=new.plants_per_vessel,
         stage_id=stage_code,
         quarantined=new.origin == BatchOrigin.QUARANTINE,
         status=BatchStatus.OPEN,
@@ -375,10 +392,24 @@ def split(
         raise refuse("split_qty_positive")
 
     def entries() -> list[NewEvent]:
-        return split_entries(lock_parent(batch_id), qty, note, occurred_at)
+        parent = lock_parent(batch_id)
+        tidy = check_split(parent, qty, note)
+        return split_entries(parent, qty, tidy, occurred_at)
 
     # The child's location and stage are the parent's: carried, not picked.
     return save_operation(operation_id, recorded_by, entries, picked=False)
+
+
+def check_split(parent: Batch, qty: int, note: str) -> str:
+    """The split's guards under the parent's lock; the note, tidied (§4.3)."""
+    tidy = tidy_text(note)
+    if has_hidden_character(tidy):
+        raise refuse("split_note_chars")
+    if parent.status != BatchStatus.OPEN:
+        raise refuse("batch_not_open")
+    if qty > parent.live_count:
+        raise said("split_more_than_left", n=parent.live_count)
+    return tidy
 
 
 def lock_parent(batch_id: int) -> Batch:
@@ -400,6 +431,9 @@ def split_entries(
         plant_id=parent.plant_id,
         origin=BatchOrigin.SPLIT,
         location_code=parent.location_id,
+        count_unit=parent.count_unit,
+        container_type_code=parent.container_type_id,
+        plants_per_vessel=parent.plants_per_vessel,
         parent_batch_id=parent.pk,
     )
     return [
@@ -437,7 +471,7 @@ def close(
 def void(
     recorded_by: User,
     event_id: int,
-    reason_code: str,
+    reason_code: str | None,
     note: str = "",
     *,
     operation_id: uuid.UUID | None = None,
@@ -461,7 +495,7 @@ def write_void(
     operation_id: uuid.UUID,
     recorded_by: User,
     event_id: int,
-    reason_code: str,
+    reason_code: str | None,
     note: str,
 ) -> Saved:
     """The writes of `void`, inside its transaction."""
@@ -479,7 +513,12 @@ def write_void(
             "id", flat=True
         )
     )
-    locked = lock_batches({event.batch_id for event in originals} | made_ids)
+    batch_ids = {event.batch_id for event in originals} | made_ids
+    # Plant, then batch, as everywhere (§4.5); a reopen needs a held plant.
+    lock_plants(plants_of(batch_ids))
+    reopened = {event.batch_id for event in originals if event.action == Action.CLOSE}
+    check_reopen(plants_of(reopened))
+    locked = lock_batches(batch_ids)
     check_void(originals, locked, made_ids)
     check_reason(Action.VOID, reason_code)
     now = timezone.now()
@@ -501,6 +540,13 @@ def write_void(
     review_fixed_originals(recorded_by, originals)
     review_admin_entry(recorded_by, void_ids)
     return Saved(operation_id, tuple(void_ids))
+
+
+def plants_of(batch_ids: set[int]) -> set[int]:
+    """The plants these batches belong to."""
+    return set(
+        Batch.objects.filter(pk__in=batch_ids).values_list("plant_id", flat=True)
+    )
 
 
 def check_void(

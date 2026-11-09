@@ -1,0 +1,16 @@
+{% comment %}
+  The Start form, alone: the page includes it, and an HTMX answer (a refusal
+  or the check step) swaps it. With `summary` it is the check step: what will
+  be saved, the answers kept as hidden fields, and Save or Change (U1.3 §5.3).
+{% endcomment %}{% load i18n %}<form method="post" action="{{ action }}" novalidate hx-post="{{ action }}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="this" hx-swap="outerHTML">
+  {% csrf_token %}
+  {% if summary %}
+  <p class="alert alert-info mb-4" role="status">{{ summary }}</p>
+  {% for field in form %}<input type="hidden" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}">{% endfor %}
+  <button type="submit" name="step" value="save" class="btn btn-primary btn-block">{% translate "Save" %}</button>
+  <button type="submit" name="step" value="change" class="btn btn-outline btn-block mt-2">{% translate "Change" %}</button>
+  {% else %}
+  {{ form }}
+  <button type="submit" name="step" value="check" class="btn btn-primary btn-block">{% translate "Check" %}</button>
+  {% endif %}
+</form>

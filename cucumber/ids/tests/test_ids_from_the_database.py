@@ -137,6 +137,8 @@ def orm_batch(rows: Rows, **chosen: object) -> Model:
         origin="intake",
         created_operation_id=operation.pk,
         location_id="nursery",
+        count_unit="plant",
+        container_type_id="jar",
         created_by_id=rows.user,
         **chosen,
     )

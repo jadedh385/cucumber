@@ -137,7 +137,13 @@ def intake_into_new_batch(
     occurred_at: datetime | None = None,
 ) -> int:
     """A new batch from an intake of `qty`; returns the batch's id."""
-    new_batch = NewBatch(plant_id=plant_id, origin="intake", location_code=location)
+    new_batch = NewBatch(
+        plant_id=plant_id,
+        origin="intake",
+        location_code=location,
+        count_unit="plant",
+        container_type_code="jar",
+    )
     media = "M001" if location == "lab" else None
     entry = NewEvent(
         "intake",
@@ -178,6 +184,8 @@ def subculture_entries(
         plant_id=plant_id,
         origin="subculture",
         location_code="lab",
+        count_unit="plant",
+        container_type_code="jar",
         parent_batch_id=parent_id,
     )
     made = NewEvent(

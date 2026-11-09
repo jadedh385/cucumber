@@ -17,8 +17,9 @@ from cucumber.accounts.permissions import Permission, may, require, standing
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.core.audit import Reason, audited, checked_note, require_reason
 from cucumber.core.expressions import TransactionNow
-from cucumber.core.refusals import Refused, database_refusals, message_for, refuse
+from cucumber.core.refusals import database_refusals, refuse, said
 from cucumber.ids.formats import batch_id
+from cucumber.ids.formats import plant_id as plant_label
 from cucumber.ids.issuing import issue_next_sku, next_sku
 from cucumber.plants.models import Plant, PlantSource, PlantStatus, PlantStatusChange
 from cucumber.plants.services import tidy_text
@@ -87,11 +88,6 @@ def preview_sku(plant: Plant) -> str:
     return plant.sku_id or next_sku(plant.genus_id)
 
 
-def said(rule: str, **words: str) -> Refused:
-    """A refusal whose words have blanks to fill."""
-    return Refused(rule, message_for(rule).format(**words))
-
-
 def status_text(status: str) -> str:
     return str(PlantStatus(status).label)
 
@@ -108,6 +104,9 @@ def move_done(move: Move) -> str:
 
 
 DOUBLE_TAP_WINDOW = timedelta(seconds=10)  # a second tap, not a stale tab (G4)
+FIRST_BATCH_REASON = (
+    "first batch"  # the history row of a Candidate's first batch (§4.2)
+)
 LINE_BREAKS = re.compile(r"[\r\n]+")  # a pasted note is one line, not a refusal
 
 
@@ -264,9 +263,43 @@ def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
         return Outcome(Plant.objects.get(pk=plant.pk), issued, already_done=False)
 
 
+def check_takes_batch(plant: Plant) -> None:
+    """A Retired or Voided plant has no open batch, new or reopened (§4.2, §4.5)."""
+    if plant.status in (PlantStatus.RETIRED, PlantStatus.VOIDED):
+        raise said(
+            "plant_takes_no_batch",
+            plant=plant_label(plant.pk),
+            status=status_text(plant.status),
+        )
+
+
+def check_reopen(plant_ids: Collection[int]) -> None:
+    """Under the plant locks: a Close may be voided only on a plant that is held."""
+    for plant in Plant.objects.filter(pk__in=plant_ids).order_by("id"):
+        check_takes_batch(plant)
+
+
 def take_new_batches(by: User, plant_ids: Collection[int]) -> None:
     """Under the plant locks: may these plants take a new batch? (U1.3 §4.2).
 
-    Retired or Voided: refused. A Candidate with a source becomes Collection.
+    The status is read now, with the lock held, so a Retire that committed
+    while this save waited is seen. Retired or Voided: refused. A Candidate
+    with a source becomes Collection, with a history row.
     """
-    raise NotImplementedError("U1.3 G3")
+    plants = list(Plant.objects.filter(pk__in=plant_ids).order_by("id"))
+    if len(plants) != len(set(plant_ids)):
+        raise refuse("plant_not_found")  # lock_plants locks nothing for a missing id
+    for plant in plants:
+        check_takes_batch(plant)
+        if plant.status != PlantStatus.CANDIDATE:
+            continue
+        if plant.source is None:
+            raise said("batch_plant_needs_source", plant=plant_label(plant.pk))
+        Plant.objects.filter(pk=plant.pk).update(status=PlantStatus.COLLECTION)
+        PlantStatusChange.objects.create(
+            plant_id=plant.pk,
+            from_status=PlantStatus.CANDIDATE,
+            to_status=PlantStatus.COLLECTION,
+            changed_by=by,
+            reason=FIRST_BATCH_REASON,
+        )

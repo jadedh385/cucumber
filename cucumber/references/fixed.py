@@ -8,6 +8,7 @@ import it without a cycle.
 """
 
 from django.db import models
+from django.utils.translation import ngettext
 
 
 class Action(models.TextChoices):
@@ -30,12 +31,26 @@ class Action(models.TextChoices):
 
 
 class CountUnit(models.TextChoices):
-    """What a batch's count counts: D-22 as proposed (U0.9 spec Q6)."""
+    """What a batch's count counts: D-22, with `seed` added at U1.3 G0 (Q2)."""
 
     PLANT = "plant", "Plant"
     VESSEL = "vessel", "Vessel"
     MG = "mg", "mg"
+    SEED = "seed", "Seed"
 
 
 # U1.3 AC10: a seed lot's stage; the only place outside lists that names it.
 SEED_STAGE = "S0"
+
+
+def count_words(unit: str, qty: int) -> str:
+    """A count with its unit's words: `1 plant`, `12 vessels`, `250 mg` (U1.3 §5)."""
+    match unit:
+        case CountUnit.PLANT:
+            return ngettext("%(n)d plant", "%(n)d plants", qty) % {"n": qty}
+        case CountUnit.VESSEL:
+            return ngettext("%(n)d vessel", "%(n)d vessels", qty) % {"n": qty}
+        case CountUnit.SEED:
+            return ngettext("%(n)d seed", "%(n)d seeds", qty) % {"n": qty}
+        case _:
+            return f"{qty} mg"

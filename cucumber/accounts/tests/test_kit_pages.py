@@ -35,8 +35,9 @@ NO_WORK = "No work to show yet. Lab work will appear here."
 # Home's tiles: every menu item the person may open but Home (§10.1, §12).
 TILES = {
     # U1.1: Plants for every role; Staff and Lists are under Admin (Q2 a).
-    Role.ADMIN: {"/plants/", "/admin/", "/practice/", "/account/"},
-    Role.SUPERVISOR: {"/plants/", "/practice/", "/account/"},
+    # U1.3: the empty-but-open list is a tile for the reviewers, not a menu item.
+    Role.ADMIN: {"/plants/", "/admin/", "/batches/empty/", "/practice/", "/account/"},
+    Role.SUPERVISOR: {"/plants/", "/batches/empty/", "/practice/", "/account/"},
     Role.TECH: {"/plants/", "/practice/", "/account/"},
     Role.READ_ONLY: {"/plants/", "/practice/", "/account/"},
     None: {"/practice/", "/account/"},

@@ -51,7 +51,13 @@ def test_an_operation_saves_its_row_its_events_and_the_count(
     plant: int, tech: User
 ) -> None:
     operation_id = uuid.uuid4()
-    new_batch = NewBatch(plant_id=plant, origin="intake", location_code="nursery")
+    new_batch = NewBatch(
+        plant_id=plant,
+        origin="intake",
+        location_code="nursery",
+        count_unit="plant",
+        container_type_code="jar",
+    )
     entry = NewEvent("intake", new_batch=new_batch, qty_in=10)
 
     saved = save_operation(operation_id, tech, [entry])
@@ -269,7 +275,7 @@ def test_ac12b_voiding_the_close_reopens_the_batch(
 
 def test_a_batch_with_units_cannot_be_closed(plant: int, tech: User) -> None:
     batch = intake_into_new_batch(tech, plant, 5)
-    with refused("batch_closed_needs_zero"):
+    with refused("batch_still_has"):
         close(uuid.uuid4(), tech, batch)
     assert batch_of(batch).status == "open"
 
@@ -346,7 +352,7 @@ def test_a_split_needs_a_note(plant: int, tech: User) -> None:
 
 def test_a_split_cannot_take_more_than_the_batch_holds(plant: int, tech: User) -> None:
     parent = intake_into_new_batch(tech, plant, 10)
-    with refused("batch_count_not_negative"):
+    with refused("split_more_than_left"):  # the database check is the backstop
         split(uuid.uuid4(), tech, parent, 11, note="pre-order")
     assert Batch.objects.filter(parent_batch_id=parent).count() == 0
 
@@ -388,7 +394,13 @@ def test_a_split_needs_at_least_one_unit(plant: int, tech: User, qty: int) -> No
 
 def test_an_entry_names_one_batch_not_two(plant: int, tech: User) -> None:
     batch = intake_into_new_batch(tech, plant, 10)
-    new_batch = NewBatch(plant_id=plant, origin="intake", location_code="nursery")
+    new_batch = NewBatch(
+        plant_id=plant,
+        origin="intake",
+        location_code="nursery",
+        count_unit="plant",
+        container_type_code="jar",
+    )
     entry = NewEvent("intake", batch_id=batch, new_batch=new_batch, qty_in=1)
     with refused("event_one_batch"):
         save_operation(uuid.uuid4(), tech, [entry])

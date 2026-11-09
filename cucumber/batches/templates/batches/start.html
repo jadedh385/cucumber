@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Start a batch (U1.3 §5.3, AC22). Never cached (§10).
+{% endcomment %}
+{% block title %}{% translate "Start a batch" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ plant_url }}">← {{ label }}</a></p>
+<h1 class="mb-4 text-2xl font-semibold">{% translate "Start a batch" %}</h1>
+{% include "batches/_start_form.html" %}
+{% endblock %}

@@ -22,7 +22,13 @@ tech = User.objects.get(username=TECH)
 
 
 def intake(plant_id: int, qty: int, stage: str, media: str) -> NewEvent:
-    new = NewBatch(plant_id=plant_id, origin="intake", location_code=LOCATION)
+    new = NewBatch(
+        plant_id=plant_id,
+        origin="intake",
+        location_code=LOCATION,
+        count_unit="plant",
+        container_type_code="jar",
+    )
     return NewEvent(
         "intake", new_batch=new, qty_in=qty, stage_to=stage, media_code=media
     )

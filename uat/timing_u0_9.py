@@ -85,7 +85,13 @@ def list_reads() -> Rows:
 
 def intake(plant_id: int) -> list[NewEvent]:
     """A save that picks a medium, a stage and a location: the most checks."""
-    batch = NewBatch(plant_id=plant_id, origin="intake", location_code="nursery")
+    batch = NewBatch(
+        plant_id=plant_id,
+        origin="intake",
+        location_code="nursery",
+        count_unit="plant",
+        container_type_code="jar",
+    )
     entry = NewEvent(
         "intake", new_batch=batch, qty_in=1, stage_to="P0", media_code="M001"
     )

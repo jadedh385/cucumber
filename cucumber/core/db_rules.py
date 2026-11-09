@@ -555,3 +555,48 @@ def owner_only(spec: OwnerOnly) -> Sql:
         ),
         reverse=f"DROP TRIGGER {spec.rule} ON {spec.table};",
     )
+
+
+# ------------------------------------------------- batch units (U1.3 design §7)
+#
+# `batches 0003` makes these. A batch's count unit never changes, and a seed
+# lot's stage (`S0`) is never moved into or out of on an existing batch. Both
+# for every database user, the owner too. Kept apart from the lists above, as
+# the U0.9 ones are, so earlier migrations make what they always made.
+
+BATCH_UNIT_FIXED_BODY = """
+BEGIN
+  IF NEW.count_unit IS DISTINCT FROM OLD.count_unit THEN
+    RAISE EXCEPTION 'A batch''s count unit never changes (batch %)', OLD.id
+      USING ERRCODE = 'restrict_violation', CONSTRAINT = 'batch_count_unit_fixed';
+  END IF;
+  RETURN NEW;
+END
+"""
+
+BATCH_SEED_STAGE_FIXED_BODY = """
+BEGIN
+  IF NEW.stage_code IS DISTINCT FROM OLD.stage_code
+     AND (NEW.stage_code = 'S0' OR OLD.stage_code = 'S0') THEN
+    RAISE EXCEPTION 'A seed lot stays at S0 (batch %)', OLD.id
+      USING ERRCODE = 'restrict_violation', CONSTRAINT = 'batch_seed_stage_fixed';
+  END IF;
+  RETURN NEW;
+END
+"""
+
+BATCH_UNIT_FUNCTIONS = {
+    "batch_count_unit_fixed": BATCH_UNIT_FIXED_BODY,
+    "batch_seed_stage_fixed": BATCH_SEED_STAGE_FIXED_BODY,
+}
+
+
+def batch_unit_trigger(name: str) -> Sql:
+    """BEFORE UPDATE on `batches`, named as its function and its constraint."""
+    return Sql(
+        forward=(
+            f"CREATE TRIGGER {name} BEFORE UPDATE ON batches"
+            f" FOR EACH ROW EXECUTE FUNCTION {name}();"
+        ),
+        reverse=f"DROP TRIGGER {name} ON batches;",
+    )
