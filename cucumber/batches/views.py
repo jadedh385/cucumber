@@ -11,7 +11,7 @@ from typing import Any
 
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
@@ -29,7 +29,8 @@ from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.events.models import Action, Event
 from cucumber.events.permissions import can_void
 from cucumber.events.services import close, split, void
-from cucumber.plants.models import Plant, PlantStatus
+from cucumber.plants.lifecycle import check_can_start, first_batch_promoted
+from cucumber.plants.models import Plant
 from cucumber.plants.pages import label_of
 from cucumber.references.fixed import count_words
 from cucumber.references.models import ContainerType, Location
@@ -99,6 +100,7 @@ def check_step(request: HttpRequest, plant: Plant, form: StartForm) -> HttpRespo
     data = form.cleaned_data
     context = start_context(request, plant, form)
     try:
+        check_can_start(plant)
         check_start(start_from(form))
     except Refused as refusal:
         refused_on(form, refusal)
@@ -125,7 +127,10 @@ def batch_start(request: HttpRequest, plant_id: int) -> HttpResponse:
     if form.is_valid():
         step = form.cleaned_data["step"]
         if step == "change":
-            return render(request, START_PAGE, context)
+            # HTMX swaps the form itself: send the form alone, not the page.
+            return render(
+                request, START_FORM if is_htmx(request) else START_PAGE, context
+            )
         if step != "save":
             return check_step(request, plant, form)
         try:
@@ -139,7 +144,7 @@ def batch_start(request: HttpRequest, plant_id: int) -> HttpResponse:
             refused_on(form, refusal)
         else:
             made = batch_or_404(saved.batch_ids[0])
-            was_candidate = plant.status == PlantStatus.CANDIDATE
+            was_candidate = first_batch_promoted(plant.pk, made.created_at)
             messages.success(request, pages.started_message(made, was_candidate))
             return redirect_to(request, pages.batch_url(made.pk))
     return answer_refused(request, START_PAGE, START_FORM, context)
@@ -160,13 +165,16 @@ def reopenable(request: HttpRequest, batch: Batch) -> bool:
     return can_void(who, originals)
 
 
-def last_close(batch: Batch) -> Event | None:
-    """The Close that closed this batch, if it is closed and still closed."""
-    if batch.status != BatchStatus.CLOSED:
-        return None
-    closes = Event.objects.filter(
-        batch_id=batch.pk, action=Action.CLOSE, voided_by__isnull=True
-    )
+def last_close(batch: Batch, *, voided_too: bool = False) -> Event | None:
+    """The Close that closed this batch, if it is closed and still closed.
+
+    `voided_too` is for a resent Reopen: the latest Close, voided or not.
+    """
+    closes = Event.objects.filter(batch_id=batch.pk, action=Action.CLOSE)
+    if not voided_too:
+        if batch.status != BatchStatus.CLOSED:
+            return None
+        closes = closes.filter(voided_by__isnull=True)
     return closes.order_by("-id").first()
 
 
@@ -323,10 +331,11 @@ def batch_close(request: HttpRequest, batch_id: int) -> HttpResponse:
 def batch_reopen(request: HttpRequest, batch_id: int) -> HttpResponse:
     """`/batches/<id>/reopen/`: Reopen by voiding the Close (§5.6)."""
     found = batch_or_404(batch_id)
-    close_event = last_close(found)
+    # A resent POST finds its Close already voided: let `void` answer it.
+    close_event = last_close(found, voided_too=request.method == "POST")
     if close_event is None:
         messages.error(request, _("This batch is not closed."))
-        return redirect(pages.batch_url(found.pk))
+        return redirect_to(request, pages.batch_url(found.pk))
     ask = _("Reopen %(name)s? Its Close is voided; it comes back open at 0.") % {
         "name": pages.name_of(found)
     }

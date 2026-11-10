@@ -19,6 +19,7 @@ from cucumber.references.fixed import SEED_STAGE, CountUnit
 from cucumber.references.models import Location
 
 START_QTY_MAX = 10_000_000  # 10 kg of seed in mg (design §4.1)
+PLANTS_PER_VESSEL_MAX = 10_000  # a typo guard; the column is a 32-bit integer
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,8 @@ def check_start(start: Start) -> None:
     if start.count_unit not in CountUnit.values:
         raise refuse("batch_count_unit_valid")
     if start.plants_per_vessel is not None and (
-        start.count_unit != CountUnit.VESSEL or start.plants_per_vessel < 1
+        start.count_unit != CountUnit.VESSEL
+        or not 1 <= start.plants_per_vessel <= PLANTS_PER_VESSEL_MAX
     ):
         raise refuse("batch_estimate_vessel_only")
     if start.stage_code == SEED_STAGE and start.count_unit not in (

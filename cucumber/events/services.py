@@ -21,7 +21,7 @@ from django.utils import timezone
 from cucumber.accounts.permissions import Permission, require
 from cucumber.accounts.services import active_workers
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
-from cucumber.core.audit import audited
+from cucumber.core.audit import LONGEST_NOTE, audited
 from cucumber.core.refusals import Refused, database_refusals, refuse, said
 from cucumber.events.models import Action, Event
 from cucumber.events.permissions import (
@@ -400,11 +400,19 @@ def split(
     return save_operation(operation_id, recorded_by, entries, picked=False)
 
 
-def check_split(parent: Batch, qty: int, note: str) -> str:
-    """The split's guards under the parent's lock; the note, tidied (§4.3)."""
+def checked_free_note(note: str) -> str:
+    """A typed note, tidied; refused with a hidden character or past 500."""
     tidy = tidy_text(note)
     if has_hidden_character(tidy):
         raise refuse("split_note_chars")
+    if len(tidy) > LONGEST_NOTE:
+        raise refuse("reason_note_too_long")
+    return tidy
+
+
+def check_split(parent: Batch, qty: int, note: str) -> str:
+    """The split's guards under the parent's lock; the note, tidied (§4.3)."""
+    tidy = checked_free_note(note)
     if parent.status != BatchStatus.OPEN:
         raise refuse("batch_not_open")
     if qty > parent.live_count:
@@ -521,6 +529,7 @@ def write_void(
     locked = lock_batches(batch_ids)
     check_void(originals, locked, made_ids)
     check_reason(Action.VOID, reason_code)
+    note = checked_free_note(note)
     now = timezone.now()
     void_ids = [
         insert_event(

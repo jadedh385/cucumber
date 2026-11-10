@@ -110,7 +110,7 @@ MESSAGES: dict[str, str] = {
     "start_qty_range": gettext_noop("Start with 1 to 10,000,000."),
     "batch_count_unit_valid": gettext_noop("Choose what this batch counts."),
     "batch_estimate_vessel_only": gettext_noop(
-        "Plants per vessel is only for batches counted in vessels, and at least 1."
+        "Plants per vessel is only for batches counted in vessels, from 1 to 10,000."
     ),
     "batch_seed_lot_unit": gettext_noop(
         "A seed lot at S0 counts in mg (weighed) or seeds (counted)."

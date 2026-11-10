@@ -84,3 +84,39 @@ def test_a_supervisor_starts_splits_and_closes_a_batch(
     page.goto(f"{site_url}/batches/empty/")
     expect(page.get_by_text("No empty batches are open.")).to_be_visible()
     fits_one_hand(page)
+
+
+def test_the_estimate_is_greyed_out_unless_the_unit_is_vessel(
+    as_supervisor: Page, site_url: str
+) -> None:
+    page = as_supervisor
+    plant = make_plant(make_staff("tech_other", "tech").pk)
+    page.goto(f"{site_url}/plants/{plant}/batches/new/")
+    estimate = page.locator(field("plants_per_vessel"))
+    unit = "main input[name=count_unit][value={}]"
+
+    expect(estimate).to_be_disabled()
+    expect(page.get_by_text("Only for vessels")).to_be_visible()
+    page.locator(unit.format("vessel")).check()
+    expect(estimate).to_be_enabled()
+    estimate.fill("5")
+    for other in ("mg", "seed", "plant"):
+        page.locator(unit.format(other)).check()
+        expect(estimate).to_be_disabled()
+        expect(estimate).to_have_value("")
+        page.locator(unit.format("vessel")).check()
+        expect(estimate).to_be_enabled()
+        estimate.fill("5")
+
+    # Still right after Check, then Change (the form is swapped by htmx).
+    page.locator(field("location")).select_option("lab")
+    page.locator(field("stage")).select_option("P2")
+    page.locator(field("container_type")).select_option("magenta_box")
+    page.locator(field("qty")).fill("12")
+    tap(page, page.get_by_role("button", name="Check"))
+    expect(page.get_by_text(re.compile(r"will start in the Lab"))).to_be_visible()
+    tap(page, page.get_by_role("button", name="Change"))
+    expect(estimate).to_be_enabled()
+    expect(estimate).to_have_value("5")
+    page.locator(unit.format("mg")).check()
+    expect(estimate).to_be_disabled()

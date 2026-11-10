@@ -92,6 +92,15 @@ class StartForm(OperationForm):
         widget=forms.HiddenInput,
     )
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # A convenience over the server rule (batch_estimate_vessel_only):
+        # grey the estimate out unless the unit is vessel. start-form.js keeps
+        # it right as the unit changes; a greyed field is not posted.
+        unit = self.data.get("count_unit") if self.is_bound else None
+        if unit != CountUnit.VESSEL:
+            self.fields["plants_per_vessel"].widget.attrs["disabled"] = True
+
 
 class SplitForm(OperationForm):
     """Split units into a new batch (§5.4)."""
@@ -101,6 +110,7 @@ class SplitForm(OperationForm):
         "split_more_than_left": "qty",
         "split_needs_note": "note",
         "split_note_chars": "note",
+        "reason_note_too_long": "note",
     }
 
     qty = whole_number(_("How many"), "split_qty_positive")
@@ -126,6 +136,7 @@ class ReopenForm(OperationForm):
         "reason_required": "reason_code",
         "event_reason_required": "reason_code",
         "reason_wrong_list": "reason_code",
+        "split_note_chars": "note",
         "reason_note_too_long": "note",
     }
 

@@ -6,7 +6,7 @@
   {% csrf_token %}
   {% if summary %}
   <p class="alert alert-info mb-4" role="status">{{ summary }}</p>
-  {% for field in form %}<input type="hidden" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}">{% endfor %}
+  {% for field in form %}{% if field.name != "step" %}<input type="hidden" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}">{% endif %}{% endfor %}
   <button type="submit" name="step" value="save" class="btn btn-primary btn-block">{% translate "Save" %}</button>
   <button type="submit" name="step" value="change" class="btn btn-outline btn-block mt-2">{% translate "Change" %}</button>
   {% else %}
