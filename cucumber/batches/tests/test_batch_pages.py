@@ -367,6 +367,39 @@ def test_s8_an_estimate_on_a_plant_batch_is_said(
     assert written() == (0, 0)
 
 
+def estimate_tag(response: Response) -> str:
+    [tag] = re.findall(r'<input\b[^>]*name="plants_per_vessel"[^>]*>', text(response))
+    return str(tag)
+
+
+def test_g5_the_estimate_is_greyed_out_until_the_unit_is_vessel(
+    tech_client: Client, held: int
+) -> None:
+    fresh = tech_client.get(start_page(held))
+    refused = tech_client.post(
+        start_page(held), start_form(count_unit="mg"), headers=HTMX
+    )
+    vessel = tech_client.post(start_page(held), start_form(step="change"), headers=HTMX)
+
+    assert " disabled" in estimate_tag(fresh)
+    assert " disabled" in estimate_tag(refused)
+    assert " disabled" not in estimate_tag(vessel)
+    assert "Only for vessels" in words(refused)
+
+
+def test_g5_a_start_without_the_estimate_is_accepted_for_any_unit(
+    tech_client: Client, held: int
+) -> None:
+    """A greyed-out field is not posted: absent means no estimate."""
+    form = start_form(count_unit="plant")
+    del form["plants_per_vessel"]
+
+    response = tech_client.post(start_page(held), form)
+
+    assert response.status_code == 302
+    assert written() == (1, 1)
+
+
 def test_ac2_a_retired_plant_s_start_page_says_why(
     tech_client: Client, user: int
 ) -> None:
