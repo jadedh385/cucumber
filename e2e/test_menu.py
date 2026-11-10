@@ -64,7 +64,8 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     assert the_menu(page).locator("a").count() <= MOST_ITEMS
     expected = pages_for(role)
     if role is Role.ADMIN and site_url.startswith("https://"):
-        expected = expected | {"/plants/new/"}  # staging has plants_add on (U1.1 G5)
+        # staging has plants_add on (U1.1 G5) and real plants to open
+        expected = expected | {"/plants/new/", "/plants/<id>/"}
     assert set(pages_within_two_taps(page, site_url)) == expected
 
 

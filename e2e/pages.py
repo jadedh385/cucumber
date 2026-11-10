@@ -107,8 +107,9 @@ def sign_in_as(
 
 # ------------------------------------------------------------- AC6 taps
 def page_kind(path: str) -> str:
-    """One name for every person's page, `/staff/<id>/`, and every list item's."""
+    """One name for every person's, plant's and list item's page."""
     path = re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
+    path = re.sub(r"^/plants/\d+/$", "/plants/<id>/", path)
     path = re.sub(r"^/lists/[a-z_]+/new-item/$", "/lists/<list>/new-item/", path)
     return re.sub(
         r"^/lists/[a-z_]+/(?!new-item/)[^/]+/$", "/lists/<list>/<code>/", path
