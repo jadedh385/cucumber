@@ -211,6 +211,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U1.2 too: stop the app before the deploy** (`dc stop app`), staging first. Migration `plants 0006` relaxes the source rule for Retired and Voided plants and is quick; no flag. Going back past it means restoring the pre-deploy copy; the migration's own undo refuses while `SELECT count(*) FROM plants WHERE status IN ('retired','voided') AND source IS NULL` is above 0 (stop the app first; it is a plain SELECT). To rehearse, restore the copy taken before the first deploy that had `0006`, not a later one ([U1.2 G6](../roadmap/units/u1.2-g6-release.md)). `scripts.restore` needs `--counts-from-source --expect-loss` on staging too.
 
+**U1.3 too: stop the app before the deploy** (`dc stop app`), staging first. Migration `batches 0003` adds three columns and is quick; no flag. Its undo refuses while any batch exists (`SELECT count(*) FROM batches`; stop the app first). To rehearse, restore the copy taken before the first deploy that had `0003`, not a later one ([U1.3 G6](../roadmap/units/u1.3-g6-release.md)).
+
 **U0.7 only: everyone is signed out once.** The new login backend
 (`AuditedRehashBackend`) replaces the old one, and Django ends any session made
 through a backend that is no longer listed. Each person logs in again after the
