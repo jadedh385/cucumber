@@ -8,7 +8,10 @@
 
 Forward refuses first, naming how many and which ids, if a Contamination or
 Out has no reason: it never changes data, and voiding one wouldn't help (the
-check is on every row, and a voided row stays). Undo refuses first while any
+check is on every row, and a voided row stays). An UPDATE is blocked too, even
+for the owner, by `events_append_only`; the way through is the runbook in
+`BACKFILL` below, which edits history and needs the Owner's say-so (G4 H1).
+Undo refuses first while any
 `sale` exists, naming the count. Both wait at most 5 s for a lock.
 """
 
@@ -25,6 +28,20 @@ LOCK_TIMEOUT = "SET LOCAL lock_timeout = '5s';"
 NEED_REASON = ["contamination", "out"]
 
 
+# Run as the table owner, only once the Owner has agreed to the edit. One
+# transaction, so the trigger is never left off. Use `<list>_unknown` for a
+# Contamination (`contamination_unknown`) and `out_other` for an Out.
+BACKFILL = (
+    "BEGIN; ALTER TABLE events DISABLE TRIGGER events_append_only;"
+    " UPDATE events SET reason_code = 'contamination_unknown'"
+    " WHERE action = 'contamination' AND reason_code IS NULL;"
+    " UPDATE events SET reason_code = 'out_other'"
+    " WHERE action = 'out' AND reason_code IS NULL;"
+    " SET CONSTRAINTS ALL IMMEDIATE;"  # a pending FK check blocks the ALTER below
+    " ALTER TABLE events ENABLE TRIGGER events_append_only; COMMIT;"
+)
+
+
 def refuse_reasonless(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
     """Stop with the rows named, not with a bare constraint error."""
     ids = list(
@@ -37,8 +54,10 @@ def refuse_reasonless(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> No
         raise RuntimeError(
             f"{len(ids)} Contamination or Out events have no reason (ids"
             f" {', '.join(map(str, ids))}). Every one now needs a reason, and"
-            " voiding doesn't help: restore a copy without them, or give each"
-            " a reason with an UPDATE as the owner, then run this migration again."
+            " voiding doesn't help. An UPDATE is blocked by events_append_only"
+            " even for the owner. With the Owner's agreement, run as the table"
+            f" owner: {BACKFILL} Then run this migration again. Or restore a"
+            " copy from before they were logged."
         )
 
 

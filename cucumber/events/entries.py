@@ -22,6 +22,7 @@ from cucumber.events.projection import Effective, running_totals
 from cucumber.events.services import (
     NewEvent,
     Saved,
+    check_codes,
     checked_free_note,
     lock_parent,
     save_operation,
@@ -29,7 +30,7 @@ from cucumber.events.services import (
 from cucumber.plants.services import tidy_text
 from cucumber.references.fixed import Action, count_words
 from cucumber.references.labels import has_hidden_character
-from cucumber.references.lists import storable
+from cucumber.references.lists import ListName, storable
 
 LOGGED = (Action.COUNT, Action.CONTAMINATION, Action.OUT, Action.SALE, Action.LOSS)
 # The actions that take a reason from the list of their own name.
@@ -88,9 +89,10 @@ def checked(batch: Batch, entry: LogEntry) -> tuple[LogEntry, Outcome]:
 
 
 def checked_sale(entry: LogEntry) -> str:
-    """A sale's order ID, tidied; it needs a channel too (AC8)."""
+    """A sale's order ID, tidied; it needs an active channel too (AC8)."""
     if not entry.sale_channel:
         raise refuse("sale_channel_required")
+    check_codes(ListName.SALE_CHANNELS, {entry.sale_channel})
     order_id = tidy_text(entry.order_id or "")
     if (
         not 1 <= len(order_id) <= ORDER_ID_MAX

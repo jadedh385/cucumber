@@ -165,6 +165,35 @@ def test_0003_forward_refuses_a_reasonless_entry_naming_it(action: str) -> None:
 
 
 @pytest.mark.usefixtures("forward_again")
+def test_0003_the_refusal_gives_a_runbook_that_works() -> None:
+    """G4 H1: an UPDATE is blocked by `events_append_only`, so the message
+    carries the steps that do work; run as written, they let 0003 through."""
+    migration("events", EVENTS_0003)
+    migrate("events", EVENTS_0002)
+    batch, maker = a_batch()
+    make_event(batch, maker, "contamination", qty_out=1)
+    make_event(batch, maker, "out", qty_out=1)
+
+    with pytest.raises(RuntimeError) as caught:
+        migrate("events", EVENTS_0003)
+    runbook = str(caught.value).split("owner: ", 1)[1].split(" Then run", 1)[0]
+    with as_system():  # production has these two from references 0012
+        run("""
+            INSERT INTO reasons (code, label, applies_to, active)
+                VALUES ('contamination_unknown', 'Unknown', 'contamination', true),
+                       ('out_other', 'Other', 'out', true)
+                ON CONFLICT DO NOTHING
+        """)
+    run("SET CONSTRAINTS ALL IMMEDIATE")  # no deferred checks pending, as in production
+    run(runbook)
+
+    migrate("events", EVENTS_0003)
+    assert columns("events") >= NEW_COLUMNS
+    assert not fetch_all("SELECT 1 FROM events WHERE reason_code IS NULL")
+    assert fetch_all("SELECT 1 FROM pg_trigger WHERE tgname = 'events_append_only'")
+
+
+@pytest.mark.usefixtures("forward_again")
 def test_0003_undo_and_redo_on_clean_data() -> None:
     migration("events", EVENTS_0003)
     batch, maker = a_batch()

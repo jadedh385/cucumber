@@ -281,9 +281,10 @@ def done_text(batch: Batch, entry: LogEntry) -> str:
     name = name_of(batch)
     unit = batch.count_unit
     held = count_words(unit, batch.live_count)
-    if entry.action == Action.COUNT:
-        return _("%(name)s counted at %(held)s.") % {"name": name, "held": held}
     taken = count_words(unit, entry.qty)
+    if entry.action == Action.COUNT:
+        # What was entered, not the batch's count now: a backdated Count may not set it.
+        return _("%(name)s counted at %(held)s.") % {"name": name, "held": taken}
     if entry.action == Action.SALE:
         words = _("%(taken)s sold from %(name)s.")
     else:

@@ -267,6 +267,21 @@ def test_s5_3_the_done_words_say_what_was_saved(
     assert said in words(response)
 
 
+def test_s5_3_a_backdated_count_says_what_was_entered(
+    tech_client: Client, batch: int
+) -> None:
+    """G4 M1: a later Count already sets 2, so the batch holds 2, not the 8 saved."""
+    tech_client.post(batch_page(batch, "count"), log_form("count", 2))
+    back = (bangkok_today() - timedelta(days=2)).isoformat()
+
+    response = tech_client.post(
+        batch_page(batch, "count"), log_form("count", 8, date=back), follow=True
+    )
+
+    assert "PHL004 · B001 counted at 8 vessels." in words(response)
+    assert live_count(batch) == 2
+
+
 def test_ac1_a_count_saved_from_its_page_sets_the_count(
     tech_client: Client, batch: int
 ) -> None:

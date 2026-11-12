@@ -391,6 +391,20 @@ def test_ac8_a_switched_off_channel_is_refused(tech: User, ten: int) -> None:
 
 
 @pytest.mark.parametrize(
+    ("channel", "refusal"),
+    [("tiktok", "list_item_unknown"), (SHOPIFY, "list_item_inactive")],
+)
+def test_ac8_the_check_step_refuses_a_bad_channel_too(
+    tech: User, ten: int, channel: str, refusal: str
+) -> None:
+    """G4 M3: `check_log` holds every rule, so it refuses what `log_entry` would."""
+    switch_off("sale_channels", SHOPIFY)
+
+    with refused(refusal):
+        check_log(batch_of(ten), an_entry(SALE, 1, sale_channel=channel))
+
+
+@pytest.mark.parametrize(
     "order_id",
     [None, "", "   ", "x" * 61, "SO​1042", "SO\u00001042"],
     ids=["none", "empty", "spaces", "61-characters", "hidden", "control"],
