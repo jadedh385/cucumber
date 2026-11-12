@@ -24,8 +24,8 @@ from django.db.models import (
     UniqueConstraint,
     Value,
 )
-from django.db.models.functions import Cast
-from django.db.models.lookups import GreaterThanOrEqual
+from django.db.models.functions import Cast, Length, Trim
+from django.db.models.lookups import Exact, GreaterThanOrEqual, LessThanOrEqual
 
 from cucumber.batches.models import Batch
 from cucumber.core.dates import BANGKOK
@@ -35,7 +35,7 @@ from cucumber.core.dates import (
 from cucumber.core.expressions import TransactionNow
 from cucumber.events.projection import Effective, in_order
 from cucumber.references.fixed import Action as Action  # still imported from here
-from cucumber.references.models import MediaCode, Reason, Stage
+from cucumber.references.models import MediaCode, Reason, SaleChannel, Stage
 
 CLOCK_ALLOWANCE = timedelta(minutes=5)  # Q5: a phone clock a little ahead
 
@@ -67,6 +67,15 @@ class EnteredVia(models.TextChoices):
 NO_UNITS = Q(qty_in=0, qty_out=0)
 UNITS_OUT = Q(qty_out__gt=0, qty_in=0)
 
+ORDER_ID_MAX_LENGTH = 60
+REASON_REQUIRED = (
+    Action.VOID,
+    Action.CORRECTION,
+    Action.LOSS,
+    Action.CONTAMINATION,
+    Action.OUT,
+)
+
 # What each action's row must look like (design §3). Correction has no shape:
 # it restates the original's values.
 SHAPES: dict[str, Q] = {
@@ -77,6 +86,7 @@ SHAPES: dict[str, Q] = {
     Action.QUARANTINE: UNITS_OUT,
     Action.OUT: UNITS_OUT,
     Action.LOSS: UNITS_OUT,
+    Action.SALE: UNITS_OUT,
     Action.STAGE_CHANGE: NO_UNITS & Q(stage_to__isnull=False),
     Action.COUNT: NO_UNITS & Q(counted_qty__isnull=False),
     Action.RELEASE: NO_UNITS,
@@ -146,10 +156,29 @@ def event_constraints() -> list[BaseConstraint]:
             condition=only_when(Action.CORRECTION, "corrects_event"),
             name="event_correction_target",
         ),
-        CheckConstraint(  # rule 8, Q4
-            condition=~Q(action__in=[Action.VOID, Action.CORRECTION, Action.LOSS])
-            | Q(reason__isnull=False),
+        CheckConstraint(  # rule 8, Q4; U1.4a AC3 adds Contamination and Out
+            condition=~Q(action__in=REASON_REQUIRED) | Q(reason__isnull=False),
             name="event_reason_required",
+        ),
+        # U1.4a §3.1: a sale has a channel and an order ID, and no reason (Q4).
+        CheckConstraint(
+            condition=only_when(Action.SALE, "sale_channel"), name="event_sale_channel"
+        ),
+        CheckConstraint(
+            condition=only_when(Action.SALE, "order_id"), name="event_sale_order_id"
+        ),
+        CheckConstraint(
+            condition=Q(order_id__isnull=True)
+            | (
+                Q(Exact(F("order_id"), Trim("order_id")))
+                & Q(GreaterThanOrEqual(Length("order_id"), 1))
+                & Q(LessThanOrEqual(Length("order_id"), ORDER_ID_MAX_LENGTH))
+            ),
+            name="event_order_id_valid",
+        ),
+        CheckConstraint(
+            condition=~Q(action=Action.SALE) | Q(reason__isnull=True),
+            name="event_sale_no_reason",
         ),
         CheckConstraint(  # Q5
             condition=Q(occurred_at__lte=F("recorded_at") + CLOCK_ALLOWANCE),
@@ -280,6 +309,15 @@ class Event(models.Model):
         "self", on_delete=models.PROTECT, null=True, related_name="corrections"
     )
     note = models.TextField(db_default="")
+    # U1.4a: a sale's channel and order ID (D-28: no price).
+    sale_channel = models.ForeignKey(
+        SaleChannel,
+        on_delete=models.PROTECT,
+        null=True,
+        db_column="sale_channel",
+        related_name="+",
+    )
+    order_id = models.TextField(null=True)
     entered_via = models.TextField(
         choices=EnteredVia.choices, db_default=EnteredVia.FORM
     )

@@ -22,6 +22,7 @@ TITLES: dict[ListName, Promise] = {
     ListName.LOCATIONS: gettext_lazy("Locations"),
     ListName.GENERA: gettext_lazy("Genera"),
     ListName.CONTAINER_TYPES: gettext_lazy("Container types"),
+    ListName.SALE_CHANNELS: gettext_lazy("Sale channels"),
     ListName.ACTIONS: gettext_lazy("Event actions"),
     ListName.COUNT_UNITS: gettext_lazy("Count units"),
 }

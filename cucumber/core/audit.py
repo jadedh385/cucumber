@@ -213,6 +213,7 @@ AUDITED = frozenset(
         "locations",
         "reasons",
         "container_types",  # U0.9
+        "sale_channels",  # U1.4a
         "vendors",
         "auth_user",
         "auth_user_groups",

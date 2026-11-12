@@ -43,12 +43,20 @@ def labels(table: str) -> dict[str, str]:
     return {str(code): str(label) for code, label in rows}
 
 
+# references 0012 (U1.4a) seeds these lists; the rows here are 0008's.
+U14_REASONS = ("contamination_", "out_")
+
+
 def migration_rows(table: str | None = None) -> list[AuditRow]:
     """Every audit row a migration wrote (`via = 'migration'`), oldest first."""
+    """Every audit row `references 0008` wrote: the later U1.4a seeds are theirs."""
     return [
         row
         for row in audit_rows_since(0, table)
-        if row.via == "migration" and row.table_name != "waffle_flag"  # plants 0005
+        if row.via == "migration"
+        and row.table_name != "waffle_flag"  # plants 0005
+        and row.table_name != "sale_channels"  # references 0012
+        and not (row.table_name == "reasons" and row.row_pk.startswith(U14_REASONS))
     ]
 
 

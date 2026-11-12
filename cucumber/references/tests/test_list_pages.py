@@ -38,7 +38,10 @@ pytestmark = pytest.mark.django_db
 LISTS = "/lists/"
 HTMX = {"HX-Request": "true"}
 SAVED = "Saved."
-SECTIONS = ["stages", "media_codes", "locations", "genera", "container_types"]
+SECTIONS = [
+    "stages", "media_codes", "locations", "genera", "container_types",
+    "sale_channels",
+]  # fmt: skip
 FIXED_SECTIONS = ["actions", "count_units"]
 NOT_ADDABLE = ["stages", "locations", "actions", "count_units", "nonsense"]
 A_REASON = {"reason_code": NO_LONGER_USED}

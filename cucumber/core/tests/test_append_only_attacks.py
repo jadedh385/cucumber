@@ -295,6 +295,9 @@ def app_writes(table: str, staff: int) -> list[str]:
             "UPDATE container_types SET label = 'Magenta box II'"
             " WHERE code = 'magenta_box'"
         ],
+        "sale_channels": [  # U1.4a §3.2
+            "UPDATE sale_channels SET label = 'Shopify shop' WHERE code = 'shopify'"
+        ],
         "reasons": [
             "UPDATE reasons SET label = 'Wrong batch!' WHERE code = 'void_wrong_batch'"
         ],

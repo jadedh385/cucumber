@@ -207,10 +207,18 @@ def test_a_refused_save_leaves_no_operation_so_the_form_can_be_sent_again(
     batch = intake_into_new_batch(tech, plant, 5)
     operation_id = uuid.uuid4()
     with refused("batch_count_not_negative"):
-        save_operation(operation_id, tech, [NewEvent("out", batch, qty_out=6)])
+        save_operation(
+            operation_id,
+            tech,
+            [NewEvent("out", batch, qty_out=6, reason_code="out_given_away")],
+        )
     assert not Operation.objects.filter(pk=operation_id).exists()
 
-    saved = save_operation(operation_id, tech, [NewEvent("out", batch, qty_out=4)])
+    saved = save_operation(
+        operation_id,
+        tech,
+        [NewEvent("out", batch, qty_out=4, reason_code="out_given_away")],
+    )
 
     assert not saved.already_saved
     assert live_count(batch) == 1

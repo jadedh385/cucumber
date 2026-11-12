@@ -503,6 +503,15 @@ U09_SWITCH_OFFS = tuple(
 )
 U09_TRUNCATE_NOTICED = U09_REFERENCE_LISTS
 
+# U1.4a design §3.2: `sale_channels`, kept apart from U09_* because `0007`
+# builds its rules from those and would touch a table that doesn't exist yet.
+U14_REFERENCE_LISTS = ("sale_channels",)
+U14_AUDITED = tuple(Audited(table, "code") for table in U14_REFERENCE_LISTS)
+U14_SWITCH_OFFS = tuple(
+    SwitchOff(table, "active", (("false", "archive"),)) for table in U14_REFERENCE_LISTS
+)
+U14_TRUNCATE_NOTICED = U14_REFERENCE_LISTS
+
 # BEFORE INSERT OR UPDATE; TG_ARGV[0] is the rule, the rest are the columns.
 OWNER_ONLY_BODY = """
 BEGIN

@@ -15,6 +15,7 @@ from cucumber.references.lists import (
     GENUS_CODE_PATTERN,
     LABEL_MAX_LENGTH,
     MEDIA_CODE_PATTERN,
+    SALE_CHANNEL_PATTERN,
 )
 
 
@@ -161,6 +162,29 @@ class ContainerType(models.Model):
         return self.label
 
 
+class SaleChannel(models.Model):
+    """Where a sale was made (U1.4a design §3.2): an Admin-edited list, listed by
+    label. The code is only a key, in small letters (`shopify`, Q5 b)."""
+
+    code = models.TextField(primary_key=True)
+    label = models.TextField()
+    active = models.BooleanField(db_default=True)
+
+    class Meta:
+        db_table = "sale_channels"
+        constraints = [
+            CheckConstraint(
+                condition=Q(code__regex=SALE_CHANNEL_PATTERN),
+                name="sale_channels_code_format",
+            ),
+            label_valid("label", "sale_channels_label_valid"),
+            label_unique("label", "sale_channels_label_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return self.label
+
+
 class ReasonList(models.TextChoices):
     VOID = "void"
     CORRECTION = "correction"
@@ -169,6 +193,9 @@ class ReasonList(models.TextChoices):
     RETIRE = "retire"
     ARCHIVE = "archive"
     DEACTIVATE = "deactivate"
+    # U1.4a F1: the two logged actions that gave no reason before.
+    CONTAMINATION = "contamination"
+    OUT = "out"
 
 
 class Reason(models.Model):

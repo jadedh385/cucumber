@@ -11,6 +11,7 @@ from cucumber.core.views import health, practice
 from cucumber.plants import views as plants
 from cucumber.plants.converters import MoveConverter
 from cucumber.references import views as references
+from cucumber.references.fixed import Action
 
 register_converter(MoveConverter, "move")
 
@@ -48,6 +49,22 @@ urlpatterns = [
     path("batches/empty/", batches.empty_batches, name="empty_batches"),
     path("batches/<int:batch_id>/", batches.batch, name="batch"),
     path("batches/<int:batch_id>/split/", batches.batch_split, name="batch_split"),
+    # U1.4a: one view per matrix row, one path per action.
+    *(
+        path(
+            f"batches/<int:batch_id>/{action.value}/",
+            view,
+            {"action": action.value},
+            name=f"batch_{action.value}",
+        )
+        for action, view in [
+            (Action.COUNT, batches.batch_log_work),
+            (Action.CONTAMINATION, batches.batch_log_work),
+            (Action.OUT, batches.batch_log_work),
+            (Action.SALE, batches.batch_log_work),
+            (Action.LOSS, batches.batch_loss),
+        ]
+    ),
     path("batches/<int:batch_id>/close/", batches.batch_close, name="batch_close"),
     path("batches/<int:batch_id>/reopen/", batches.batch_reopen, name="batch_reopen"),
     path("staff/", accounts.staff_list, name="staff"),

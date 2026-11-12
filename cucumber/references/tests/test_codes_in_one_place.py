@@ -37,7 +37,7 @@ LOCATIONS = ("lab", "nursery")
 ACTIONS = (
     "intake", "subculture", "stage_change", "count", "contamination", "split",
     "quarantine", "release", "transfer", "out", "loss", "close", "correction",
-    "void",
+    "void", "sale",
 )  # fmt: skip
 COUNT_UNITS = ("plant", "vessel", "mg", "seed")  # U1.3 G0 Q2 b
 KIND = {

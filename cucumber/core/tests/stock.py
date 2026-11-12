@@ -25,7 +25,7 @@ from django.utils import timezone
 from cucumber.accounts.permissions import NotAllowed
 from cucumber.batches.models import Batch
 from cucumber.core.refusals import Refused
-from cucumber.core.tests.rows import as_system, run, staff_email
+from cucumber.core.tests.rows import as_system, fetch_one, run, staff_email
 from cucumber.core.tests.trail import LEFT_THE_COMPANY
 from cucumber.events.services import NewBatch, NewEvent, Saved, save_operation
 
@@ -160,8 +160,16 @@ def new_lab_batch(by: User, plant_id: int, qty: int, stage: str = "P2") -> int:
     return intake_into_new_batch(by, plant_id, qty, location="lab", stage=stage)
 
 
+SEEDED_REASON_FOR = {"contamination": "contamination_fungal", "out": "out_given_away"}
+
+
 def log(by: User, batch_id: int, action: str, **values: Any) -> int:
-    """One event on an existing batch, in its own operation; returns its id."""
+    """One event on an existing batch, in its own operation; returns its id.
+
+    A Contamination or Out is given a seeded reason when none is (U1.4a §3.3).
+    """
+    if action in SEEDED_REASON_FOR and "reason_code" not in values:
+        values["reason_code"] = SEEDED_REASON_FOR[action]
     return save(by, NewEvent(action, batch_id=batch_id, **values)).event_ids[0]
 
 
@@ -241,6 +249,21 @@ def insert_reference_rows() -> None:
             ON CONFLICT DO NOTHING;
         INSERT INTO container_types (code, label, active)
             VALUES ('magenta_box', 'Magenta box', true), ('jar', 'Jar', true)
+            ON CONFLICT DO NOTHING;
+    """)
+    if fetch_one("SELECT to_regclass('sale_channels')")[0] is not None:
+        insert_u14_rows()  # a test that migrated back to before U1.4a has none
+
+
+def insert_u14_rows() -> None:
+    """The Contamination and Out reasons and the sale channels (references 0012)."""
+    run("""
+        INSERT INTO reasons (code, label, applies_to, active)
+            VALUES ('contamination_fungal', 'Fungal', 'contamination', true),
+                   ('out_given_away', 'Given away', 'out', true)
+            ON CONFLICT DO NOTHING;
+        INSERT INTO sale_channels (code, label, active)
+            VALUES ('shopify', 'Shopify', true), ('line', 'LINE', true)
             ON CONFLICT DO NOTHING;
     """)
 

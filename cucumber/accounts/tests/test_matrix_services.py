@@ -115,7 +115,7 @@ def own_plant(who: User, stock: Stock) -> int:
 def own_entry(who: User, stock: Stock) -> int:
     """An entry `who` did and saved just now, written straight into the table,
     so a person who may not save still has one to try to undo."""
-    return make_event(stock.batch, who.pk, "out", qty_out=1)
+    return make_event(stock.batch, who.pk, "out", "out", qty_out=1)
 
 
 @dataclass(frozen=True)

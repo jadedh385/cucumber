@@ -11,13 +11,17 @@ from django.contrib.auth.models import User
 from django.db.models import Max
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import Promise
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.services import EmptyBatch
-from cucumber.core.dates import BANGKOK, bangkok_today
+from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
 from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
+from cucumber.events.entries import LogEntry, Outcome
 from cucumber.events.models import Action, Event
+from cucumber.events.projection import count_differences
 from cucumber.ids.formats import batch_short_name, plant_id
 from cucumber.plants.models import Plant, PlantStatus
 from cucumber.references.fixed import count_words
@@ -70,6 +74,14 @@ def when_text(moment: datetime) -> str:
     return timezone.localtime(moment).strftime(WHEN_FORMAT)
 
 
+def week_of(moment: datetime) -> str:
+    """The ISO week of `moment`'s Bangkok date, `2026-W46` (U1.4a §5.4).
+
+    The picker's own `iso_week`, so a page and the picker can't disagree.
+    """
+    return iso_week(timezone.localtime(moment, BANGKOK).date())
+
+
 def status_text(batch: Batch) -> str:
     return str(BatchStatus(batch.status).label)
 
@@ -112,37 +124,77 @@ def batch_facts(batch: Batch) -> Detail:
     )
 
 
-def quantity_text(event: Event) -> str:
+def difference_text(difference: int) -> str:
+    """`4 fewer`, `1 more` or `no change`: a count against the total before it."""
+    if difference == 0:
+        return _("no change")
+    n = abs(difference)
+    if difference < 0:
+        return ngettext("%(n)d fewer", "%(n)d fewer", n) % {"n": n}
+    return ngettext("%(n)d more", "%(n)d more", n) % {"n": n}
+
+
+def quantity_text(event: Event, unit: str, differences: dict[int, int]) -> str:
+    """`+5 plants`, `−3 vessels` or `= 8 vessels (4 fewer)`; every number says its
+    unit (AC7). A count has a difference only while it counts (not voided)."""
     if event.qty_in:
-        return f"+{event.qty_in}"
+        return f"+{count_words(unit, event.qty_in)}"
     if event.qty_out:
-        return f"−{event.qty_out}"
-    return "" if event.counted_qty is None else f"= {event.counted_qty}"
+        return f"−{count_words(unit, event.qty_out)}"
+    if event.counted_qty is None:
+        return ""
+    text = f"= {count_words(unit, event.counted_qty)}"
+    if event.pk in differences:
+        text += f" ({difference_text(differences[event.pk])})"
+    return text
+
+
+def sold_text(batch: Batch, event: Event) -> str:
+    """`Sold: 3 vessels, Shopify, SO-1042` (AC9)."""
+    return _("Sold: %(held)s, %(channel)s, %(order)s") % {
+        "held": count_words(batch.count_unit, event.qty_out),
+        "channel": event.sale_channel.label if event.sale_channel else "",
+        "order": event.order_id,
+    }
+
+
+def detail_text(batch: Batch, event: Event) -> str:
+    """A sale's words, or the reason and the note (AC3, AC9)."""
+    if event.action == Action.SALE:
+        parts = [sold_text(batch, event), event.note]
+    else:
+        parts = [event.reason.label if event.reason else "", event.note]
+    return " · ".join(part for part in parts if part) or "—"
 
 
 def batch_history(batch: Batch) -> Table:
-    """The batch's events, newest first; a voided one says so (§5.2)."""
+    """The batch's events, newest first; a voided one says so (§5.2, §5.4).
+
+    Three queries however many events: the events, the voided ids, and the
+    effective events the count differences come from (AC20).
+    """
     events = list(
         Event.objects.filter(batch_id=batch.pk)
-        .select_related("staff")
+        .select_related("staff", "reason", "sale_channel")
         .order_by("-occurred_at", "-id")
     )
-    voided = {
-        voided_id
-        for voided_id in Event.objects.filter(
-            batch_id=batch.pk, voids_event__isnull=False
-        ).values_list("voids_event_id", flat=True)
-    }
+    voided = set(
+        Event.objects.filter(batch_id=batch.pk, voids_event__isnull=False).values_list(
+            "voids_event_id", flat=True
+        )
+    )
+    differences = count_differences(Event.objects.effective_events(batch.pk))
     rows = tuple(
         Row(
             cells=(
                 when_text(event.occurred_at),
+                week_of(event.occurred_at),
                 _("%(action)s (voided)") % {"action": Action(event.action).label}
                 if event.pk in voided
                 else str(Action(event.action).label),
-                quantity_text(event) or "—",
+                quantity_text(event, batch.count_unit, differences) or "—",
+                detail_text(batch, event),
                 who_text(event.staff),
-                event.note or "—",
             ),
             href="",
         )
@@ -150,12 +202,95 @@ def batch_history(batch: Batch) -> Table:
     )
     columns = (
         Column(_("When"), is_main=True),
+        Column(_("Week")),
         Column(_("Action")),
         Column(_("Quantity")),
+        Column(_("Detail")),
         Column(_("Who")),
-        Column(_("Note")),
     )
     return Table(columns=columns, rows=rows, empty=Empty(_("No history yet.")))
+
+
+# ------------------------------------------------------------ the log pages (U1.4a)
+
+LOG_TITLES: dict[str, Promise] = {
+    Action.COUNT: gettext_lazy("Count"),
+    Action.CONTAMINATION: gettext_lazy("Contamination"),
+    Action.OUT: gettext_lazy("Out"),
+    Action.SALE: gettext_lazy("Sale"),
+    Action.LOSS: gettext_lazy("Loss"),
+}
+
+
+def log_title(action: str, name: str) -> str:
+    return _("%(action)s %(name)s") % {"action": LOG_TITLES[action], "name": name}
+
+
+def log_url(batch_pk: int, action: str) -> str:
+    """The address of a log page: `/batches/<id>/<action>/`."""
+    return batch_url(batch_pk, f"batch_{action}")
+
+
+def holds_text(batch: Batch) -> str:
+    """`Holds 12 vessels`."""
+    return _("Holds %(held)s") % {"held": count_text(batch)}
+
+
+def log_summary(
+    batch: Batch, entry: LogEntry, outcome: Outcome, extra: str = ""
+) -> str:
+    """What the check step says will be saved (§5.3), worked out at the entry's
+    own date; `extra` is the reason's or the channel's words."""
+    name = name_of(batch)
+    unit = batch.count_unit
+    if entry.action == Action.COUNT:
+        words = _(
+            "%(name)s will be counted at %(held)s (was %(before)d, %(diff)s)."
+        ) % {
+            "name": name,
+            "held": count_words(unit, entry.qty),
+            "before": outcome.before,
+            "diff": difference_text(outcome.after - outcome.before),
+        }
+        return words + later_text(outcome, unit)
+    held = count_words(unit, entry.qty)
+    if entry.action == Action.SALE:
+        words = _("%(held)s will be sold from %(name)s (%(extra)s).")
+    else:
+        words = _("%(held)s will be taken out of %(name)s (%(extra)s).")
+    words %= {"held": held, "name": name, "extra": extra}
+    holding = _("It will hold %(held)s.") % {"held": count_words(unit, outcome.after)}
+    return f"{words} {holding}{later_text(outcome, unit)}"
+
+
+def later_text(outcome: Outcome, unit: str) -> str:
+    """A backdated entry that a later one overrides says so (review 6)."""
+    if outcome.live_after == outcome.after:
+        return ""
+    return " " + _("A later entry still sets it to %(held)s.") % {
+        "held": count_words(unit, outcome.live_after)
+    }
+
+
+def sale_extra(channel: str, order_id: str) -> str:
+    return _("%(channel)s, order %(order)s") % {"channel": channel, "order": order_id}
+
+
+def done_text(batch: Batch, entry: LogEntry) -> str:
+    """The flash after a save (§5.3, fixed at G2); the batch is read after it."""
+    name = name_of(batch)
+    unit = batch.count_unit
+    held = count_words(unit, batch.live_count)
+    taken = count_words(unit, entry.qty)
+    if entry.action == Action.COUNT:
+        # What was entered, not the batch's count now: a backdated Count may not set it.
+        return _("%(name)s counted at %(held)s.") % {"name": name, "held": taken}
+    if entry.action == Action.SALE:
+        words = _("%(taken)s sold from %(name)s.")
+    else:
+        words = _("%(taken)s taken out of %(name)s.")
+    words %= {"taken": taken, "name": name}
+    return f"{words} " + _("It holds %(held)s.") % {"held": held}
 
 
 # ------------------------------------------------------------ lists of batches

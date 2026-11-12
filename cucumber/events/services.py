@@ -90,6 +90,8 @@ class NewEvent:
     occurred_at: datetime | None = None
     staff_id: int | None = None
     note: str = ""
+    sale_channel: str | None = None  # a sale only (U1.4a)
+    order_id: str | None = None
 
 
 # Builds an operation's entries once its batches are locked (see `split`).
@@ -283,6 +285,7 @@ def check_picked(entries: Sequence[NewEvent]) -> None:
         ListName.CONTAINER_TYPES: {
             entry.new_batch.container_type_code for entry in entries if entry.new_batch
         },
+        ListName.SALE_CHANNELS: {entry.sale_channel for entry in entries},
     }
     for name, codes in picks.items():
         check_codes(name, codes)
@@ -354,6 +357,8 @@ def event_values(entry: NewEvent, recorded_by: User) -> dict[str, Any]:
         "media_code_id": entry.media_code,
         "stage_to_id": entry.stage_to,
         "reason_id": entry.reason_code,
+        "sale_channel_id": entry.sale_channel,
+        "order_id": entry.order_id,
         "staff_id": recorded_by.pk if entry.staff_id is None else entry.staff_id,
         "note": entry.note,
     }

@@ -29,6 +29,7 @@ ACTION_ROWS: dict[str, Permission] = {
     Action.CONTAMINATION: Permission.LOG_WORK,
     Action.TRANSFER: Permission.LOG_WORK,
     Action.OUT: Permission.LOG_WORK,
+    Action.SALE: Permission.LOG_WORK,  # U1.4a F4: the Count row
     Action.SPLIT: Permission.SPLIT_CLOSE_LOSS,
     Action.CLOSE: Permission.SPLIT_CLOSE_LOSS,
     Action.LOSS: Permission.SPLIT_CLOSE_LOSS,

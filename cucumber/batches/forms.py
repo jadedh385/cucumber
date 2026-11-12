@@ -15,7 +15,7 @@ from django.utils.translation import gettext_lazy as _
 
 from cucumber.core.kit import ListChoiceField, PickedDateField, ReasonChoiceField
 from cucumber.core.refusals import message_for
-from cucumber.references.fixed import CountUnit
+from cucumber.references.fixed import Action, CountUnit
 from cucumber.references.lists import ListName
 from cucumber.references.models import ReasonList
 
@@ -147,3 +147,111 @@ class ReopenForm(OperationForm):
         strip=False,
         widget=forms.Textarea(attrs={"rows": 3}),
     )
+
+
+# ---------------------------------------------------------- the log pages (U1.4a)
+
+
+def qty_words(least: int) -> str:
+    return message_for("log_qty_range").format(least=least)
+
+
+lazy_qty_words = lazy(qty_words, str)  # the words are read when the page is drawn
+
+
+def log_qty(label: Any, least: int) -> forms.IntegerField:
+    """A whole number; anything else is said in `log_qty_range`'s words (AC8, S6)."""
+    words = lazy_qty_words(least)
+    return forms.IntegerField(
+        label=label, error_messages={"required": words, "invalid": words}
+    )
+
+
+class LogForm(OperationForm):
+    """What every log page asks, in the design's order (§5.2): its own fields
+    first, then the date, the note and the hidden step."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        "log_qty_range": "qty",
+        "log_more_than_left": "qty",
+        "split_note_chars": "note",
+        "reason_note_too_long": "note",
+        "event_within_7_days": "date",
+        "event_not_in_future": "date",
+    }
+    field_order: ClassVar[list[str]] = [  # type: ignore[misc]
+        "operation_id", "qty", "reason_code", "sale_channel", "order_id",
+        "date", "note", "step",
+    ]  # fmt: skip
+
+    date = PickedDateField(label=_("Date"))
+    note = forms.CharField(
+        label=_("Note"),
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    step = forms.ChoiceField(
+        choices=[(step, step) for step in STEPS],
+        required=False,
+        widget=forms.HiddenInput,
+    )
+
+
+class CountForm(LogForm):
+    qty = log_qty(_("Counted now"), 0)
+
+
+class ReasonedForm(LogForm):
+    """Contamination, Out and Loss: units out, and why."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        **LogForm.REFUSAL_FIELDS,
+        "reason_required": "reason_code",
+        "reason_wrong_list": "reason_code",
+        "event_reason_required": "reason_code",
+    }
+    qty = log_qty(_("How many"), 1)
+
+
+class ContaminationForm(ReasonedForm):
+    reason_code = ReasonChoiceField(ReasonList.CONTAMINATION, label=_("Reason"))
+
+
+class OutForm(ReasonedForm):
+    reason_code = ReasonChoiceField(ReasonList.OUT, label=_("Reason"))
+
+
+class LossForm(ReasonedForm):
+    reason_code = ReasonChoiceField(ReasonList.LOSS, label=_("Reason"))
+
+
+class SaleForm(LogForm):
+    """A sale: units out, its channel and its order ID (D-28: no price)."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        **LogForm.REFUSAL_FIELDS,
+        "sale_channel_required": "sale_channel",
+        "list_item_unknown": "sale_channel",
+        "list_item_inactive": "sale_channel",
+        "event_sale_channel": "sale_channel",
+        "sale_order_id_valid": "order_id",
+        "event_order_id_valid": "order_id",
+        "event_sale_order_id": "order_id",
+    }
+    qty = log_qty(_("How many"), 1)
+    sale_channel = ListChoiceField(
+        ListName.SALE_CHANNELS,
+        label=_("Channel"),
+        error_messages={"required": said_now("sale_channel_required")},
+    )
+    order_id = forms.CharField(label=_("Order ID"), required=False, strip=False)
+
+
+LOG_FORMS: dict[str, type[LogForm]] = {
+    Action.COUNT: CountForm,
+    Action.CONTAMINATION: ContaminationForm,
+    Action.OUT: OutForm,
+    Action.SALE: SaleForm,
+    Action.LOSS: LossForm,
+}

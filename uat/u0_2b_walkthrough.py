@@ -203,7 +203,15 @@ class Story:
             "SOP-4 · Contamination thrown away: 2 jars (Tech)",
             "contaminated units leave the batch.",
         )
-        log(self.tech, NewEvent("contamination", batch_id=self.parent, qty_out=2))
+        log(
+            self.tech,
+            NewEvent(
+                "contamination",
+                batch_id=self.parent,
+                qty_out=2,
+                reason_code="contamination_fungal",
+            ),
+        )
         check("Parent after contamination", 12, units(self.parent))
 
     def loss(

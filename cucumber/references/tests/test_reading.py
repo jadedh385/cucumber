@@ -277,7 +277,7 @@ def test_the_same_code_twice_is_not_a_problem() -> None:
 
 def test_a_fixed_list_check_is_membership_with_no_query() -> None:
     assert count_queries(lambda: check_active(ListName.ACTIONS, "intake", "void")) == 0
-    assert refusal_of(ListName.ACTIONS, "sale") == "list_item_unknown"
+    assert refusal_of(ListName.ACTIONS, "price") == "list_item_unknown"
     assert refusal_of(ListName.COUNT_UNITS, "kg") == "list_item_unknown"
     check_active(ListName.COUNT_UNITS, "plant", "vessel", "mg", "seed")
 
@@ -338,11 +338,12 @@ def test_a_stage_in_another_letter_case_is_refused_as_unknown() -> None:
 # --------------------------------------------------------------- fixed lists
 
 
-def test_the_event_actions_are_exactly_these_fourteen() -> None:
+def test_the_event_actions_are_exactly_these_fifteen() -> None:
+    """U1.4a §3.1: `sale` is the fifteenth (D-28)."""
     assert [action.value for action in Action] == [
         "intake", "subculture", "stage_change", "count", "contamination",
         "split", "quarantine", "release", "transfer", "out", "loss", "close",
-        "correction", "void",
+        "correction", "void", "sale",
     ]  # fmt: skip
 
 
@@ -358,7 +359,7 @@ def test_the_event_action_labels_stay_django_s_own() -> None:
     assert [action.label for action in Action] == [
         "Intake", "Subculture", "Stage Change", "Count", "Contamination",
         "Split", "Quarantine", "Release", "Transfer", "Out", "Loss", "Close",
-        "Correction", "Void",
+        "Correction", "Void", "Sale",
     ]  # fmt: skip
 
 
