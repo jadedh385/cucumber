@@ -70,6 +70,11 @@ def when_text(moment: datetime) -> str:
     return timezone.localtime(moment).strftime(WHEN_FORMAT)
 
 
+def week_of(moment: datetime) -> str:
+    """The ISO week of `moment`'s Bangkok date, `2026-W46` (U1.4a §5.4)."""
+    raise NotImplementedError("U1.4a G3")
+
+
 def status_text(batch: Batch) -> str:
     return str(BatchStatus(batch.status).label)
 

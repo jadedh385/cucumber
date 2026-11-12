@@ -94,6 +94,7 @@ RENAMES = {
     "locations": ("lab", "lab2"),
     "reasons": (None, "renamed"),
     "container_types": ("magenta_box", "magenta_box2"),  # U0.9
+    "sale_channels": ("shopify", "shopify2"),  # U1.4a §3.2
 }
 
 

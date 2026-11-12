@@ -6,6 +6,7 @@ TABLE_COLUMNS = {
     "media_codes": {"code", "label", "active"},
     "locations": {"code", "label", "active"},
     "container_types": {"code", "label", "active"},  # U0.9
+    "sale_channels": {"code", "label", "active"},  # U1.4a §3.2
     "reasons": {"code", "label", "applies_to", "active"},
     "vendors": {"zoho_contact_id", "name", "active", "synced_at"},
     "plants": {
@@ -31,6 +32,7 @@ TABLE_COLUMNS = {
         "counted_qty", "media_code", "stage_to", "staff_id", "recorded_by",
         "occurred_at", "recorded_at", "reason_code", "voids_event_id",
         "corrects_event_id", "note", "entered_via",
+        "sale_channel", "order_id",  # U1.4a §3.1
     },
     "event_reviews": {"id", "event_id", "reviewer_id", "reviewed_at", "note"},
     "audit_log": {
@@ -45,6 +47,7 @@ PRIMARY_KEYS = {
     "media_codes": ["code"],
     "locations": ["code"],
     "container_types": ["code"],  # U0.9
+    "sale_channels": ["code"],  # U1.4a §3.2
     "reasons": ["code"],
     "vendors": ["zoho_contact_id"],
     "skus": ["sku"],
@@ -84,12 +87,16 @@ CONSTRAINT_NAMES = [
     "stages_active_needs_sort_order", "stages_subculture_days_positive",
     "reasons_applies_to_valid",
     "container_types_code_format", "container_types_label_valid",  # U0.9
+    "event_sale_channel", "event_sale_order_id", "event_order_id_valid",
+    "event_sale_no_reason",  # U1.4a §3.1
+    "sale_channels_code_format", "sale_channels_label_valid",
+    "sale_channels_label_unique", "sale_channels_label_chars",  # U1.4a §3.2
 ] + [
     f"event_{action}_shape"
     for action in [
         "intake", "subculture", "stage_change", "count", "contamination",
         "split", "quarantine", "release", "transfer", "out", "loss", "close",
-        "void",
+        "void", "sale",
     ]
 ]  # fmt: skip
 
@@ -99,6 +106,7 @@ INSERT_ONLY_TABLES = [
 ]  # fmt: skip
 REFERENCE_TABLES = [
     "genera", "stages", "media_codes", "locations", "reasons", "container_types",
+    "sale_channels",  # U1.4a §3.2
 ]  # fmt: skip
 NO_DELETE_TABLES = ["plants", "batches", "vendors", *REFERENCE_TABLES]
 
@@ -121,7 +129,8 @@ NULLABLE_COLUMNS = {
     "batches": {"parent_batch_id", "stage_code", "closed_at", "voided_at",
                 "plants_per_vessel"},  # U1.3 §7
     "events": {"counted_qty", "media_code", "stage_to", "reason_code",
-               "voids_event_id", "corrects_event_id"},
+               "voids_event_id", "corrects_event_id",
+               "sale_channel", "order_id"},  # U1.4a §3.1
     "audit_log": {"actor_id", "before", "after", "reason_code", "note"},  # U0.7
 }  # fmt: skip
 

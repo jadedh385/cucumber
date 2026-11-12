@@ -37,6 +37,7 @@ AUDIT_ARGUMENTS = {
             "locations",
             "reasons",
             "container_types",
+            "sale_channels",  # U1.4a §3.2
         ]
     },
     "vendors": ("zoho_contact_id", {"synced_at"}, set()),
@@ -62,6 +63,7 @@ REASON_ARGUMENTS = {
             "locations",
             "reasons",
             "container_types",
+            "sale_channels",  # U1.4a §3.2
             "vendors",
         ]
     },  # fmt: skip
