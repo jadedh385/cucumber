@@ -3,22 +3,40 @@ Out, Sale, Loss).
 
 `check_log` holds every rule and writes nothing; `log_entry` saves one event
 through `save_operation`, checking it again under the batch's lock.
-
-G2: the names and shapes the tests use. G3 builds them.
 """
 
+import sys
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from django.contrib.auth.models import User
+from django.utils import timezone
 
-from cucumber.batches.models import Batch
-from cucumber.events.services import Saved
-from cucumber.references.fixed import Action
+from cucumber.batches.models import Batch, BatchStatus
+from cucumber.batches.services import START_QTY_MAX
+from cucumber.core.audit import Reason, require_reason
+from cucumber.core.refusals import refuse, said
+from cucumber.events.models import Event
+from cucumber.events.projection import Effective, running_totals
+from cucumber.events.services import (
+    NewEvent,
+    Saved,
+    checked_free_note,
+    lock_parent,
+    save_operation,
+)
+from cucumber.plants.services import tidy_text
+from cucumber.references.fixed import Action, count_words
+from cucumber.references.labels import has_hidden_character
+from cucumber.references.lists import storable
 
-# G3: "sale" becomes `Action.SALE` with `events 0003_sale`.
-LOGGED = (Action.COUNT, Action.CONTAMINATION, Action.OUT, "sale", Action.LOSS)
+LOGGED = (Action.COUNT, Action.CONTAMINATION, Action.OUT, Action.SALE, Action.LOSS)
+# The actions that take a reason from the list of their own name.
+REASONED = (Action.CONTAMINATION, Action.OUT, Action.LOSS)
+ORDER_ID_MAX = 60  # events.ORDER_ID_MAX_LENGTH, the database's own limit
+# Sorts after every real event dated the same moment (they have smaller ids).
+NEXT_ID = sys.maxsize
 
 
 @dataclass(frozen=True)
@@ -45,11 +63,95 @@ class Outcome:
 
 def check_log(batch: Batch, entry: LogEntry) -> Outcome:
     """Every rule of design §6 for `entry` on `batch`; writes nothing."""
-    raise NotImplementedError("U1.4a G3")
+    return checked(batch, entry)[1]
+
+
+def checked(batch: Batch, entry: LogEntry) -> tuple[LogEntry, Outcome]:
+    """`entry` with its note and order ID tidied, and what it does."""
+    if entry.action not in LOGGED:
+        raise ValueError(f"{entry.action!r} is not one of the logged actions")
+    if batch.status != BatchStatus.OPEN:
+        raise refuse("batch_not_open")
+    least = 0 if entry.action == Action.COUNT else 1
+    if not least <= entry.qty <= START_QTY_MAX:
+        raise said("log_qty_range", least=least)
+    if entry.action in REASONED:
+        require_reason(
+            Reason(entry.reason_code) if entry.reason_code else None, entry.action
+        )
+    tidy = replace(
+        entry,
+        note=checked_free_note(entry.note),
+        order_id=checked_sale(entry) if entry.action == Action.SALE else None,
+    )
+    return tidy, outcome_of(batch, tidy)
+
+
+def checked_sale(entry: LogEntry) -> str:
+    """A sale's order ID, tidied; it needs a channel too (AC8)."""
+    if not entry.sale_channel:
+        raise refuse("sale_channel_required")
+    order_id = tidy_text(entry.order_id or "")
+    if (
+        not 1 <= len(order_id) <= ORDER_ID_MAX
+        or not storable(order_id)
+        or has_hidden_character(order_id)
+    ):
+        raise refuse("sale_order_id_valid")
+    return order_id
+
+
+def outcome_of(batch: Batch, entry: LogEntry) -> Outcome:
+    """Walk the batch's dated order with `entry` in it (AC2, review 1).
+
+    A taking-out must fit the total just before it *at its own date*: for an
+    entry dated now that is `live_count`, for a backdated one the count then.
+    `refresh`'s `batch_count_not_negative` stays the backstop for a later point.
+    """
+    is_count = entry.action == Action.COUNT
+    proposed = Effective(
+        id=NEXT_ID,
+        action=entry.action,
+        occurred_at=entry.occurred_at or timezone.now(),
+        qty_out=0 if is_count else entry.qty,
+        counted_qty=entry.qty if is_count else None,
+    )
+    steps = list(running_totals([*Event.objects.effective_events(batch.pk), proposed]))
+    own = next(step for step in steps if step.event.id == NEXT_ID)
+    if not is_count and own.before < entry.qty:
+        raise said("log_more_than_left", n=count_words(batch.count_unit, own.before))
+    return Outcome(own.before, own.after, steps[-1].after)
+
+
+def new_event(batch_id: int, entry: LogEntry) -> NewEvent:
+    """The one event: a Count sets `counted_qty`, the others take `qty_out`."""
+    is_count = entry.action == Action.COUNT
+    is_sale = entry.action == Action.SALE
+    return NewEvent(
+        entry.action,
+        batch_id=batch_id,
+        qty_out=0 if is_count else entry.qty,
+        counted_qty=entry.qty if is_count else None,
+        reason_code=entry.reason_code if entry.action in REASONED else None,
+        sale_channel=entry.sale_channel if is_sale else None,
+        order_id=entry.order_id if is_sale else None,
+        note=entry.note,
+        occurred_at=entry.occurred_at,
+    )
 
 
 def log_entry(
     operation_id: uuid.UUID, recorded_by: User, batch_id: int, entry: LogEntry
 ) -> Saved:
-    """Save `entry` as one operation of one event (design §4)."""
-    raise NotImplementedError("U1.4a G3")
+    """Save `entry` as one operation of one event (design §4).
+
+    The entry is built after the operation row is written, so a resend gets
+    "Already saved" before any rule can refuse it, and under the plant's and
+    batch's locks, so the rules see the batch as it is.
+    """
+
+    def entries() -> list[NewEvent]:
+        tidy, _ = checked(lock_parent(batch_id), entry)
+        return [new_event(batch_id, tidy)]
+
+    return save_operation(operation_id, recorded_by, entries)

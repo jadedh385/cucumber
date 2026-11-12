@@ -52,6 +52,7 @@ RESTORED = {
     "locations": "lab",
     "genera": "PHL",
     "container_types": "magenta_box",
+    "sale_channels": "shopify",
 }
 
 

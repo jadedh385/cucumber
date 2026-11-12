@@ -13,6 +13,7 @@ from enum import StrEnum
 MEDIA_CODE_PATTERN = r"^[A-Z][A-Z0-9]{2,9}$"  # M001, G002, R001
 GENUS_CODE_PATTERN = r"^[A-Z]{3}$"  # PHL
 CONTAINER_TYPE_PATTERN = r"^[a-z][a-z0-9_]{1,31}$"  # magenta_box
+SALE_CHANNEL_PATTERN = CONTAINER_TYPE_PATTERN  # shopify; the same shape
 LABEL_MAX_LENGTH = 100
 SURROGATES = range(0xD800, 0xE000)
 
@@ -28,6 +29,7 @@ class ListName(StrEnum):
     LOCATIONS = "locations"
     GENERA = "genera"
     CONTAINER_TYPES = "container_types"
+    SALE_CHANNELS = "sale_channels"
     ACTIONS = "actions"  # fixed (design §4)
     COUNT_UNITS = "count_units"  # fixed (design §4)
 
@@ -93,6 +95,14 @@ LIST_RULES: dict[ListName, ListRules] = {
             "",
             CONTAINER_TYPE_PATTERN,
             ("container_types_code_format",),
+            "label",
+        ),
+        ListRules(
+            ListName.SALE_CHANNELS,
+            ALL_CHANGES,
+            "",
+            SALE_CHANNEL_PATTERN,
+            ("sale_channels_code_format",),
             "label",
         ),
         ListRules(ListName.ACTIONS, NO_CHANGES, "list_fixed", None, (), "fixed"),

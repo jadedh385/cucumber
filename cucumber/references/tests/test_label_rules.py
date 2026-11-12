@@ -35,6 +35,7 @@ from cucumber.references.tests.support import (
 )
 
 M, G, C = ListName.MEDIA_CODES, ListName.GENERA, ListName.CONTAINER_TYPES
+S = ListName.SALE_CHANNELS
 EDITABLE = list(SEEDED)
 HIDDEN_CATEGORIES = {"Cc", "Cf", "Zl", "Zp"}
 # Drawn as nothing though not in those categories (G4b-2).
@@ -160,7 +161,7 @@ def test_an_add_with_a_label_already_in_the_list_is_refused(
     admin: User, name: ListName, code: str, again: str
 ) -> None:
     add_item(admin, name, code, "Glass Jar")
-    other = {M: "M778", G: "XYW", C: "jiffy_pot_2"}[name]
+    other = {M: "M778", G: "XYW", C: "jiffy_pot_2", S: "market_stall_2"}[name]
 
     with nothing_written(name):
         refused = refusal_of(lambda: add_item(admin, name, other, again))

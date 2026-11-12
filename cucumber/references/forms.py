@@ -32,6 +32,7 @@ CODE_HINTS = {
     ListName.MEDIA_CODES: _("Capital letters and digits, e.g. M005"),
     ListName.GENERA: _("3 capital letters, e.g. PHL"),
     ListName.CONTAINER_TYPES: _("Small letters, digits and _, e.g. jiffy_pot"),
+    ListName.SALE_CHANNELS: _("Small letters, digits and _, e.g. market_stall"),
 }
 
 

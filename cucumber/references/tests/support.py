@@ -22,6 +22,7 @@ SEEDED: dict[ListName, str] = {
     ListName.LOCATIONS: "lab",
     ListName.GENERA: "HYA",
     ListName.CONTAINER_TYPES: "magenta_box",
+    ListName.SALE_CHANNELS: "shopify",  # U1.4a
 }
 
 # The label column is `name` on genera only.
@@ -34,6 +35,7 @@ LABEL_RULE = {
     ListName.LOCATIONS: "locations_label_valid",
     ListName.GENERA: "genera_name_valid",
     ListName.CONTAINER_TYPES: "container_types_label_valid",
+    ListName.SALE_CHANNELS: "sale_channels_label_valid",
 }
 
 # The lists that take a new code (design §3.1), with a code that fits each.
@@ -41,6 +43,7 @@ ADDABLE: dict[ListName, str] = {
     ListName.MEDIA_CODES: "M777",
     ListName.GENERA: "XYZ",
     ListName.CONTAINER_TYPES: "jiffy_pot",
+    ListName.SALE_CHANNELS: "market_stall",
 }
 
 # Lists whose items go off and on (stages, media, genera, container types).
@@ -49,6 +52,7 @@ SWITCHABLE = [
     ListName.MEDIA_CODES,
     ListName.GENERA,
     ListName.CONTAINER_TYPES,
+    ListName.SALE_CHANNELS,
 ]
 
 # The fixed lists, with a value from each.

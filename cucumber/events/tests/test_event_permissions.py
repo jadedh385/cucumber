@@ -342,8 +342,14 @@ def test_one_entry_for_someone_else_refuses_the_whole_operation(
     with refused("staff_must_be_you"):
         save(
             tech,
-            NewEvent("out", batch_id=stock, qty_out=1),
-            NewEvent("out", batch_id=stock, qty_out=1, staff_id=other_tech.pk),
+            NewEvent("out", batch_id=stock, qty_out=1, reason_code="out_given_away"),
+            NewEvent(
+                "out",
+                batch_id=stock,
+                qty_out=1,
+                staff_id=other_tech.pk,
+                reason_code="out_given_away",
+            ),
         )
 
     assert operations() == before
@@ -429,7 +435,7 @@ def test_a_form_resent_by_the_same_person_gets_the_first_result(
     stock: int, tech: User
 ) -> None:
     operation_id = uuid.uuid4()
-    entry = [NewEvent("out", batch_id=stock, qty_out=1)]
+    entry = [NewEvent("out", batch_id=stock, qty_out=1, reason_code="out_given_away")]
     first = save_operation(operation_id, tech, entry)
 
     again = save_operation(operation_id, tech, entry)
@@ -442,7 +448,7 @@ def test_a_form_resent_by_someone_else_is_refused_and_shows_nothing(
     stock: int, tech: User, other_tech: User
 ) -> None:
     operation_id = uuid.uuid4()
-    entry = [NewEvent("out", batch_id=stock, qty_out=1)]
+    entry = [NewEvent("out", batch_id=stock, qty_out=1, reason_code="out_given_away")]
     save_operation(operation_id, tech, entry)
 
     with refused("operation_saved_by_other"):
@@ -478,7 +484,7 @@ def test_a_resend_by_someone_switched_off_since_is_refused(
 ) -> None:
     """The standing is read first, so they aren't handed the result (§4.3)."""
     operation_id = uuid.uuid4()
-    entry = [NewEvent("out", batch_id=stock, qty_out=1)]
+    entry = [NewEvent("out", batch_id=stock, qty_out=1, reason_code="out_given_away")]
     save_operation(operation_id, tech, entry)
     switch_off(tech)
 

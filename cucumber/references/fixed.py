@@ -12,7 +12,7 @@ from django.utils.translation import ngettext
 
 
 class Action(models.TextChoices):
-    """The fourteen event actions. The labels stay Django's own (design §4, M2)."""
+    """The fifteen event actions. The labels stay Django's own (design §4, M2)."""
 
     INTAKE = "intake"
     SUBCULTURE = "subculture"
@@ -28,6 +28,7 @@ class Action(models.TextChoices):
     CLOSE = "close"
     CORRECTION = "correction"
     VOID = "void"
+    SALE = "sale"  # U1.4a: channel and order ID, no price (D-28)
 
 
 class CountUnit(models.TextChoices):

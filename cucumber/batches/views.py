@@ -10,7 +10,7 @@ view catches.
 from typing import Any
 
 from django.contrib import messages
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -20,20 +20,29 @@ from django.views.decorators.http import require_http_methods, require_safe
 from cucumber.accounts.permissions import Permission, allowed_for, may, standing
 from cucumber.accounts.views import signed_in_user
 from cucumber.batches import pages
-from cucumber.batches.forms import CloseForm, ReopenForm, SplitForm, StartForm
+from cucumber.batches.forms import (
+    LOG_FORMS,
+    CloseForm,
+    LogForm,
+    ReopenForm,
+    SplitForm,
+    StartForm,
+)
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.services import Start, check_start, empty_but_open, start_batch
 from cucumber.core.answers import answer_refused, refused_on
 from cucumber.core.refusals import Refused, refuse, said
 from cucumber.core.requests import is_htmx, redirect_to
+from cucumber.events.entries import REASONED, LogEntry, check_log, log_entry
 from cucumber.events.models import Action, Event
 from cucumber.events.permissions import can_void
 from cucumber.events.services import close, split, void
 from cucumber.plants.lifecycle import check_can_start, first_batch_promoted
 from cucumber.plants.models import Plant
 from cucumber.plants.pages import label_of
+from cucumber.plants.services import tidy_text
 from cucumber.references.fixed import count_words
-from cucumber.references.models import ContainerType, Location
+from cucumber.references.models import ContainerType, Location, Reason, SaleChannel
 
 START_PAGE = "batches/start.html"
 START_FORM = "batches/_start_form.html"
@@ -43,6 +52,10 @@ CLOSE_PAGE = "batches/close.html"
 CLOSE_FORM = "batches/_close_form.html"
 REOPEN_PAGE = "batches/reopen.html"
 REOPEN_FORM = "batches/_reopen_form.html"
+LOG_PAGE = "batches/log.html"
+LOG_FORM = START_FORM  # the same check, Save and Change form
+# Loss has its own row (`SPLIT_CLOSE_LOSS`), so its own view (U1.4a §5.1).
+WORK_ACTIONS = (Action.COUNT, Action.CONTAMINATION, Action.OUT, Action.SALE)
 
 
 def batch_or_404(batch_id: int) -> Batch:
@@ -178,6 +191,18 @@ def last_close(batch: Batch, *, voided_too: bool = False) -> Event | None:
     return closes.order_by("-id").first()
 
 
+def log_links(batch: Batch, role: Any) -> list[tuple[str, str]]:
+    """The log buttons this person may use (§5.4): label and address."""
+    actions = [
+        *(WORK_ACTIONS if may(role, Permission.LOG_WORK) else ()),
+        *((Action.LOSS,) if may(role, Permission.SPLIT_CLOSE_LOSS) else ()),
+    ]
+    return [
+        (str(pages.LOG_TITLES[action]), pages.log_url(batch.pk, action))
+        for action in actions
+    ]
+
+
 @allowed_for(Permission.VIEW_PLANTS)
 @never_cache
 @require_safe
@@ -205,6 +230,7 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "children": [(pages.name_of(c), pages.batch_url(c.pk)) for c in children],
         "can_split": is_open and may_work,
         "can_close": is_open and may_work and found.live_count == 0,
+        "log_links": log_links(found, role) if is_open else [],
         "still_has": is_open and may_work and found.live_count > 0,
         "still_has_text": pages.count_text(found),
         "can_reopen": reopenable(request, found),
@@ -214,6 +240,118 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "history": pages.batch_history(found),
     }
     return render(request, "batches/batch.html", context)
+
+
+# --------------------------------------------- Count, Contamination, Out, Sale, Loss
+
+
+def log_context(
+    request: HttpRequest, batch: Batch, form: LogForm, action: str
+) -> dict[str, Any]:
+    name = pages.name_of(batch)
+    return page_context(
+        request,
+        batch,
+        form,
+        title=pages.log_title(action, name),
+        holds=pages.holds_text(batch),
+        # "All N" only fills the field; the service holds the rule (Q3 a).
+        fill_all=batch.live_count if action == Action.CONTAMINATION else 0,
+        stuck_text=None
+        if batch.status == BatchStatus.OPEN
+        else refuse("batch_not_open").message,
+    )
+
+
+def entry_from(action: str, form: LogForm) -> LogEntry:
+    data = form.cleaned_data
+    return LogEntry(
+        action,
+        data["qty"],
+        reason_code=data.get("reason_code") or None,
+        sale_channel=data.get("sale_channel") or None,
+        order_id=data.get("order_id"),
+        note=data["note"],
+        occurred_at=pages.occurred_at(data["date"]),
+    )
+
+
+def extra_words(entry: LogEntry) -> str:
+    """The reason's or the sale's words in the check step; the entry is valid."""
+    if entry.action in REASONED:
+        return Reason.objects.get(pk=entry.reason_code).label
+    if entry.action == Action.SALE:
+        channel = SaleChannel.objects.get(pk=entry.sale_channel).label
+        return pages.sale_extra(channel, tidy_text(entry.order_id or ""))
+    return ""
+
+
+def check_log_step(
+    request: HttpRequest, batch: Batch, form: LogForm, action: str
+) -> HttpResponse:
+    """The "Check" answer: what will be saved, nothing written (AC19)."""
+    context = log_context(request, batch, form, action)
+    entry = entry_from(action, form)
+    try:
+        outcome = check_log(batch, entry)
+    except Refused as refusal:
+        refused_on(form, refusal)
+        return answer_refused(request, LOG_PAGE, LOG_FORM, context)
+    context["summary"] = pages.log_summary(batch, entry, outcome, extra_words(entry))
+    return render(request, LOG_FORM if is_htmx(request) else LOG_PAGE, context)
+
+
+def log_page(request: HttpRequest, batch_id: int, action: str) -> HttpResponse:
+    """`/batches/<id>/<action>/`: log one event, with the check step (§5.3)."""
+    found = batch_or_404(batch_id)
+    form_class = LOG_FORMS[action]
+    if request.method != "POST":
+        form = form_class(initial=form_class.fresh(step="check"))
+        return render(request, LOG_PAGE, log_context(request, found, form, action))
+    form = form_class(request.POST)
+    context = log_context(request, found, form, action)
+    if form.is_valid():
+        step = form.cleaned_data["step"]
+        if step == "change":
+            # HTMX swaps the form itself: send the form alone, not the page.
+            return render(request, LOG_FORM if is_htmx(request) else LOG_PAGE, context)
+        if step != "save":
+            return check_log_step(request, found, form, action)
+        entry = entry_from(action, form)
+        try:
+            # Never `check_log` here: a resend must reach "Already saved" first.
+            log_entry(
+                form.cleaned_data["operation_id"],
+                signed_in_user(request),
+                found.pk,
+                entry,
+            )
+        except Refused as refusal:
+            refused_on(form, refusal)
+        else:
+            messages.success(request, pages.done_text(batch_or_404(found.pk), entry))
+            return redirect_to(request, pages.batch_url(found.pk))
+    return answer_refused(request, LOG_PAGE, LOG_FORM, context)
+
+
+@allowed_for(Permission.LOG_WORK)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def batch_log_work(request: HttpRequest, batch_id: int, action: str) -> HttpResponse:
+    """Count, Contamination, Out and Sale: the `LOG_WORK` row."""
+    if action not in WORK_ACTIONS:
+        raise Http404
+    return log_page(request, batch_id, action)
+
+
+@allowed_for(Permission.SPLIT_CLOSE_LOSS)
+@never_cache
+@require_http_methods(["GET", "POST"])
+def batch_loss(request: HttpRequest, batch_id: int, action: str) -> HttpResponse:
+    """Loss: the `SPLIT_CLOSE_LOSS` row."""
+    if action != Action.LOSS:
+        raise Http404
+    return log_page(request, batch_id, action)
 
 
 # ------------------------------------------------------------------ Split

@@ -22,6 +22,7 @@ CORE_0005 = "core.0005_flag_grants"
 U07 = "core.0006_audit_trail"
 U08 = "core.0007_id_sequences"
 U09 = "references.0007_container_type_rules"
+U14 = "references.0011_sale_channel_rules"
 EVENTS_0002 = "events.0002_rules"
 PLANTS_0002 = "plants.0002_rules"
 BATCHES_0002 = "batches.0002_rules"
@@ -76,10 +77,12 @@ NO_DELETE_BY = {
     **dict.fromkeys([*db_rules.REFERENCE_LISTS, "vendors"], REFERENCES_0003),
     "auth_user": U07,
     **dict.fromkeys(db_rules.U09_REFERENCE_LISTS, U09),
+    **dict.fromkeys(db_rules.U14_REFERENCE_LISTS, U14),
 }
 CODE_RENAME_BY = {
     **dict.fromkeys(db_rules.REFERENCE_LISTS, REFERENCES_0003),
     **dict.fromkeys(db_rules.U09_REFERENCE_LISTS, U09),
+    **dict.fromkeys(db_rules.U14_REFERENCE_LISTS, U14),
 }
 
 
@@ -193,6 +196,10 @@ TRIGGERS: dict[str, tuple[Trigger, str]] = {
     **audit_triggers(db_rules.U09_AUDITED, U09),
     **reason_triggers(db_rules.U09_SWITCH_OFFS, U09),
     **truncate_triggers(db_rules.U09_TRUNCATE_NOTICED, U09),
+    # U1.4a §3.2: sale_channels like the other lists.
+    **audit_triggers(db_rules.U14_AUDITED, U14),
+    **reason_triggers(db_rules.U14_SWITCH_OFFS, U14),
+    **truncate_triggers(db_rules.U14_TRUNCATE_NOTICED, U14),
     **{
         spec.rule: (
             Trigger(
@@ -322,6 +329,7 @@ PRIVILEGES: dict[str, tuple[frozenset[str], str]] = {
     ),
     # U0.9 §2.3: an explicit grant, not the default privileges (U0.8 L2).
     **dict.fromkeys(db_rules.U09_REFERENCE_LISTS, (ADD_CHANGE, U09)),
+    **dict.fromkeys(db_rules.U14_REFERENCE_LISTS, (ADD_CHANGE, U14)),
 }
 
 # ------------------------------------------------------------------ app role

@@ -22,6 +22,7 @@ from cucumber.references.models import (
     MediaCode,
     Reason,
     ReasonList,
+    SaleChannel,
     Stage,
 )
 
@@ -31,6 +32,7 @@ TABLES: dict[ListName, type[models.Model]] = {
     ListName.LOCATIONS: Location,
     ListName.GENERA: Genus,
     ListName.CONTAINER_TYPES: ContainerType,
+    ListName.SALE_CHANNELS: SaleChannel,
 }
 FIXED: dict[ListName, type[models.TextChoices]] = {
     ListName.ACTIONS: Action,

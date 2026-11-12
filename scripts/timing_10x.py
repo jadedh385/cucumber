@@ -182,7 +182,8 @@ def seed_reference_rows() -> None:
             ON CONFLICT DO NOTHING;
         INSERT INTO reasons (code, label, applies_to, active) VALUES
             ('void_test_entry', 'Test entry', 'void', true),
-            ('correction_wrong_quantity', 'Wrong quantity', 'correction', true)
+            ('correction_wrong_quantity', 'Wrong quantity', 'correction', true),
+            ('out_given_away', 'Given away', 'out', true)
             ON CONFLICT DO NOTHING;
         """,
         {"genus": GENUS},
@@ -239,7 +240,8 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
     # Before entry k: (k - 1) entries, of which (k - 1) / every are counts.
     run_sql(
         f"""INSERT INTO events (action, qty_in, qty_out, counted_qty, occurred_at,
-                                batch_id, recorded_by, staff_id, operation_id)
+                                batch_id, recorded_by, staff_id, operation_id,
+                                reason_code)
             SELECT CASE WHEN k = 0 THEN 'intake'
                         WHEN k %% %(every)s = 0 THEN 'count' ELSE 'out' END,
                    CASE WHEN k = 0 THEN %(start)s ELSE 0 END,
@@ -247,7 +249,9 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
                    CASE WHEN k > 0 AND k %% %(every)s = 0
                         THEN %(start)s - ((k - 1) - (k - 1) / %(every)s) END,
                    now() - interval '6 days' + k * %(step)s::interval,
-                   b.id, %(tech)s, %(tech)s, {operation}
+                   b.id, %(tech)s, %(tech)s, {operation},
+                   CASE WHEN k > 0 AND k %% %(every)s <> 0
+                        THEN 'out_given_away' END
             {entries}
             JOIN batches AS b ON b.created_operation_id = md5('b' || n)::uuid""",
         params,
@@ -298,7 +302,9 @@ def column(query: str, params: Sequence[int] = ()) -> list[int]:
 
 def entry(by: User, batch_id: int) -> object:
     return save_operation(
-        uuid.uuid4(), by, [NewEvent("out", batch_id=batch_id, qty_out=1)]
+        uuid.uuid4(),
+        by,
+        [NewEvent("out", batch_id=batch_id, qty_out=1, reason_code="out_given_away")],
     )
 
 

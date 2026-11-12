@@ -162,7 +162,7 @@ def test_ac8_a_sale_keeps_its_channel_and_order_id_and_no_reason(
 ) -> None:
     event = the_event(logged(tech, ten, an_entry(SALE, 3)))
 
-    assert (event.sale_channel_id, event.order_id, event.reason_id) == (  # type: ignore[attr-defined]
+    assert (event.sale_channel_id, event.order_id, event.reason_id) == (
         SHOPIFY,
         ORDER,
         None,
@@ -172,7 +172,7 @@ def test_ac8_a_sale_keeps_its_channel_and_order_id_and_no_reason(
 def test_ac8_the_order_id_is_tidied(tech: User, ten: int) -> None:
     event = the_event(logged(tech, ten, an_entry(SALE, 1, order_id="  SO-7  ")))
 
-    assert event.order_id == "SO-7"  # type: ignore[attr-defined]
+    assert event.order_id == "SO-7"
 
 
 def test_ac9_one_order_may_take_from_two_batches(
@@ -262,8 +262,8 @@ def test_ac10_a_correction_of_a_sale_restates_its_quantity_only(
 
     assert live_count(ten) == 5
     fix = Event.objects.get(corrects_event_id=sale.pk)
-    assert (fix.qty_out, fix.sale_channel_id, fix.order_id) == (5, None, None)  # type: ignore[attr-defined]
-    assert Event.objects.get(pk=sale.pk).order_id == ORDER  # type: ignore[attr-defined]
+    assert (fix.qty_out, fix.sale_channel_id, fix.order_id) == (5, None, None)
+    assert Event.objects.get(pk=sale.pk).order_id == ORDER
 
 
 def test_ac10_a_correction_that_takes_a_later_point_below_zero_is_refused(
@@ -409,7 +409,7 @@ def test_ac8_a_bad_order_id_is_refused(
 def test_ac8_sixty_characters_is_allowed(tech: User, ten: int) -> None:
     event = the_event(logged(tech, ten, an_entry(SALE, 1, order_id="x" * 60)))
 
-    assert len(event.order_id) == 60  # type: ignore[attr-defined]
+    assert len(event.order_id or "") == 60
 
 
 # ------------------------------------------------------------------- the note

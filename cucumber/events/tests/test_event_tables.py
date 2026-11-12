@@ -63,7 +63,11 @@ BAD_SHAPES: list[tuple[str, dict[str, object]]] = [
 
 def reason_for(action: str) -> str | None:
     """The reason list an action must use, if it needs a reason (rule 8, Q4)."""
-    return action if action in {"void", "correction", "loss"} else None
+    return (
+        action
+        if action in {"void", "correction", "loss", "contamination", "out"}
+        else None
+    )
 
 
 # ------------------------------------------------------------- event shapes
@@ -105,7 +109,7 @@ def test_entry_route_is_form_or_assistant(batch: int, user: int) -> None:
 @pytest.fixture
 def original(batch: int, user: int) -> int:
     """An event to void, correct or review."""
-    return make_event(batch, user, "out", qty_out=2)
+    return make_event(batch, user, "out", "out", qty_out=2)
 
 
 @pytest.mark.parametrize("column", ["qty_in", "qty_out"])
@@ -351,7 +355,8 @@ def test_events_of_one_action_share_its_operation(batch: int, user: int) -> None
     """Q8: one user action, one `operation_id`, many events."""
     operation = make_operation(user)
     insert(
-        "events", event_values(batch, user, "out", operation_id=operation, qty_out=1)
+        "events",
+        event_values(batch, user, "out", "out", operation_id=operation, qty_out=1),
     )
     insert("events", event_values(batch, user, "count", operation_id=operation,
                                   counted_qty=4))  # fmt: skip

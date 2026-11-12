@@ -129,6 +129,23 @@ MESSAGES: dict[str, str] = {
         " becomes Collection at its first batch."
     ),
     "split_more_than_left": gettext_noop("Only {n} left."),
+    # U1.4a (design §6)
+    "log_qty_range": gettext_noop("Enter a whole number, {least} or more."),
+    "log_more_than_left": gettext_noop("Only {n} left."),
+    "sale_channel_required": gettext_noop("Choose a channel."),
+    "event_sale_channel": gettext_noop("Choose a channel."),
+    "sale_order_id_valid": gettext_noop(
+        "Order ID: 1 to 60 characters, no space at either end."
+    ),
+    "event_order_id_valid": gettext_noop(
+        "Order ID: 1 to 60 characters, no space at either end."
+    ),
+    "event_sale_order_id": gettext_noop(
+        "A sale has a channel and an order ID, and no reason."
+    ),
+    "event_sale_no_reason": gettext_noop(
+        "A sale has a channel and an order ID, and no reason."
+    ),
     "split_note_chars": gettext_noop(
         "This note has a hidden or control character. Remove it and try again."
     ),
@@ -246,6 +263,10 @@ MESSAGES: dict[str, str] = {
     "container_types_code_format": gettext_noop(
         "A container type code is small letters, digits and _, starting with a"
         " letter, e.g. magenta_box."
+    ),
+    "sale_channels_code_format": gettext_noop(
+        "A sale channel code is small letters, digits and _, starting with a"
+        " letter, e.g. shopify."
     ),
     "genera_name_unique": gettext_noop("Another genus already has that name."),
     "list_item_unknown": gettext_noop("That choice isn't on the list. Choose another."),

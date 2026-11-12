@@ -108,7 +108,7 @@ def test_event_actions_read_as_their_labels() -> None:
     form = form_with(pick=ListChoiceField(ListName.ACTIONS))()
 
     assert choices(form, "pick")[1:3] == ACTION_CHOICES_START
-    assert len(choices(form, "pick")) == 1 + 14
+    assert len(choices(form, "pick")) == 1 + 15
 
 
 def test_a_media_code_with_its_own_label_reads_code_and_label() -> None:
