@@ -78,15 +78,17 @@ def check_void(standing: Standing, originals: Sequence[Event]) -> None:
     if standing.role == Role.ADMIN:
         return
     is_reviewer = may(standing.role, Permission.VOID_OR_CORRECT)
-    if is_reviewer and standing.user_id not in people_on(originals):
+    is_on_it = standing.user_id in people_on(originals)
+    if is_reviewer and not is_on_it:
         return
-    operation_id = originals[0].operation_id
-    saved = Operation.objects.filter(pk=operation_id, recorded_by_id=standing.user_id)
-    if not saved.exists():
+    operation = Operation.objects.filter(pk=originals[0].operation_id)
+    saved = operation.filter(recorded_by_id=standing.user_id).exists()
+    # F12: a worker may undo what was done by them; a reviewer only what they typed.
+    if not (saved or (is_on_it and not is_reviewer)):
         raise refuse("fix_own_entry" if is_reviewer else "undo_not_yours")
-    recent = saved.filter(recorded_at__gt=TransactionNow() - UNDO_WINDOW)
+    recent = operation.filter(recorded_at__gt=TransactionNow() - UNDO_WINDOW)
     if not recent.exists():
-        raise refuse("undo_too_late")
+        raise refuse("fix_own_entry" if is_reviewer else "undo_too_late")
 
 
 def can_void(standing: Standing, originals: Sequence[Event]) -> bool:

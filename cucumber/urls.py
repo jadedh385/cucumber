@@ -6,6 +6,7 @@ from django.urls import path, register_converter
 from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
+from cucumber.batches import fix_views as fixes
 from cucumber.batches import views as batches
 from cucumber.core.views import health, practice
 from cucumber.plants import views as plants
@@ -67,6 +68,9 @@ urlpatterns = [
     ),
     path("batches/<int:batch_id>/close/", batches.batch_close, name="batch_close"),
     path("batches/<int:batch_id>/reopen/", batches.batch_reopen, name="batch_reopen"),
+    path("events/<int:event_id>/", fixes.event, name="event"),
+    path("events/<int:event_id>/void/", fixes.event_void, name="event_void"),
+    path("events/<int:event_id>/correct/", fixes.event_correct, name="event_correct"),
     path("staff/", accounts.staff_list, name="staff"),
     path("staff/new/", accounts.staff_new, name="staff_new"),
     path("staff/<int:account_id>/", accounts.staff_detail, name="staff_detail"),

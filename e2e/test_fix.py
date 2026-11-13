@@ -5,7 +5,6 @@ step, then save), then taps an Out and voids it. Void and Correct are two
 taps from the batch page; no sideways scroll, 44 px targets on every page. It
 adds events, so it runs against the local live server only.
 
-Red until G3: the history rows don't link to an event page yet.
 """
 
 import re
@@ -50,8 +49,12 @@ def field(name: str) -> str:
 
 
 def history_row(page: Page, action: str):  # type: ignore[no-untyped-def]
-    """The history row (a link to its event page) of this action."""
-    return page.locator("main a[href*='/events/']").filter(has_text=action).first
+    """The link to the event page, in the history row of this action.
+
+    The kit links a row's main cell (the When), so find the row, then its link.
+    """
+    row = page.locator("main tbody tr").filter(has_text=action).first
+    return row.locator("a[href*='/events/']")
 
 
 def test_a_supervisor_corrects_a_count_and_voids_an_out_from_the_history(

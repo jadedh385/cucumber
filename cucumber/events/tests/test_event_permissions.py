@@ -162,7 +162,7 @@ def test_after_10_minutes_a_supervisor_s_own_entry_needs_another_reviewer(
     entry = log(supervisor, stock, "out", qty_out=1)
     saved_ago(entry, timedelta(minutes=11))
 
-    with refused("undo_too_late"):
+    with refused("fix_own_entry"):  # U1.4b F12: rule 10 takes over after the window
         void(supervisor, entry, VOID_REASON)
 
     assert voids_of(entry) == 0

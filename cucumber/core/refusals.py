@@ -183,6 +183,12 @@ MESSAGES: dict[str, str] = {
         "Choose an active staff member for who did the work."
     ),
     "plant_same_genus": gettext_noop("The plant is already in this genus."),
+    "event_not_correctable": gettext_noop(
+        "This entry can't be corrected. To fix a correction, void it and"
+        " correct the entry again."
+    ),
+    "event_not_found": gettext_noop("This entry doesn't exist."),
+    "correction_no_change": gettext_noop("Change at least one value."),
     "event_correction_keeps_shape": gettext_noop(
         "A correction can't change what kind of entry this is."
         " Void it and log the right entry instead."
@@ -214,7 +220,7 @@ MESSAGES: dict[str, str] = {
         "Another reviewer must fix an entry you did or saved."
     ),
     "undo_not_yours": gettext_noop(
-        "You can undo only entries you saved. A reviewer fixes the others."
+        "You can undo only entries you did or saved. A reviewer fixes the others."
     ),
     "undo_too_late": gettext_noop(
         "Undo works for 10 minutes after saving. Ask a reviewer to fix this entry."

@@ -111,7 +111,10 @@ def active_workers(user_ids: Collection[int]) -> frozenset[int]:
 
 def worker_choices() -> list[tuple[int, str]]:
     """(id, name) of the active staff whose role may log work, by name (U1.4b §5.5)."""
-    raise NotImplementedError("U1.4b G3")
+    roles = [role for role in Role if may(role, Permission.LOG_WORK)]
+    staff = User.objects.filter(is_active=True, groups__name__in=roles).distinct()
+    choices = [(user.pk, user.first_name or user.email) for user in staff]
+    return sorted(choices, key=lambda choice: choice[1].casefold())
 
 
 def members_of(role: str) -> frozenset[int]:

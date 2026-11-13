@@ -245,7 +245,9 @@ def insert_reference_rows() -> None:
             VALUES ('void_wrong_batch', 'Wrong batch', 'void', true),
                    ('void_duplicate_entry', 'Duplicate entry', 'void', true),
                    ('retire_no_longer_grown', 'No longer grown', 'retire', true),
-                   ('loss_rot', 'Rot', 'loss', true)
+                   ('loss_rot', 'Rot', 'loss', true),
+                   ('correction_wrong_quantity', 'Wrong quantity', 'correction', true),
+                   ('correction_wrong_date', 'Wrong date', 'correction', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO container_types (code, label, active)
             VALUES ('magenta_box', 'Magenta box', true), ('jar', 'Jar', true)

@@ -61,7 +61,7 @@ def start_batch(
     plant_id: int,
     start: Start,
     *,
-    staff_id: int | None = None,  # Done by (U1.4b); wired at G3
+    staff_id: int | None = None,
 ) -> Saved:
     """A new `intake` batch for the plant, with its opening Intake (§4.1)."""
     check_start(start)
@@ -79,6 +79,7 @@ def start_batch(
         qty_in=start.qty,
         stage_to=start.stage_code,
         occurred_at=start.occurred_at,
+        staff_id=staff_id,
     )
     return save_operation(operation_id, by, [intake])
 

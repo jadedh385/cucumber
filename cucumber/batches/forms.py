@@ -13,7 +13,13 @@ from django.utils.functional import lazy
 from django.utils.html import escape
 from django.utils.translation import gettext_lazy as _
 
-from cucumber.core.kit import ListChoiceField, PickedDateField, ReasonChoiceField
+from cucumber.accounts.services import worker_choices
+from cucumber.core.kit import (
+    CorrectionDateField,
+    ListChoiceField,
+    PickedDateField,
+    ReasonChoiceField,
+)
 from cucumber.core.refusals import message_for
 from cucumber.references.fixed import Action, CountUnit
 from cucumber.references.lists import ListName
@@ -38,10 +44,49 @@ def whole_number(
     )
 
 
+STAFF_RULES = {"staff_must_be_you": "staff_id", "staff_not_active": "staff_id"}
+
+
+class DoneByField(forms.TypedChoiceField):
+    """Who did the work: "Me" or an active worker; cleans to an id or None (AC16)."""
+
+    def __init__(self) -> None:
+        words = said_now("staff_not_active")
+        super().__init__(
+            label=_("Done by"),
+            required=False,
+            choices=[("", _("Me")), *worker_choices()],
+            coerce=int,
+            empty_value=None,
+            error_messages={"invalid_choice": words},
+        )
+
+
 class OperationForm(forms.Form):
-    """Every form carries one `operation_id`, so a double tap saves once (AC6)."""
+    """Every form carries one `operation_id`, so a double tap saves once (AC6).
+
+    `can_enter_for_others` (a reviewer) adds "Done by". A Tech's form has no
+    such field, so a posted `staff_id` is dropped (AC16).
+    """
 
     operation_id = forms.UUIDField(widget=forms.HiddenInput)
+
+    def __init__(self, *args: Any, can_enter_for_others: bool = False, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        if can_enter_for_others:
+            self.fields["staff_id"] = DoneByField()
+            if self.field_order:
+                self.order_fields(self.field_order)
+
+    @property
+    def done_by(self) -> int | None:
+        """Who the work is for; None when it is the person saving it."""
+        return self.cleaned_data.get("staff_id")
+
+    def done_by_name(self) -> str:
+        """The chosen person's name, from the field's own choices; "" for Me."""
+        names = dict(self.fields["staff_id"].choices) if self.done_by else {}  # type: ignore[attr-defined]
+        return str(names.get(self.done_by, ""))
 
     @classmethod
     def fresh(cls, **initial: Any) -> dict[str, Any]:
@@ -57,6 +102,7 @@ class StartForm(OperationForm):
         "batch_seed_lot_unit": "count_unit",
         "start_qty_range": "qty",
         "batch_estimate_vessel_only": "plants_per_vessel",
+        **STAFF_RULES,
     }
 
     location = ListChoiceField(ListName.LOCATIONS, label=_("Location"))
@@ -111,6 +157,7 @@ class SplitForm(OperationForm):
         "split_needs_note": "note",
         "split_note_chars": "note",
         "reason_note_too_long": "note",
+        **STAFF_RULES,
     }
 
     qty = whole_number(_("How many"), "split_qty_positive")
@@ -125,6 +172,8 @@ class SplitForm(OperationForm):
 
 class CloseForm(OperationForm):
     """Close a batch at 0 (§5.5)."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {**STAFF_RULES}
 
     date = PickedDateField(label=_("Date"))
 
@@ -178,10 +227,11 @@ class LogForm(OperationForm):
         "reason_note_too_long": "note",
         "event_within_7_days": "date",
         "event_not_in_future": "date",
+        **STAFF_RULES,
     }
     field_order: ClassVar[list[str]] = [  # type: ignore[misc]
         "operation_id", "qty", "reason_code", "sale_channel", "order_id",
-        "date", "note", "step",
+        "date", "staff_id", "note", "step",
     ]  # fmt: skip
 
     date = PickedDateField(label=_("Date"))
@@ -255,3 +305,79 @@ LOG_FORMS: dict[str, type[LogForm]] = {
     Action.SALE: SaleForm,
     Action.LOSS: LossForm,
 }
+
+
+# ------------------------------------------------------ Void and Correct (U1.4b)
+
+REASON_RULES = {
+    "reason_required": "reason_code",
+    "event_reason_required": "reason_code",
+    "reason_wrong_list": "reason_code",
+    "split_note_chars": "note",
+    "reason_note_too_long": "note",
+}
+
+
+class FixForm(OperationForm):
+    """What both fix pages ask: a reason, a note and the hidden step."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {**REASON_RULES}
+
+    note = forms.CharField(
+        label=_("Note"),
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    step = forms.ChoiceField(
+        choices=[(step, step) for step in STEPS],
+        required=False,
+        widget=forms.HiddenInput,
+    )
+
+
+class VoidForm(FixForm):
+    """Void an entry (§5.3): a reason from the `void` list."""
+
+    field_order: ClassVar[list[str]] = ["operation_id", "reason_code", "note", "step"]  # type: ignore[misc]
+
+    reason_code = ReasonChoiceField(ReasonList.VOID, label=_("Reason"))
+
+
+class CorrectForm(FixForm):
+    """Correct an entry (§5.4): one quantity named for the entry, the date, and
+    the stage on a Start's own Intake. A field left as it is means "keep"."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        **REASON_RULES,
+        "event_within_7_days": "date",
+        "event_not_in_future": "date",
+        "batch_count_not_negative": "qty",
+        "event_correction_keeps_shape": "qty",
+        "correction_no_change": "qty",
+        "event_qty_not_negative": "qty",
+        "event_counted_not_negative": "qty",
+        "list_item_unknown": "stage",
+        "list_item_inactive": "stage",
+    }
+    field_order: ClassVar[list[str]] = [  # type: ignore[misc]
+        "operation_id", "reason_code", "qty", "date", "stage", "note", "step",
+    ]  # fmt: skip
+
+    reason_code = ReasonChoiceField(ReasonList.CORRECTION, label=_("Reason"))
+    date = CorrectionDateField(label=_("Date"), required=False)  # none: keep
+    stage = ListChoiceField(ListName.STAGES, label=_("Stage"), required=False)
+
+    def __init__(
+        self,
+        *args: Any,
+        qty_label: Any,
+        least: int,
+        has_stage: bool,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["qty"] = log_qty(qty_label, least)
+        if not has_stage:
+            del self.fields["stage"]
+        self.order_fields(self.field_order)

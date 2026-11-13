@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Void and Correct (U1.4b §5.3, §5.4, AC19): one page for the two, with the
+  check step before Save. Never cached.
+{% endcomment %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ event_url }}">← {{ name }}</a></p>
+<h1 class="mb-4 text-2xl font-semibold">{{ title }}</h1>
+{% if notice and not summary %}<p class="alert alert-info mb-4" role="status">{{ notice }}</p>{% endif %}
+{% include "batches/_start_form.html" %}
+<a class="btn btn-outline btn-block mt-2" href="{{ event_url }}">{% translate "Cancel" %}</a>
+{% endblock %}

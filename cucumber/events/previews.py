@@ -3,18 +3,21 @@
 The check step runs the real `write_void` / `write_correction` inside a
 transaction that is always rolled back, so it can't disagree with the save.
 A refusal (`Refused`) passes through unchanged; nothing is ever written.
-
-Red until G3: the two previews are stubs.
 """
 
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from django.contrib.auth.models import User
+from django.db import transaction
+from django.db.models import QuerySet
 
-from cucumber.batches.models import Batch
+from cucumber.batches.models import Batch, BatchStatus
+from cucumber.core.audit import audited
+from cucumber.core.refusals import database_refusals
 from cucumber.events.models import Event
-from cucumber.events.services import Restated
+from cucumber.events.services import Restated, Saved, write_correction, write_void
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,73 @@ class FixPreview:
     changes: tuple[BatchChange, ...]
 
 
+class Preview(Exception):
+    """Carries the result out of the transaction so it rolls back."""
+
+    def __init__(self, result: FixPreview) -> None:
+        super().__init__("preview")
+        self.result = result
+
+
+def batches_with(batch_ids: set[int]) -> dict[int, Batch]:
+    return {
+        batch.pk: batch
+        for batch in Batch.objects.filter(pk__in=batch_ids).select_related("plant")
+    }
+
+
+def becomes(before: Batch, after: Batch) -> str | None:
+    if after.status == BatchStatus.VOIDED:
+        return "voided"
+    if before.status == BatchStatus.CLOSED and after.status == BatchStatus.OPEN:
+        return "open"
+    return None
+
+
+def fixed_by(fixes: QuerySet[Event]) -> list[Event]:
+    """The events these Void or Correction rows took back or restated."""
+    ids = {pk for fix in fixes if (pk := fix.voids_event_id or fix.corrects_event_id)}
+    return list(Event.objects.filter(pk__in=ids).order_by("id"))
+
+
+def preview_of(
+    recorded_by: User,
+    event_id: int,
+    write: Callable[[], Saved],
+) -> FixPreview:
+    """Run `write`, read what it changed, and roll everything back."""
+    target = Event.objects.filter(pk=event_id).first()
+    try:
+        with database_refusals(), audited(recorded_by), transaction.atomic():
+            # A missing event reaches the write, which refuses it in words.
+            ids = (
+                set(
+                    Event.objects.filter(operation_id=target.operation_id).values_list(
+                        "batch_id", flat=True
+                    )
+                )
+                if target
+                else set()
+            )
+            before = batches_with(ids)
+            saved = write()
+            made = Event.objects.filter(pk__in=saved.event_ids)
+            after = batches_with({event.batch_id for event in made} | ids)
+            changes = tuple(
+                BatchChange(
+                    batch,
+                    before[pk].live_count if pk in before else batch.live_count,
+                    batch.live_count,
+                    becomes(before[pk], batch) if pk in before else None,
+                )
+                for pk, batch in sorted(after.items())
+            )
+            raise Preview(FixPreview(tuple(fixed_by(made)), changes))
+    except Preview as done:
+        return done.result
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def preview_void(
     recorded_by: User,
     operation_id: uuid.UUID,
@@ -44,7 +114,12 @@ def preview_void(
     reason_code: str | None,
     note: str = "",
 ) -> FixPreview:
-    raise NotImplementedError("U1.4b G3")
+    """What voiding this event (and its whole operation) would change."""
+    return preview_of(
+        recorded_by,
+        event_id,
+        lambda: write_void(operation_id, recorded_by, event_id, reason_code, note),
+    )
 
 
 def preview_correction(
@@ -55,4 +130,11 @@ def preview_correction(
     restated: Restated,
     note: str = "",
 ) -> FixPreview:
-    raise NotImplementedError("U1.4b G3")
+    """What restating this event would change."""
+    return preview_of(
+        recorded_by,
+        event_id,
+        lambda: write_correction(
+            operation_id, recorded_by, event_id, reason_code, restated, note
+        ),
+    )

@@ -67,6 +67,7 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ("batches/models.py", "plant"): (2, FIELD),
     ("plants/models.py", "plant"): (1, FIELD),
     ("ids/lookup.py", "plant"): (2, FIELD + " (select_related)"),
+    ("events/previews.py", "plant"): (1, FIELD + " (select_related)"),
     ("ids/reading.py", "plant"): (
         1,
         "the ID kind (U0.8 reading.Kind), not a count unit",

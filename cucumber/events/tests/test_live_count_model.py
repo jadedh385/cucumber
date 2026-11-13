@@ -137,7 +137,8 @@ def try_a_correction(rng: random.Random, admin: User, kept: list[Kept]) -> None:
     qty = rng.randint(0, 15) if is_count else rng.randint(1, 6)
     replaced = Kept(target.id, target.at, target.action, qty if is_count else -qty)
     rest = [replaced if event is target else event for event in kept]
-    expected = expected_refusal(rest)
+    # U1.4b F10: restating the value it already has changes nothing.
+    expected = "correction_no_change" if replaced == target else expected_refusal(rest)
     restated: dict[str, Any] = {"counted_qty": qty} if is_count else {"qty_out": qty}
 
     try:
