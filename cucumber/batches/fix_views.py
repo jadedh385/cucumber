@@ -190,7 +190,9 @@ def event_void(request: HttpRequest, event_id: int) -> HttpResponse:
 
 def correct_shape(found: Event) -> fix_pages.Shape:
     effective = Event.objects.effective_events(found.batch_id)
-    current = next(each for each in effective if each.id == found.pk)
+    current = next((each for each in effective if each.id == found.pk), None)
+    if current is None:  # not counted any more: nothing left to correct
+        raise Http404
     return fix_pages.shape_of(found, current)
 
 

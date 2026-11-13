@@ -240,8 +240,3 @@ def correct_done(batch: Batch) -> str:
         "name": name_of(batch),
         "held": count_words(batch.count_unit, batch.live_count),
     }
-
-
-def done_by_words(event_staff_name: str) -> str:
-    """`Done by Mali.` in the check step, when it isn't the person saving."""
-    return _("Done by %(who)s.") % {"who": event_staff_name} if event_staff_name else ""

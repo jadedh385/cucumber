@@ -336,3 +336,13 @@ def test_ac20_the_history_costs_three_queries_for_a_supervisor_however_many_even
 
     assert "Not checked" in words(response)  # the Supervisor's branch really ran
     assert len(many) == len(few)
+
+
+def test_g4_correct_page_is_a_404_when_the_entry_is_no_longer_counted(
+    supervisor: User, fix_out: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Event.objects, "effective_events", lambda batch_id: [])
+
+    response = client(supervisor).get(correct_link(fix_out))
+
+    assert response.status_code == 404

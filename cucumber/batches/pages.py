@@ -193,7 +193,7 @@ def first_entry_words(refused: Refused) -> str:
 
 
 def entry_text(event: Event) -> str:
-    """`Out of 2026-11-10 14:02`."""
+    """`<Action> of <when>`, e.g. `Out of 2026-11-10 14:02`."""
     return _("%(action)s of %(when)s") % {
         "action": Action(event.action).label,
         "when": when_text(event.occurred_at),
