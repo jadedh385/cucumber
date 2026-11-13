@@ -173,7 +173,15 @@ def first_entry_words(refused: Refused) -> str:
 
     An id that no longer exists (a rolled-back backdated Split) gives no line.
     """
-    raise NotImplementedError("U1.4b G3")
+    if refused.rule != "batch_count_not_negative" or not refused.event_ids:
+        return ""
+    event = Event.objects.filter(pk=refused.event_ids[0]).first()
+    if event is None:
+        return ""
+    return _("First: %(action)s of %(when)s.") % {
+        "action": Action(event.action).label,
+        "when": when_text(event.occurred_at),
+    }
 
 
 def batch_history(batch: Batch) -> Table:

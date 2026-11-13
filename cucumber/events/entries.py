@@ -51,7 +51,7 @@ class LogEntry:
     order_id: str | None = None  # sale
     note: str = ""
     occurred_at: datetime | None = None
-    staff_id: int | None = None  # Done by (U1.4b); wired at G3
+    staff_id: int | None = None  # Done by (U1.4b)
 
 
 @dataclass(frozen=True)
@@ -140,6 +140,7 @@ def new_event(batch_id: int, entry: LogEntry) -> NewEvent:
         order_id=entry.order_id if is_sale else None,
         note=entry.note,
         occurred_at=entry.occurred_at,
+        staff_id=entry.staff_id,
     )
 
 

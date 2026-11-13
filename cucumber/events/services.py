@@ -387,7 +387,7 @@ def split(
     note: str,
     occurred_at: datetime | None = None,
     *,
-    staff_id: int | None = None,  # Done by (U1.4b); wired at G3
+    staff_id: int | None = None,
 ) -> Saved:
     """Move `qty` units into a new child batch, with a note saying why (Q7).
 
@@ -401,7 +401,7 @@ def split(
     def entries() -> list[NewEvent]:
         parent = lock_parent(batch_id)
         tidy = check_split(parent, qty, note)
-        return split_entries(parent, qty, tidy, occurred_at)
+        return split_entries(parent, qty, tidy, occurred_at, staff_id)
 
     # The child's location and stage are the parent's: carried, not picked.
     return save_operation(operation_id, recorded_by, entries, picked=False)
@@ -439,7 +439,11 @@ def lock_parent(batch_id: int) -> Batch:
 
 
 def split_entries(
-    parent: Batch, qty: int, note: str, occurred_at: datetime | None
+    parent: Batch,
+    qty: int,
+    note: str,
+    occurred_at: datetime | None,
+    staff_id: int | None = None,
 ) -> list[NewEvent]:
     """The split's two events: units out of `parent`, and into a new child."""
     child = NewBatch(
@@ -458,6 +462,7 @@ def split_entries(
             qty_out=qty,
             note=note,
             occurred_at=occurred_at,
+            staff_id=staff_id,
         ),
         NewEvent(
             Action.INTAKE,
@@ -465,6 +470,7 @@ def split_entries(
             qty_in=qty,
             stage_to=parent.stage_id,
             occurred_at=occurred_at,
+            staff_id=staff_id,
         ),
     ]
 
@@ -475,10 +481,12 @@ def close(
     batch_id: int,
     occurred_at: datetime | None = None,
     *,
-    staff_id: int | None = None,  # Done by (U1.4b); wired at G3
+    staff_id: int | None = None,
 ) -> Saved:
     """Close a batch at 0 with a `close` event (Q7)."""
-    entry = NewEvent(Action.CLOSE, batch_id=batch_id, occurred_at=occurred_at)
+    entry = NewEvent(
+        Action.CLOSE, batch_id=batch_id, occurred_at=occurred_at, staff_id=staff_id
+    )
     return save_operation(operation_id, recorded_by, [entry])
 
 
@@ -649,9 +657,12 @@ def write_correction(
     if Event.objects.filter(voids_event__in=originals).exists():
         raise refuse("event_not_correctable")
     check_reason(Action.CORRECTION, reason_code)
+    note = checked_free_note(note)
     rows = [
         (original, checked_values(original, restated)) for original, restated in fixes
     ]
+    if all(values == unchanged_values(original) for original, values in rows):
+        raise refuse("correction_no_change")
     fix_ids = [
         insert_event(
             operation_id,
@@ -675,10 +686,11 @@ def write_correction(
 def corrections_for(target: Event, changes: Restated) -> list[tuple[Event, Restated]]:
     """Each event to correct, with what changes on it.
 
-    A quantity fix of a split, transfer or quarantine is paired: the other
-    side gets the same quantity, so out still equals in (Q8).
+    A quantity or date fix of a split, transfer or quarantine is paired: the
+    other side gets the same quantity and date, so out still equals in and
+    both sides happened together (Q8, U1.4b F4).
     """
-    if not changes.moves_units:
+    if not changes.moves_units and changes.occurred_at is None:
         return [(target, changes)]
     sides = list(Event.objects.filter(operation_id=target.operation_id).order_by("id"))
     is_paired = len(sides) == 2 and any(s.action in PAIRED_ACTIONS for s in sides)
@@ -686,16 +698,16 @@ def corrections_for(target: Event, changes: Restated) -> list[tuple[Event, Resta
         return [(target, changes)]
     qty = changes.qty_out if changes.qty_out is not None else changes.qty_in
     return [
-        (side, changes if side.pk == target.pk else same_quantity(side, qty))
+        (side, changes if side.pk == target.pk else same_values(side, qty, changes))
         for side in sides
     ]
 
 
-def same_quantity(side: Event, qty: int | None) -> Restated:
-    """The other side of a paired fix: `qty` in its own direction."""
+def same_values(side: Event, qty: int | None, changes: Restated) -> Restated:
+    """The other side of a paired fix: `qty` in its own direction, and the date."""
     if side.qty_out > 0:
-        return Restated(qty_out=qty)
-    return Restated(qty_in=qty)
+        return Restated(qty_out=qty, occurred_at=changes.occurred_at)
+    return Restated(qty_in=qty, occurred_at=changes.occurred_at)
 
 
 def find_event(event_id: int) -> Event:
@@ -742,6 +754,11 @@ def current_values(original: Event) -> Effective:
     """The original as it counts now: its newest correction applied."""
     effective = Event.objects.effective_events(original.batch_id)
     return next(event for event in effective if event.id == original.pk)
+
+
+def unchanged_values(original: Event) -> dict[str, Any]:
+    """What a Correction row would hold if it restated nothing (U1.4b F10)."""
+    return restated_values(current_values(original), Restated())
 
 
 def restated_values(current: Effective, changes: Restated) -> dict[str, Any]:

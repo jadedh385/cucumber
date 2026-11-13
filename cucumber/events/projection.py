@@ -110,7 +110,7 @@ def goes_below_zero(events: Sequence[Effective]) -> bool:
     That covers an event's own date and every later point before the next
     count, which sets the total afresh.
     """
-    return any(step.after < 0 for step in running_totals(events))
+    return first_below_zero(events) is not None
 
 
 def first_below_zero(events: Sequence[Effective]) -> Effective | None:
@@ -119,7 +119,7 @@ def first_below_zero(events: Sequence[Effective]) -> Effective | None:
     The same walk as `goes_below_zero`, but naming the entry, so the refusal
     can say which one it breaks (AC14).
     """
-    raise NotImplementedError("U1.4b G3")
+    return next((step.event for step in running_totals(events) if step.after < 0), None)
 
 
 def is_quarantined(origin: str, events: Sequence[Effective]) -> bool:

@@ -108,7 +108,7 @@ MATRIX: tuple[Row, ...] = (
     ),
     Row(
         Permission.UNDO_OWN,
-        "Undo an entry they saved, within 10 minutes",
+        "Undo an entry they did or saved, within 10 minutes",
         WORKERS,
         narrowed_by="undo_not_yours, undo_too_late",
         built=Built.BOTH,
@@ -118,14 +118,14 @@ MATRIX: tuple[Row, ...] = (
         "Review events",
         REVIEWERS,
         narrowed_by="review_not_allowed",
-        built=Built.SERVICES,
+        built=Built.BOTH,
     ),
     Row(
         Permission.VOID_OR_CORRECT,
         "Void or correct an event",
         REVIEWERS,
         narrowed_by="fix_own_entry",
-        built=Built.SERVICES,
+        built=Built.BOTH,
     ),
     Row(
         Permission.REVIEW_VOIDS,
@@ -138,7 +138,7 @@ MATRIX: tuple[Row, ...] = (
         "Enter work done by another staff member",
         REVIEWERS,
         refused_as="staff_must_be_you",
-        built=Built.SERVICES,
+        built=Built.BOTH,
     ),
     Row(
         Permission.PLANT_LIFECYCLE,

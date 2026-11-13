@@ -19,7 +19,7 @@ from cucumber.core.refusals import refuse
 from cucumber.events.models import Event, Operation
 from cucumber.events.projection import (
     Effective,
-    goes_below_zero,
+    first_below_zero,
     is_quarantined,
     project,
 )
@@ -118,8 +118,9 @@ def refresh(batch: Batch, voided_at: datetime | None = None) -> None:
     `voided_at`, the batch becomes voided too (Q8).
     """
     effective = Event.objects.effective_events(batch.pk)
-    if goes_below_zero(effective):
-        raise refuse("batch_count_not_negative")
+    first = first_below_zero(effective)
+    if first is not None:
+        raise refuse("batch_count_not_negative", [first.id])
     is_voided = voided_at is not None or batch.status == BatchStatus.VOIDED
     columns = projected_columns(batch.origin, effective, is_voided)
     if voided_at is not None:
