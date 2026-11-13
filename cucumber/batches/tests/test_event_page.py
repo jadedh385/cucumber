@@ -243,9 +243,9 @@ def test_ac18_no_role_gets_the_403_page(
     )
 
 
-@pytest.mark.parametrize("page", ["", "void", "correct"])
-def test_s5_1_an_unknown_event_is_404(supervisor: User, page: str) -> None:
-    assert client(supervisor).get(event_page(999999, page)).status_code == 404
+@pytest.mark.parametrize("subpage", ["", "void", "correct"])  # not `page`: Playwright's
+def test_s5_1_an_unknown_event_is_404(supervisor: User, subpage: str) -> None:
+    assert client(supervisor).get(event_page(999999, subpage)).status_code == 404
 
 
 def test_s5_1_the_event_page_takes_no_post(supervisor: User, fix_out: int) -> None:
