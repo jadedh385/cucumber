@@ -726,7 +726,7 @@ def test_f5_another_tech_s_reopen_is_refused(
     response = client_of(other_tech).post(batch_page(batch, "reopen"), reopen_form())
 
     assert response.status_code == 200
-    assert "You can undo only entries you saved." in words(response)
+    assert "You can undo only entries you did or saved." in words(response)
     assert batch_of(batch).status == "closed"
 
 

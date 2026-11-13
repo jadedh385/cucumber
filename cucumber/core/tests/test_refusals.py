@@ -54,7 +54,7 @@ DESIGN_MESSAGES = {
     ),
     "fix_own_entry": "Another reviewer must fix an entry you did or saved.",
     "undo_not_yours": (
-        "You can undo only entries you saved. A reviewer fixes the others."
+        "You can undo only entries you did or saved. A reviewer fixes the others."
     ),
     "undo_too_late": (
         "Undo works for 10 minutes after saving. Ask a reviewer to fix this entry."
@@ -89,7 +89,6 @@ def test_each_rule_shows_its_design_message(rule: str, message: str) -> None:
         "events_append_only",
         "event_reason_matches_action",
         "batch_not_found",
-        "event_not_found",
         "plant_not_found",
         "event_one_batch",
         "operation_saved_by_other",

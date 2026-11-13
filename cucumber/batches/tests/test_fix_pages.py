@@ -37,7 +37,7 @@ from cucumber.batches.tests.test_batch_pages import (
 from cucumber.core.dates import BANGKOK, bangkok_today
 from cucumber.core.tests.stock import days_ago, live_count
 from cucumber.events.entries import LogEntry, log_entry
-from cucumber.events.models import Event
+from cucumber.events.models import Event, EventReview
 from cucumber.events.services import close, correct, split, void
 
 pytestmark = pytest.mark.django_db
@@ -608,3 +608,35 @@ def test_ac14_a_correction_that_leaves_a_later_out_short_names_it(
     assert said(response, "batch_count_not_negative")
     assert "First: Out of" in words(response)
     assert live_count(batch) == 5
+
+
+# ---------------------------------------------------------------- AC15 reviews
+def reviewers_of(event: int) -> list[int]:
+    return list(
+        EventReview.objects.filter(event_id=event).values_list("reviewer_id", flat=True)
+    )
+
+
+def test_ac15_a_supervisors_void_marks_the_techs_entry_reviewed(
+    supervisor: User, fix_out: int
+) -> None:
+    client(supervisor).post(event_page(fix_out, "void"), void_form())
+
+    assert reviewers_of(fix_out) == [supervisor.pk]
+
+
+def test_ac15_a_supervisors_correction_marks_the_techs_entry_reviewed(
+    supervisor: User, fix_out: int
+) -> None:
+    client(supervisor).post(event_page(fix_out, "correct"), correct_form(2))
+
+    assert reviewers_of(fix_out) == [supervisor.pk]
+
+
+def test_ac15_a_techs_undo_through_the_page_leaves_no_review(
+    tech: User, fix_out: int
+) -> None:
+    response = client(tech).post(event_page(fix_out, "void"), void_form())
+
+    assert Event.objects.filter(voids_event_id=fix_out).exists(), response.status_code
+    assert reviewers_of(fix_out) == []

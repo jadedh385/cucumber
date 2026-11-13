@@ -46,17 +46,12 @@ def form_of(name: str) -> dict[str, object]:
     return log_form(name, 1)
 
 
-@pytest.fixture
-def empty_batch(tech: User, fix_batch: int) -> int:
-    """PHL004 · B001 taken to 0, so Close is possible; Split needs units too."""
-    log_entry(
-        uuid.uuid4(), tech, fix_batch, LogEntry("out", 12, reason_code="out_given_away")
-    )
+def target(name: str, tech: User, fix_batch: int) -> int:
+    """The batch a page works on; only Close needs it taken to 0 first."""
+    if name == "close":
+        out = LogEntry("out", 12, reason_code="out_given_away")
+        log_entry(uuid.uuid4(), tech, fix_batch, out)
     return fix_batch
-
-
-def target(name: str, fix_batch: int, empty_batch: int) -> int:
-    return empty_batch if name == "close" else fix_batch
 
 
 # ---------------------------------------------------------- who sees the field
@@ -65,27 +60,23 @@ def target(name: str, fix_batch: int, empty_batch: int) -> int:
 def test_ac16_a_reviewer_sees_done_by_on_every_page_that_saves_work(
     name: str,
     person: str,
+    tech: User,
     fix_batch: int,
     fix_plant: int,
-    empty_batch: int,
     request: pytest.FixtureRequest,
 ) -> None:
     who = request.getfixturevalue(person)
 
-    response = client(who).get(
-        page_of(name, target(name, fix_batch, empty_batch), fix_plant)
-    )
+    response = client(who).get(page_of(name, target(name, tech, fix_batch), fix_plant))
 
     assert "staff_id" in field_names(response)
 
 
 @pytest.mark.parametrize("name", PAGES)
 def test_ac16_a_tech_has_no_done_by_field(
-    name: str, tech: User, fix_batch: int, fix_plant: int, empty_batch: int
+    name: str, tech: User, fix_batch: int, fix_plant: int
 ) -> None:
-    response = client(tech).get(
-        page_of(name, target(name, fix_batch, empty_batch), fix_plant)
-    )
+    response = client(tech).get(page_of(name, target(name, tech, fix_batch), fix_plant))
 
     assert response.status_code == 200
     assert "staff_id" not in field_names(response)
@@ -118,9 +109,8 @@ def test_ac16_a_supervisor_logs_work_done_by_a_tech(
     tech: User,
     fix_batch: int,
     fix_plant: int,
-    empty_batch: int,
 ) -> None:
-    batch = target(name, fix_batch, empty_batch)
+    batch = target(name, tech, fix_batch)
     form = form_of(name) | {"staff_id": str(tech.pk)}
     before = set(Event.objects.values_list("pk", flat=True))
 

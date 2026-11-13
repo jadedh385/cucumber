@@ -332,6 +332,7 @@ def test_ac20_the_history_costs_three_queries_for_a_supervisor_however_many_even
             LogEntry("out", 1, reason_code="out_given_away"),
         )
     with CaptureQueriesContext(connection) as many:
-        reader.get(batch_page(fix_batch))
+        response = reader.get(batch_page(fix_batch))
 
+    assert "Not checked" in words(response)  # the Supervisor's branch really ran
     assert len(many) == len(few)
