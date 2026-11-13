@@ -113,6 +113,15 @@ def goes_below_zero(events: Sequence[Effective]) -> bool:
     return any(step.after < 0 for step in running_totals(events))
 
 
+def first_below_zero(events: Sequence[Effective]) -> Effective | None:
+    """The first event whose point the total is below zero at, else None (U1.4b F1).
+
+    The same walk as `goes_below_zero`, but naming the entry, so the refusal
+    can say which one it breaks (AC14).
+    """
+    raise NotImplementedError("U1.4b G3")
+
+
 def is_quarantined(origin: str, events: Sequence[Effective]) -> bool:
     """A quarantine batch stays quarantined until a `release` (D-02)."""
     return origin == QUARANTINE_ORIGIN and not any(

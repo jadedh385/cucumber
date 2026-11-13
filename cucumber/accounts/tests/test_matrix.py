@@ -30,10 +30,10 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.SPLIT_CLOSE_LOSS, {A, S, T}, Built.BOTH),  # U1.3 design §9
     (Permission.RELEASE_QUARANTINE, {A, S, T}, Built.SERVICES),
     (Permission.UNDO_OWN, {A, S, T}, Built.BOTH),  # U1.3: the Reopen page
-    (Permission.REVIEW_EVENTS, {A, S}, Built.SERVICES),
-    (Permission.VOID_OR_CORRECT, {A, S}, Built.SERVICES),
+    (Permission.REVIEW_EVENTS, {A, S}, Built.BOTH),  # U1.4b: "Not checked"
+    (Permission.VOID_OR_CORRECT, {A, S}, Built.BOTH),  # U1.4b: Correct page
     (Permission.REVIEW_VOIDS, {A}, Built.SERVICES),
-    (Permission.ENTER_FOR_OTHERS, {A, S}, Built.SERVICES),
+    (Permission.ENTER_FOR_OTHERS, {A, S}, Built.BOTH),  # U1.4b: Done by
     (Permission.PLANT_LIFECYCLE, {A}, Built.BOTH),  # U1.2 design §9
     (Permission.RECLASSIFY_GENUS, {A}, Built.SERVICES),
     # U1.1 design §12: four rows, after the other plant rows (G2's order).
@@ -196,3 +196,11 @@ def test_nothing_gives_a_user_a_group_with_add_or_set() -> None:
     ]
 
     assert found == []
+
+
+def test_u1_4b_f12_the_undo_row_says_did_or_saved() -> None:
+    """The Undo row's words follow the Void tree: the person it is done by too."""
+    assert (
+        row_of(Permission.UNDO_OWN).label
+        == "Undo an entry they did or saved, within 10 minutes"
+    )

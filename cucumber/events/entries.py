@@ -51,6 +51,7 @@ class LogEntry:
     order_id: str | None = None  # sale
     note: str = ""
     occurred_at: datetime | None = None
+    staff_id: int | None = None  # Done by (U1.4b); wired at G3
 
 
 @dataclass(frozen=True)

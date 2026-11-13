@@ -386,6 +386,8 @@ def split(
     qty: int,
     note: str,
     occurred_at: datetime | None = None,
+    *,
+    staff_id: int | None = None,  # Done by (U1.4b); wired at G3
 ) -> Saved:
     """Move `qty` units into a new child batch, with a note saying why (Q7).
 
@@ -472,6 +474,8 @@ def close(
     recorded_by: User,
     batch_id: int,
     occurred_at: datetime | None = None,
+    *,
+    staff_id: int | None = None,  # Done by (U1.4b); wired at G3
 ) -> Saved:
     """Close a batch at 0 with a `close` event (Q7)."""
     entry = NewEvent(Action.CLOSE, batch_id=batch_id, occurred_at=occurred_at)

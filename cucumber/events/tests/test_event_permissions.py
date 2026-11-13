@@ -224,11 +224,11 @@ def test_a_tech_cannot_undo_someone_else_s_entry(
     assert voids_of(entry) == 0
 
 
-def test_a_tech_cannot_undo_work_a_supervisor_saved_for_them(
-    stock: int, supervisor: User, tech: User
+def test_a_tech_cannot_undo_work_neither_done_nor_saved_by_them(
+    stock: int, supervisor: User, tech: User, other_tech: User
 ) -> None:
-    """Undo is for entries you saved (`recorded_by`), not only did."""
-    entry = log(supervisor, stock, "out", qty_out=1, staff_id=tech.pk)
+    """Undo is for entries you did or saved (U1.4b F12), nobody else's."""
+    entry = log(supervisor, stock, "out", qty_out=1, staff_id=other_tech.pk)
 
     with refused("undo_not_yours"):
         void(tech, entry, VOID_REASON)

@@ -37,7 +37,7 @@ pytestmark = pytest.mark.django_db
 STEPS = 30
 SEEDS = [1, 2, 3, 4]
 START = 10
-NEEDS = {
+NEEDS: dict[str, dict[str, Any]] = {
     "contamination": {"reason_code": "contamination_fungal"},
     "out": {"reason_code": "out_given_away"},
     "loss": {"reason_code": "loss_rot"},
