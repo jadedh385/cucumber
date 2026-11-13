@@ -136,6 +136,10 @@ PAGE_ROWS = {
     "batch_out": Permission.LOG_WORK,
     "batch_sale": Permission.LOG_WORK,
     "batch_loss": Permission.SPLIT_CLOSE_LOSS,
+    # U1.4b design §5.1, §7: the event page and the two fix pages.
+    "event": Permission.VIEW_PLANTS,
+    "event_void": Permission.UNDO_OWN,
+    "event_correct": Permission.VOID_OR_CORRECT,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

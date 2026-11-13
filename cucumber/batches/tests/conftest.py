@@ -75,3 +75,28 @@ def refusal_of(call: Callable[[], object]) -> Refused:
 
 def close_event_of(batch: int) -> int:
     return Event.objects.get(batch_id=batch, action="close").pk
+
+
+# ------------------------------------------------ U1.4b: the Void and Correct pages
+@pytest.fixture
+def fix_plant(user: int) -> int:
+    """A Portfolio plant, PHL004, so its batches read `PHL004 · Bnnn`."""
+    from cucumber.plants.tests.conftest import plant_in
+
+    return plant_in("portfolio", user, sku="PHL004")
+
+
+@pytest.fixture
+def fix_batch(tech: User, fix_plant: int) -> int:
+    """PHL004 · B001: 12 vessels, Lab at P2, started by the Tech."""
+    return started(tech, fix_plant)
+
+
+@pytest.fixture
+def fix_out(tech: User, fix_batch: int) -> int:
+    """An Out of 3 vessels by the Tech, today: the batch holds 9."""
+    from cucumber.events.entries import LogEntry, log_entry
+
+    entry = LogEntry("out", 3, reason_code="out_given_away")
+    [event] = log_entry(uuid.uuid4(), tech, fix_batch, entry).event_ids
+    return event

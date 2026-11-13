@@ -56,7 +56,12 @@ def check_start(start: Start) -> None:
 
 
 def start_batch(
-    operation_id: uuid.UUID, by: User, plant_id: int, start: Start
+    operation_id: uuid.UUID,
+    by: User,
+    plant_id: int,
+    start: Start,
+    *,
+    staff_id: int | None = None,  # Done by (U1.4b); wired at G3
 ) -> Saved:
     """A new `intake` batch for the plant, with its opening Intake (§4.1)."""
     check_start(start)

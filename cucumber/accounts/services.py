@@ -109,6 +109,11 @@ def active_workers(user_ids: Collection[int]) -> frozenset[int]:
     )
 
 
+def worker_choices() -> list[tuple[int, str]]:
+    """(id, name) of the active staff whose role may log work, by name (U1.4b §5.5)."""
+    raise NotImplementedError("U1.4b G3")
+
+
 def members_of(role: str) -> frozenset[int]:
     """The ids of every user in the role's group."""
     return frozenset(

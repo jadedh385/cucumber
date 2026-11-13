@@ -19,6 +19,7 @@ from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.services import EmptyBatch
 from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
 from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
+from cucumber.core.refusals import Refused
 from cucumber.events.entries import LogEntry, Outcome
 from cucumber.events.models import Action, Event
 from cucumber.events.projection import count_differences
@@ -165,6 +166,14 @@ def detail_text(batch: Batch, event: Event) -> str:
     else:
         parts = [event.reason.label if event.reason else "", event.note]
     return " · ".join(part for part in parts if part) or "—"
+
+
+def first_entry_words(refused: Refused) -> str:
+    """ "First: Out of 2026-11-10 14:02." for a below-zero refusal, else "" (U1.4b F1).
+
+    An id that no longer exists (a rolled-back backdated Split) gives no line.
+    """
+    raise NotImplementedError("U1.4b G3")
 
 
 def batch_history(batch: Batch) -> Table:
