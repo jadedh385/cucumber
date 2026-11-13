@@ -324,7 +324,7 @@ def test_ac20_the_history_costs_three_queries_for_a_supervisor_however_many_even
     with CaptureQueriesContext(connection) as few:
         reader.get(batch_page(fix_batch))
 
-    for _ in range(12):
+    for _ in range(8):  # the batch holds 9 after fix_out
         log_entry(
             uuid.uuid4(),
             tech,

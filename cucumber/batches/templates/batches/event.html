@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  One entry (U1.4b §5.2): its facts and, only where they would be allowed, a
+  Void and a Correct button. Never cached.
+{% endcomment %}
+{% block title %}{{ detail.title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ batch_url }}">← {{ name }}</a></p>
+{% include "kit/detail.html" %}
+{% if shows_checked %}<p class="mt-4">{% if is_checked %}{% translate "Checked: yes" %}{% else %}{% translate "Checked: not yet" %}{% endif %}</p>{% endif %}
+{% if voided %}<p class="mt-2">{{ voided }}</p>{% endif %}
+{% if corrected %}<p class="mt-2">{{ corrected }}</p>{% endif %}
+{% if is_undo %}<p class="mt-4">{% translate "You can void your own entry for 10 minutes after saving." %}</p>{% endif %}
+<div class="mt-6 flex flex-wrap gap-2">
+  {% if can_void %}<a class="btn btn-outline min-h-11" href="{{ void_url }}">{% translate "Void" %}</a>{% endif %}
+  {% if can_correct %}<a class="btn btn-outline min-h-11" href="{{ correct_url }}">{% translate "Correct" %}</a>{% endif %}
+</div>
+{% endblock %}

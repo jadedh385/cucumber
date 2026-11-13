@@ -8,7 +8,7 @@ from datetime import date, datetime, time
 from typing import Any
 
 from django.contrib.auth.models import User
-from django.db.models import Max
+from django.db.models import Exists, Max, OuterRef
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import Promise
@@ -19,9 +19,9 @@ from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.services import EmptyBatch
 from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
 from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
-from cucumber.core.refusals import Refused
+from cucumber.core.refusals import Refused, refuse
 from cucumber.events.entries import LogEntry, Outcome
-from cucumber.events.models import Action, Event
+from cucumber.events.models import Action, Event, EventReview
 from cucumber.events.projection import count_differences
 from cucumber.ids.formats import batch_short_name, plant_id
 from cucumber.plants.models import Plant, PlantStatus
@@ -69,6 +69,17 @@ def what_it_holds(batch: Batch) -> str:
 
 def who_text(account: User) -> str:
     return account.first_name or account.email
+
+
+def done_by_text(event: Event) -> str:
+    """`Mali`, or `Mali (entered by Somchai)` when someone else typed it (N7)."""
+    who = who_text(event.staff)
+    if event.recorded_by_id in (None, event.staff_id):
+        return who
+    return _("%(who)s (entered by %(typist)s)") % {
+        "who": who,
+        "typist": who_text(event.recorded_by),
+    }
 
 
 def when_text(moment: datetime) -> str:
@@ -178,22 +189,63 @@ def first_entry_words(refused: Refused) -> str:
     event = Event.objects.filter(pk=refused.event_ids[0]).first()
     if event is None:
         return ""
-    return _("First: %(action)s of %(when)s.") % {
+    return _("First: %(entry)s.") % {"entry": entry_text(event)}
+
+
+def entry_text(event: Event) -> str:
+    """`Out of 2026-11-10 14:02`."""
+    return _("%(action)s of %(when)s") % {
         "action": Action(event.action).label,
         "when": when_text(event.occurred_at),
     }
 
 
-def batch_history(batch: Batch) -> Table:
+def later_entries_words(refused: Refused) -> str:
+    """The entries that block a Void, by action and date (U1.4b §6)."""
+    if refused.rule != "void_has_later_events" or not refused.event_ids:
+        return ""
+    later = Event.objects.filter(pk__in=refused.event_ids).order_by("occurred_at", "id")
+    return _("Later entries: %(entries)s.") % {
+        "entries": ", ".join(entry_text(event) for event in later)
+    }
+
+
+def explained(refused: Refused) -> Refused:
+    """The refusal as the page says it: a reason from the wrong list gets the
+    reason words (the service's own rule is internal), and an entry or entries
+    it is about are added."""
+    if refused.rule == "event_reason_matches_action":
+        return refuse("reason_wrong_list")
+    line = first_entry_words(refused) or later_entries_words(refused)
+    if not line:
+        return refused
+    return Refused(refused.rule, f"{refused.message} {line}", refused.event_ids)
+
+
+def action_text(event: Event, is_voided: bool, is_unchecked: bool) -> str:
+    """`Out`, `Out (voided)` or `Out · Not checked` (AC17)."""
+    label = str(Action(event.action).label)
+    if is_voided:
+        return _("%(action)s (voided)") % {"action": label}
+    return f"{label} · {_('Not checked')}" if is_unchecked else label
+
+
+def batch_history(batch: Batch, *, marks_unchecked: bool = False) -> Table:
     """The batch's events, newest first; a voided one says so (§5.2, §5.4).
 
-    Three queries however many events: the events, the voided ids, and the
-    effective events the count differences come from (AC20).
+    Three queries however many events: the events (with the review mark as an
+    `Exists`, for a reviewer), the voided ids, and the effective events the
+    count differences come from (AC20).
     """
+    found = Event.objects.filter(batch_id=batch.pk)
+    if marks_unchecked:
+        found = found.annotate(
+            is_reviewed=Exists(EventReview.objects.filter(event=OuterRef("pk")))
+        )
     events = list(
-        Event.objects.filter(batch_id=batch.pk)
-        .select_related("staff", "reason", "sale_channel")
-        .order_by("-occurred_at", "-id")
+        found.select_related("staff", "recorded_by", "reason", "sale_channel").order_by(
+            "-occurred_at", "-id"
+        )
     )
     voided = set(
         Event.objects.filter(batch_id=batch.pk, voids_event__isnull=False).values_list(
@@ -206,14 +258,16 @@ def batch_history(batch: Batch) -> Table:
             cells=(
                 when_text(event.occurred_at),
                 week_of(event.occurred_at),
-                _("%(action)s (voided)") % {"action": Action(event.action).label}
-                if event.pk in voided
-                else str(Action(event.action).label),
+                action_text(
+                    event,
+                    event.pk in voided,
+                    marks_unchecked and not getattr(event, "is_reviewed", True),
+                ),
                 quantity_text(event, batch.count_unit, differences) or "—",
                 detail_text(batch, event),
-                who_text(event.staff),
+                done_by_text(event),
             ),
-            href="",
+            href=reverse("event", args=[event.pk]),
         )
         for event in events
     )

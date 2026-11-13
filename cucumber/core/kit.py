@@ -77,6 +77,7 @@ WIDGET_CLASSES = {
     "textarea": "textarea w-full",
     "select": "select w-full",
     "weekselect": "select w-full",
+    "date": "input w-full",
     "radioselect": "radio",
     "checkbox": "checkbox",
 }
@@ -215,6 +216,17 @@ class PickedDateField(forms.TypedChoiceField):
             raise ValidationError(message_for("event_not_in_future"), code="future")
         if day < today - timedelta(days=ENTRY_WINDOW_DAYS):
             raise ValidationError(message_for("event_within_7_days"), code="too_old")
+
+
+class CorrectionDateField(forms.DateField):
+    """A day for a reviewer's Correction: up to today, no 7-day floor (U1.4b F8)."""
+
+    widget = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+
+    def validate(self, value: date | None) -> None:
+        super().validate(value)
+        if value is not None and value > bangkok_today():
+            raise ValidationError(message_for("event_not_in_future"), code="future")
 
 
 def eight_days(today: date) -> list[tuple[str, str]]:

@@ -65,7 +65,7 @@ def becomes(before: Batch, after: Batch) -> str | None:
 
 def fixed_by(fixes: QuerySet[Event]) -> list[Event]:
     """The events these Void or Correction rows took back or restated."""
-    ids = [fix.voids_event_id or fix.corrects_event_id for fix in fixes]
+    ids = {pk for fix in fixes if (pk := fix.voids_event_id or fix.corrects_event_id)}
     return list(Event.objects.filter(pk__in=ids).order_by("id"))
 
 
@@ -78,25 +78,30 @@ def preview_of(
     target = Event.objects.filter(pk=event_id).first()
     try:
         with database_refusals(), audited(recorded_by), transaction.atomic():
-            sides = Event.objects.filter(
-                operation_id=target.operation_id if target else None
+            # A missing event reaches the write, which refuses it in words.
+            ids = (
+                set(
+                    Event.objects.filter(operation_id=target.operation_id).values_list(
+                        "batch_id", flat=True
+                    )
+                )
+                if target
+                else set()
             )
-            ids = {event.batch_id for event in sides}
-            before = {pk: (b.live_count, b) for pk, b in batches_with(ids).items()}
+            before = batches_with(ids)
             saved = write()
             made = Event.objects.filter(pk__in=saved.event_ids)
             after = batches_with({event.batch_id for event in made} | ids)
             changes = tuple(
                 BatchChange(
                     batch,
-                    before[pk][0] if pk in before else batch.live_count,
+                    before[pk].live_count if pk in before else batch.live_count,
                     batch.live_count,
-                    becomes(before[pk][1], batch) if pk in before else None,
+                    becomes(before[pk], batch) if pk in before else None,
                 )
                 for pk, batch in sorted(after.items())
             )
-            originals = tuple(fixed_by(made))
-            raise Preview(FixPreview(originals, changes))
+            raise Preview(FixPreview(tuple(fixed_by(made)), changes))
     except Preview as done:
         return done.result
     raise AssertionError("unreachable")  # pragma: no cover

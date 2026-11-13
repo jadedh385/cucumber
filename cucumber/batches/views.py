@@ -20,6 +20,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from cucumber.accounts.permissions import Permission, allowed_for, may, standing
 from cucumber.accounts.views import signed_in_user
 from cucumber.batches import pages
+from cucumber.batches.answers import refused_on
 from cucumber.batches.forms import (
     LOG_FORMS,
     CloseForm,
@@ -30,7 +31,7 @@ from cucumber.batches.forms import (
 )
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.services import Start, check_start, empty_but_open, start_batch
-from cucumber.core.answers import answer_refused, refused_on
+from cucumber.core.answers import answer_refused
 from cucumber.core.refusals import Refused, refuse, said
 from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.events.entries import REASONED, LogEntry, check_log, log_entry
@@ -56,6 +57,19 @@ LOG_PAGE = "batches/log.html"
 LOG_FORM = START_FORM  # the same check, Save and Change form
 # Loss has its own row (`SPLIT_CLOSE_LOSS`), so its own view (U1.4a §5.1).
 WORK_ACTIONS = (Action.COUNT, Action.CONTAMINATION, Action.OUT, Action.SALE)
+
+
+def done_by(request: HttpRequest) -> dict[str, bool]:
+    """Forms for a reviewer get "Done by"; a Tech's has no such field (AC16)."""
+    who = standing(signed_in_user(request))
+    return {"can_enter_for_others": may(who.role, Permission.ENTER_FOR_OTHERS)}
+
+
+def with_done_by(request: HttpRequest, form: Any, summary: str) -> str:
+    """The check step adds "Done by Mali." when the work isn't the saver's."""
+    if form.done_by in (None, signed_in_user(request).pk):
+        return summary
+    return f"{summary} {_('Done by %(who)s.') % {'who': form.done_by_name()}}"
 
 
 def batch_or_404(batch_id: int) -> Batch:
@@ -120,7 +134,9 @@ def check_step(request: HttpRequest, plant: Plant, form: StartForm) -> HttpRespo
         return answer_refused(request, START_PAGE, START_FORM, context)
     location = Location.objects.get(pk=data["location"]).label
     container = ContainerType.objects.get(pk=data["container_type"]).label
-    context["summary"] = pages.start_summary(plant, data, location, container)
+    context["summary"] = with_done_by(
+        request, form, pages.start_summary(plant, data, location, container)
+    )
     if is_htmx(request):
         return render(request, START_FORM, context)
     return render(request, START_PAGE, context)
@@ -133,9 +149,9 @@ def batch_start(request: HttpRequest, plant_id: int) -> HttpResponse:
     """`/plants/<id>/batches/new/`: Start, with the check step (§5.3)."""
     plant = get_object_or_404(Plant.objects.select_related("genus"), pk=plant_id)
     if request.method != "POST":
-        form = StartForm(initial=StartForm.fresh(step="check"))
+        form = StartForm(initial=StartForm.fresh(step="check"), **done_by(request))
         return render(request, START_PAGE, start_context(request, plant, form))
-    form = StartForm(request.POST)
+    form = StartForm(request.POST, **done_by(request))
     context = start_context(request, plant, form)
     if form.is_valid():
         step = form.cleaned_data["step"]
@@ -152,6 +168,7 @@ def batch_start(request: HttpRequest, plant_id: int) -> HttpResponse:
                 signed_in_user(request),
                 plant.pk,
                 start_from(form),
+                staff_id=form.done_by,
             )
         except Refused as refusal:
             refused_on(form, refusal)
@@ -237,7 +254,9 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "split_url": pages.batch_url(found.pk, "batch_split"),
         "close_url": pages.batch_url(found.pk, "batch_close"),
         "reopen_url": pages.batch_url(found.pk, "batch_reopen"),
-        "history": pages.batch_history(found),
+        "history": pages.batch_history(
+            found, marks_unchecked=may(role, Permission.REVIEW_EVENTS)
+        ),
     }
     return render(request, "batches/batch.html", context)
 
@@ -273,6 +292,7 @@ def entry_from(action: str, form: LogForm) -> LogEntry:
         order_id=data.get("order_id"),
         note=data["note"],
         occurred_at=pages.occurred_at(data["date"]),
+        staff_id=form.done_by,
     )
 
 
@@ -297,7 +317,8 @@ def check_log_step(
     except Refused as refusal:
         refused_on(form, refusal)
         return answer_refused(request, LOG_PAGE, LOG_FORM, context)
-    context["summary"] = pages.log_summary(batch, entry, outcome, extra_words(entry))
+    summary = pages.log_summary(batch, entry, outcome, extra_words(entry))
+    context["summary"] = with_done_by(request, form, summary)
     return render(request, LOG_FORM if is_htmx(request) else LOG_PAGE, context)
 
 
@@ -306,9 +327,9 @@ def log_page(request: HttpRequest, batch_id: int, action: str) -> HttpResponse:
     found = batch_or_404(batch_id)
     form_class = LOG_FORMS[action]
     if request.method != "POST":
-        form = form_class(initial=form_class.fresh(step="check"))
+        form = form_class(initial=form_class.fresh(step="check"), **done_by(request))
         return render(request, LOG_PAGE, log_context(request, found, form, action))
-    form = form_class(request.POST)
+    form = form_class(request.POST, **done_by(request))
     context = log_context(request, found, form, action)
     if form.is_valid():
         step = form.cleaned_data["step"]
@@ -368,11 +389,11 @@ def batch_split(request: HttpRequest, batch_id: int) -> HttpResponse:
         % {"name": pages.name_of(found), "held": pages.count_text(found)}
     }
     if request.method != "POST":
-        form = SplitForm(initial=SplitForm.fresh())
+        form = SplitForm(initial=SplitForm.fresh(), **done_by(request))
         return render(
             request, SPLIT_PAGE, page_context(request, found, form, **context)
         )
-    form = SplitForm(request.POST)
+    form = SplitForm(request.POST, **done_by(request))
     if form.is_valid():
         data = form.cleaned_data
         try:
@@ -383,6 +404,7 @@ def batch_split(request: HttpRequest, batch_id: int) -> HttpResponse:
                 data["qty"],
                 data["note"],
                 pages.occurred_at(data["date"]),
+                staff_id=form.done_by,
             )
         except Refused as refusal:
             refused_on(form, refusal)
@@ -432,13 +454,13 @@ def batch_close(request: HttpRequest, batch_id: int) -> HttpResponse:
     found = batch_or_404(batch_id)
     ask = _("Close %(name)s? It is at 0.") % {"name": pages.name_of(found)}
     if request.method != "POST":
-        form = CloseForm(initial=CloseForm.fresh())
+        form = CloseForm(initial=CloseForm.fresh(), **done_by(request))
         why = cannot_close(found)
         context = page_context(
             request, found, form, ask=ask, stuck=why is not None, stuck_text=why
         )
         return render(request, CLOSE_PAGE, context)
-    form = CloseForm(request.POST)
+    form = CloseForm(request.POST, **done_by(request))
     is_stuck = False
     if form.is_valid():
         data = form.cleaned_data
@@ -448,6 +470,7 @@ def batch_close(request: HttpRequest, batch_id: int) -> HttpResponse:
                 signed_in_user(request),
                 found.pk,
                 pages.occurred_at(data["date"]),
+                staff_id=form.done_by,
             )
         except Refused as refusal:
             is_stuck = not refused_on(form, refusal)

@@ -7,6 +7,7 @@ no field and is always saved as themselves. The field is `staff_id`.
 Red until G3: no form has the field, and the services take no `staff_id`.
 """
 
+import re
 import uuid
 
 import pytest
@@ -93,7 +94,9 @@ def test_s5_5_the_choice_is_me_first_then_active_workers_by_name(
     page = client(supervisor).get(batch_page(fix_batch, "out")).content.decode()
     choice = page[page.index('name="staff_id"') :]
     choice = choice[: choice.index("</select>")]
-    options = [o.split("<")[0].strip() for o in choice.split(">")[1:] if o.strip()]
+    options = [
+        text.strip() for text in re.findall(r"<option[^>]*>([^<]*)</option>", choice)
+    ]
 
     assert options[0] == "Me"
     assert {"tech_1", "tech_2", "supervisor_1"} <= set(options)
