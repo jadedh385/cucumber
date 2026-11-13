@@ -13,8 +13,10 @@ set in the design.
 
 import sys
 import uuid
+from collections.abc import Callable
 
 import timing_u0_10a as t  # noqa: E402
+from django.contrib.auth.models import User  # noqa: E402
 from django.db import connection  # noqa: E402
 from django.urls import reverse  # noqa: E402
 
@@ -30,6 +32,15 @@ ENTRIES = {
     "Sale": LogEntry("sale", 1, sale_channel="shopify", order_id="SO-TIMING"),
     "Loss": LogEntry("loss", 1, reason_code="loss_rot"),
 }
+
+
+def saver(by: User, batch_ids: list[int], entry: LogEntry) -> Callable[[int], object]:
+    """The save for run `n`: one entry on the n-th batch."""
+
+    def save(n: int) -> object:
+        return log_entry(uuid.uuid4(), by, batch_ids[n], entry)
+
+    return save
 
 
 def save_row(name: str, summary: base.Summary) -> str:
@@ -70,20 +81,13 @@ def main() -> None:
                     reverse(f"batch_{action}", args=[busy]),
                 )
             )
-        # Each action gets its own batches, six apart, so no batch runs dry.
+        # Each action gets its own batches, five apart, so no batch runs dry.
         save_rows = ["| Save | Median | p95 |", "|---|--:|--:|"]
         for number, (name, entry) in enumerate(ENTRIES.items()):
             ids = typical[number::5]
-            summary = base.timed(
-                lambda n, ids=ids, entry=entry: log_entry(
-                    uuid.uuid4(), staff.tech, ids[n], entry
-                ),
-                RUNS,
-            )
+            summary = base.timed(saver(staff.tech, ids, entry), RUNS)
             save_rows.append(save_row(f"{name}, typical batch", summary))
-        summary = base.timed(
-            lambda n: log_entry(uuid.uuid4(), staff.tech, busy, ENTRIES["Count"]), RUNS
-        )
+        summary = base.timed(saver(staff.tech, [busy] * RUNS, ENTRIES["Count"]), RUNS)
         save_rows.append(save_row("Count, busy batch", summary))
     sys.stdout.write(
         "## Pages\n\n"
