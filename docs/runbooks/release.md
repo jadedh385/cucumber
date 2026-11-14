@@ -215,6 +215,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U1.4a too: stop the app before the deploy** (`dc stop app`), staging first. Migrations `events 0003` (sale columns, a reason for every Contamination and Out) and `references 0010`–`0012` (sale channels, two reason lists) are quick; no flag. `0003` refuses to apply while a Contamination or Out has no reason (production: 0 rows, 2026-11-13). Its undo refuses while a Sale exists (`SELECT count(*) FROM events WHERE action = 'sale'`; stop the app first). To rehearse, restore the copy taken before the first deploy that had the migrations, not a later one ([U1.4a G6](../roadmap/units/u1.4a-g6-release.md)).
 
+**U1.4b: code only, no migration, no flag.** Deploy as usual; staging already runs the build ([U1.4b G6](../roadmap/units/u1.4b-g6-release.md)).
+
 **U0.7 only: everyone is signed out once.** The new login backend
 (`AuditedRehashBackend`) replaces the old one, and Django ends any session made
 through a backend that is no longer listed. Each person logs in again after the
