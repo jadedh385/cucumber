@@ -62,10 +62,14 @@ def main() -> None:
     # only in the Lab, so start real Lab batches (an intake each, with a stage).
     plant = base.column("SELECT id FROM plants ORDER BY id LIMIT 1")[0]
     lab = [
-        start_batch(uuid.uuid4(), staff.tech, plant, a_start(qty=START_QTY)).batch_ids[0]
+        start_batch(uuid.uuid4(), staff.tech, plant, a_start(qty=START_QTY)).batch_ids[
+            0
+        ]
         for _ in range(STARTED_BY_US)
     ]
-    busy = start_batch(uuid.uuid4(), staff.tech, plant, a_start(qty=START_QTY)).batch_ids[0]
+    busy = start_batch(
+        uuid.uuid4(), staff.tech, plant, a_start(qty=START_QTY)
+    ).batch_ids[0]
     for _ in range(BUSY_EVENTS):
         log_entry(uuid.uuid4(), staff.tech, busy, LogEntry("count", START_QTY))
     # Five runs' worth of typical batches per save kind; none is the busy one.
