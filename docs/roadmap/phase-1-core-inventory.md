@@ -89,6 +89,7 @@ subculture) — depth features follow in Phase 2.
   before they are multiplied.
 - **Acceptance:** all-or-nothing (a failure creates no partial children);
   contaminated units leave the parent; parent can't go negative.
+- **Unit files:** [spec (G0 passed)](units/u1.5-spec.md) · [design note (G1 passed)](units/u1.5-design.md)
 - **Gate focus:** G2 transaction-rollback test · G5 Staff runs a real
   subculture session with the phone.
 

@@ -18,6 +18,7 @@ from cucumber.core.audit import audited
 from cucumber.core.refusals import database_refusals
 from cucumber.events.models import Event
 from cucumber.events.services import Restated, Saved, write_correction, write_void
+from cucumber.events.subculture import Session
 
 
 @dataclass(frozen=True)
@@ -120,6 +121,25 @@ def preview_void(
         event_id,
         lambda: write_void(operation_id, recorded_by, event_id, reason_code, note),
     )
+
+
+@dataclass(frozen=True)
+class SessionPreview:
+    """What a subculture session's check step shows (U1.5 §4.3)."""
+
+    parent: BatchChange  # live count before and after
+    children: tuple[Batch, ...]  # the subculture's new batches
+    quarantined: Batch | None  # the quarantine child, if units are kept
+
+
+def preview_subculture(
+    recorded_by: User,
+    operation_id: uuid.UUID,
+    batch_id: int,
+    session: Session,
+) -> SessionPreview:
+    """What saving this session would change; nothing is written (U1.5 §4.3)."""
+    raise NotImplementedError("U1.5 G3")
 
 
 def preview_correction(
