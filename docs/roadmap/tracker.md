@@ -34,7 +34,7 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | U1.3 | Batches | M | D-02, D-15, D-20, D-22, D-23, D-28 | 11-08 | 11-08 | 11-09 | 11-09 | 11-09 | 11-11 | 11-11 |
 | U1.4a | Events: log pages, sale, live count | M | D-28 | 11-11 | 11-12 | 11-12 | 11-12 | 11-12 | 11-13 | 11-13 |
 | U1.4b | Events: Void, Correct, Done by | M | U1.4a | 11-11 | 11-13 | 11-13 | 11-13 | 11-14 | 11-15 | 11-15 |
-| U1.5 | Subculture & branching | M | U1.4a | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | · |
+| U1.5 | Subculture & branching | M | U1.4a | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-16 |
 | U1.6 | Stage change & transfer | M | | · | · | · | · | · | · | · |
 | U1.7 | Collection counts | S | T-3, D-15, D-17 | · | · | · | · | · | · | · |
 | U1.8 | Review queue & corrections | M | | · | · | · | · | · | · | · |
@@ -296,3 +296,4 @@ Record every failed gate and every sign-off with notes.
 | 2026-11-15 | U1.5 / G5 | In progress, waiting for the Owner | [G5 note](units/u1.5-g5-verify.md): deployed to staging (`main-eb1806d3a572`, no migration); 10× timing and 375/1280 px screenshots done by Claude (page 210 ms busy, saves 8–35 ms median). Waiting for the Owner: staging E2E, Owner UAT, Staff UAT | Claude |
 | 2026-11-15 | U1.5 / G5 | UAT skipped | Owner asked to skip Owner UAT and Staff UAT for U1.5; recorded in the [G5 note](units/u1.5-g5-verify.md). Not run, so no real-phone subculture session was observed. Staging E2E (Owner): 44 passed, 34 skipped, 0 failed on `main-eb1806d3a572`. Open: G5 sign-off | Jade; Claude |
 | 2026-11-15 | U1.5 / G5 | Passed, signed off by the Owner (2026-11-15) | [G5 note](units/u1.5-g5-verify.md): staging `main-eb1806d3a572` (no migration), staging E2E 44 passed / 34 skipped / 0 failed, 10× timing and 375/1280 px screenshots done. **Owner UAT and Staff UAT skipped at the Owner's request**, so no real-phone subculture session was observed. Next: G6 release | Jade; Claude |
+| 2026-11-16 | U1.5 / G6 | Passed, signed off by the Owner (2026-11-16) | [G6 note](units/u1.5-g6-release.md). Production runs `2026.11.8` (was 2026.11.7), 27 s, no migration, no flag, 142 protections on, `plants_add` off, `pending_migrations` empty. The first deploy run stopped at the clean-clone check on a stray empty `--env-file` (a mistyped `dc`); removed, re-run clean. Published 06:54; staff note says nothing changes; *Announce release* succeeded. Feature pages not exercised on production (no batches until U1.10); Owner and Staff UAT were skipped at G5 | Jade; Claude |
