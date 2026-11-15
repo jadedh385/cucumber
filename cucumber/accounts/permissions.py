@@ -104,7 +104,7 @@ MATRIX: tuple[Row, ...] = (
         "Release a batch from quarantine",
         WORKERS,
         narrowed_by="staff_must_be_you",
-        built=Built.SERVICES,
+        built=Built.BOTH,
     ),
     Row(
         Permission.UNDO_OWN,

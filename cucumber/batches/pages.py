@@ -15,7 +15,7 @@ from django.utils.functional import Promise
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
-from cucumber.batches.models import Batch, BatchStatus
+from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.batches.services import EmptyBatch
 from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
 from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
@@ -130,7 +130,12 @@ def batch_facts(batch: Batch) -> Detail:
     return Detail(
         title=name_of(batch),
         line=" · ".join(
-            [batch.location.label, stage_text(batch.stage), status_text(batch)]
+            [
+                batch.location.label,
+                stage_text(batch.stage),
+                status_text(batch),
+                *([_("Quarantined")] if batch.quarantined else []),
+            ]
         ),
         facts=tuple(facts),
     )
@@ -170,12 +175,33 @@ def sold_text(batch: Batch, event: Event) -> str:
     }
 
 
-def detail_text(batch: Batch, event: Event) -> str:
-    """A sale's words, or the reason and the note (AC3, AC9)."""
+ORIGIN_WORDS = {
+    BatchOrigin.SUBCULTURE: gettext_lazy("Subculture of %(parent)s"),
+    BatchOrigin.QUARANTINE: gettext_lazy("Quarantine of %(parent)s"),
+    BatchOrigin.SPLIT: gettext_lazy("Split of %(parent)s"),
+}
+
+
+def origin_text(batch: Batch, event: Event, parent: Batch | None) -> str:
+    """`Subculture of PHL004 · B001` on a child's first Intake (U1.5 §5.6)."""
+    words = ORIGIN_WORDS.get(BatchOrigin(batch.origin))
+    is_first = event.operation_id == batch.created_operation_id
+    if parent is None or words is None or not is_first:
+        return ""
+    return str(words) % {"parent": name_of(parent)}
+
+
+def detail_text(batch: Batch, event: Event, parent: Batch | None = None) -> str:
+    """A sale's words, or the reason, the medium and the note (AC3, AC9)."""
     if event.action == Action.SALE:
         parts = [sold_text(batch, event), event.note]
     else:
-        parts = [event.reason.label if event.reason else "", event.note]
+        parts = [
+            origin_text(batch, event, parent),
+            event.reason.label if event.reason else "",
+            event.media_code_id or "",
+            event.note,
+        ]
     return " · ".join(part for part in parts if part) or "—"
 
 
@@ -230,7 +256,9 @@ def action_text(event: Event, is_voided: bool, is_unchecked: bool) -> str:
     return f"{label} · {_('Not checked')}" if is_unchecked else label
 
 
-def batch_history(batch: Batch, *, marks_unchecked: bool = False) -> Table:
+def batch_history(
+    batch: Batch, parent: Batch | None = None, *, marks_unchecked: bool = False
+) -> Table:
     """The batch's events, newest first; a voided one says so (§5.2, §5.4).
 
     Three queries however many events: the events (with the review mark as an
@@ -264,7 +292,7 @@ def batch_history(batch: Batch, *, marks_unchecked: bool = False) -> Table:
                     marks_unchecked and not getattr(event, "is_reviewed", True),
                 ),
                 quantity_text(event, batch.count_unit, differences) or "—",
-                detail_text(batch, event),
+                detail_text(batch, event, parent),
                 done_by_text(event),
             ),
             href=reverse("event", args=[event.pk]),

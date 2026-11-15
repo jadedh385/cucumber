@@ -79,6 +79,7 @@ def test_a_tech_subcultures_with_one_kept_and_releases_it(
     page.goto(f"{site_url}/batches/{held.pk}/")
     expect(page.get_by_text("Quarantined").first).to_be_visible()
     tap(page, page.get_by_role("link", name="Release"))
+    expect(page.get_by_role("heading", name=re.compile("Release"))).to_be_visible()
     fits_one_hand(page)
     tap(page, page.get_by_role("button", name="Check"))
     expect(page.get_by_text(re.compile(r"Its count stays 1 vessel"))).to_be_visible()

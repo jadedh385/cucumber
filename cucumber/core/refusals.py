@@ -152,6 +152,22 @@ MESSAGES: dict[str, str] = {
     "batch_still_has": gettext_noop(
         "This batch still has {count}. It can be closed only at 0."
     ),
+    # U1.5 (design §6)
+    "subculture_lab_only": gettext_noop("Only a batch in the Lab can be subcultured."),
+    "subculture_quarantined": gettext_noop(
+        "This batch is in quarantine. Release it first."
+    ),
+    "subculture_children_range": gettext_noop("Make 1 to 20 new batches."),
+    "subculture_none_used": gettext_noop(
+        "Every unit taken is contaminated, so none are left to subculture."
+        " Log a Contamination or Quarantine instead."
+    ),
+    "subculture_needs_medium": gettext_noop("Choose a medium."),
+    "subculture_child_unit": gettext_noop("New batches count plants or vessels."),
+    "subculture_child_not_seed": gettext_noop(
+        "New batches can't start at S0. Choose the stage they go into."
+    ),
+    "release_not_quarantined": gettext_noop("This batch isn't in quarantine."),
     # Events and reviews
     "event_qty_not_negative": gettext_noop("Quantities can't be negative."),
     "event_counted_not_negative": gettext_noop("A count can't be negative."),

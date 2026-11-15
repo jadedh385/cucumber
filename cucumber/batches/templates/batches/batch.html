@@ -10,7 +10,10 @@
 {% if parent %}<p class="mt-4">{% translate "Parent" %}: <a class="link" href="{{ parent.1 }}">{{ parent.0 }}</a></p>{% endif %}
 {% if children %}<p class="mt-2">{% translate "Children" %}: {% for name, url in children %}<a class="link" href="{{ url }}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 <div class="mt-6 flex flex-wrap gap-2">
+  {% if can_subculture %}<a class="btn btn-outline min-h-11" href="{{ subculture_url }}">{% translate "Subculture" %}</a>{% endif %}
   {% if can_split %}<a class="btn btn-outline min-h-11" href="{{ split_url }}">{% translate "Split" %}</a>{% endif %}
+  {% if can_quarantine %}<a class="btn btn-outline min-h-11" href="{{ quarantine_url }}">{% translate "Quarantine" %}</a>{% endif %}
+  {% if can_release %}<a class="btn btn-outline min-h-11" href="{{ release_url }}">{% translate "Release" %}</a>{% endif %}
   {% if can_close %}<a class="btn btn-outline min-h-11" href="{{ close_url }}">{% translate "Close" %}</a>{% endif %}
   {% if still_has %}<button type="button" class="btn btn-outline min-h-11" disabled>{% translate "Close" %}</button> <span class="self-center">{% blocktranslate with count=still_has_text %}Still has {{ count }}{% endblocktranslate %}</span>{% endif %}
   {% for label, url in log_links %}<a class="btn btn-outline min-h-11" href="{{ url }}">{{ label }}</a>
