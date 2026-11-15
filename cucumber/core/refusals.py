@@ -168,6 +168,7 @@ MESSAGES: dict[str, str] = {
         "New batches can't start at S0. Choose the stage they go into."
     ),
     "release_not_quarantined": gettext_noop("This batch isn't in quarantine."),
+    "quarantine_already": gettext_noop("This batch is already in quarantine."),
     # Events and reviews
     "event_qty_not_negative": gettext_noop("Quantities can't be negative."),
     "event_counted_not_negative": gettext_noop("A count can't be negative."),

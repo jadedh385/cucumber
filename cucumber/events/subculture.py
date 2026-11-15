@@ -267,6 +267,8 @@ def check_quarantine(
     """Every rule of a standalone Quarantine; the tidied note and what it does."""
     if parent.status != BatchStatus.OPEN:
         raise refuse("batch_not_open")
+    if parent.quarantined:
+        raise refuse("quarantine_already")
     if not 1 <= qty <= START_QTY_MAX:
         raise said("log_qty_range", least=1)
     outcome = check_take(parent, qty, occurred_at)

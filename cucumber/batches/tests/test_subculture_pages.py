@@ -332,6 +332,19 @@ def test_f6_a_quarantined_batch_has_no_subculture_and_a_post_is_refused(
     assert live_count(held) == 1
 
 
+def test_g4_a_quarantined_batch_has_no_quarantine_button_and_a_post_is_refused(
+    tech_client: Client, held: int
+) -> None:
+    assert batch_page(held, "quarantine") not in links(
+        tech_client.get(batch_page(held))
+    )
+
+    response = tech_client.post(batch_page(held, "quarantine"), quarantine_form(1))
+
+    assert said(response, "quarantine_already")
+    assert live_count(held) == 1
+
+
 def test_ac4_a_nursery_batch_s_subculture_post_is_refused(
     tech: User, fix_plant: int
 ) -> None:

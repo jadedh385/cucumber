@@ -73,6 +73,7 @@ NEW_WORDS = {
         "New batches can't start at S0. Choose the stage they go into."
     ),
     "release_not_quarantined": "This batch isn't in quarantine.",
+    "quarantine_already": "This batch is already in quarantine.",
 }
 
 
@@ -735,6 +736,19 @@ def test_q6_a_bad_quarantine_quantity_is_refused(
         quarantine(uuid.uuid4(), tech, parent, qty)
 
     assert (caught.value.rule, caught.value.message) == (rule, words)
+    assert everything() == before
+
+
+def test_g4_a_quarantined_batch_can_t_be_quarantined_again(
+    tech: User, parent: int
+) -> None:
+    """G4 (Owner): refuse it; release first. Nothing is written."""
+    held = quarantined(tech, parent, 2)
+    before = everything()
+
+    with refused("quarantine_already"):
+        quarantine(uuid.uuid4(), tech, held, 1)
+
     assert everything() == before
 
 

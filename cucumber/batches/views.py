@@ -230,7 +230,9 @@ def work_buttons(batch: Batch, role: Any) -> dict[str, Any]:
         and batch.location_id == Location.LAB
         and not batch.quarantined
         and may(role, Permission.LOG_WORK),
-        "can_quarantine": has_units and may(role, Permission.SPLIT_CLOSE_LOSS),
+        "can_quarantine": has_units
+        and not batch.quarantined
+        and may(role, Permission.SPLIT_CLOSE_LOSS),
         "can_release": is_open
         and batch.quarantined
         and may(role, Permission.RELEASE_QUARANTINE),
