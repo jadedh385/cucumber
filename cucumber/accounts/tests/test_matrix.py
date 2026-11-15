@@ -28,7 +28,7 @@ ROLES_AND_NONE: list[Role | None] = [*Role, NO_ROLE]
 SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.LOG_WORK, {A, S, T}, Built.BOTH),  # U1.1: Register page
     (Permission.SPLIT_CLOSE_LOSS, {A, S, T}, Built.BOTH),  # U1.3 design §9
-    (Permission.RELEASE_QUARANTINE, {A, S, T}, Built.SERVICES),
+    (Permission.RELEASE_QUARANTINE, {A, S, T}, Built.BOTH),  # U1.5: Release page
     (Permission.UNDO_OWN, {A, S, T}, Built.BOTH),  # U1.3: the Reopen page
     (Permission.REVIEW_EVENTS, {A, S}, Built.BOTH),  # U1.4b: "Not checked"
     (Permission.VOID_OR_CORRECT, {A, S}, Built.BOTH),  # U1.4b: Correct page

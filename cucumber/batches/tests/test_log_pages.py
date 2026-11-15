@@ -679,4 +679,4 @@ def test_s5_1_an_unknown_batch_is_404(tech_client: Client) -> None:
 def test_s5_1_there_is_no_page_for_another_action(
     tech_client: Client, batch: int
 ) -> None:
-    assert tech_client.get(batch_page(batch, "subculture")).status_code == 404
+    assert tech_client.get(batch_page(batch, "transfer")).status_code == 404

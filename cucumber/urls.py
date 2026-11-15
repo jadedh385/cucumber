@@ -7,6 +7,7 @@ from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches import fix_views as fixes
+from cucumber.batches import subculture_views as subcultures
 from cucumber.batches import views as batches
 from cucumber.core.views import health, practice
 from cucumber.plants import views as plants
@@ -65,6 +66,22 @@ urlpatterns = [
             (Action.SALE, batches.batch_log_work),
             (Action.LOSS, batches.batch_loss),
         ]
+    ),
+    # U1.5: subculture, quarantine and release.
+    path(
+        "batches/<int:batch_id>/subculture/",
+        subcultures.batch_subculture,
+        name="batch_subculture",
+    ),
+    path(
+        "batches/<int:batch_id>/quarantine/",
+        subcultures.batch_quarantine,
+        name="batch_quarantine",
+    ),
+    path(
+        "batches/<int:batch_id>/release/",
+        subcultures.batch_release,
+        name="batch_release",
     ),
     path("batches/<int:batch_id>/close/", batches.batch_close, name="batch_close"),
     path("batches/<int:batch_id>/reopen/", batches.batch_reopen, name="batch_reopen"),

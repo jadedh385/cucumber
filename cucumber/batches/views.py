@@ -220,6 +220,28 @@ def log_links(batch: Batch, role: Any) -> list[tuple[str, str]]:
     ]
 
 
+def work_buttons(batch: Batch, role: Any) -> dict[str, Any]:
+    """Subculture, Quarantine and Release: shown only when they would be
+    allowed (U1.5 §5.1)."""
+    is_open = batch.status == BatchStatus.OPEN
+    has_units = is_open and batch.live_count > 0
+    return {
+        "can_subculture": has_units
+        and batch.location_id == Location.LAB
+        and not batch.quarantined
+        and may(role, Permission.LOG_WORK),
+        "can_quarantine": has_units
+        and not batch.quarantined
+        and may(role, Permission.SPLIT_CLOSE_LOSS),
+        "can_release": is_open
+        and batch.quarantined
+        and may(role, Permission.RELEASE_QUARANTINE),
+        "subculture_url": pages.batch_url(batch.pk, "batch_subculture"),
+        "quarantine_url": pages.batch_url(batch.pk, "batch_quarantine"),
+        "release_url": pages.batch_url(batch.pk, "batch_release"),
+    }
+
+
 @allowed_for(Permission.VIEW_PLANTS)
 @never_cache
 @require_safe
@@ -251,11 +273,12 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "still_has": is_open and may_work and found.live_count > 0,
         "still_has_text": pages.count_text(found),
         "can_reopen": reopenable(request, found),
+        **work_buttons(found, role),
         "split_url": pages.batch_url(found.pk, "batch_split"),
         "close_url": pages.batch_url(found.pk, "batch_close"),
         "reopen_url": pages.batch_url(found.pk, "batch_reopen"),
         "history": pages.batch_history(
-            found, marks_unchecked=may(role, Permission.REVIEW_EVENTS)
+            found, parent, marks_unchecked=may(role, Permission.REVIEW_EVENTS)
         ),
     }
     return render(request, "batches/batch.html", context)
@@ -423,6 +446,11 @@ def after_split(
         "held": count_words(parent.count_unit, qty),
         "child": pages.name_of(child),
     }
+    return after_work(request, parent, done)
+
+
+def after_work(request: HttpRequest, parent: Batch, done: str) -> HttpResponse:
+    """Say what was done to `parent`; one now at 0 is offered its Close."""
     messages.success(request, done)
     parent.refresh_from_db()
     if parent.live_count != 0:

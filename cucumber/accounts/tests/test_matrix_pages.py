@@ -140,6 +140,10 @@ PAGE_ROWS = {
     "event": Permission.VIEW_PLANTS,
     "event_void": Permission.UNDO_OWN,
     "event_correct": Permission.VOID_OR_CORRECT,
+    # U1.5 design §5.1, §7: Subculture, Quarantine, Release.
+    "batch_subculture": Permission.LOG_WORK,
+    "batch_quarantine": Permission.SPLIT_CLOSE_LOSS,
+    "batch_release": Permission.RELEASE_QUARANTINE,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

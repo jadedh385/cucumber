@@ -8,16 +8,18 @@ A refusal (`Refused`) passes through unchanged; nothing is ever written.
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import cast
 
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import QuerySet
 
-from cucumber.batches.models import Batch, BatchStatus
+from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.audit import audited
 from cucumber.core.refusals import database_refusals
 from cucumber.events.models import Event
 from cucumber.events.services import Restated, Saved, write_correction, write_void
+from cucumber.events.subculture import Session, session_batches, write_session
 
 
 @dataclass(frozen=True)
@@ -43,9 +45,21 @@ class FixPreview:
 class Preview(Exception):
     """Carries the result out of the transaction so it rolls back."""
 
-    def __init__(self, result: FixPreview) -> None:
+    def __init__(self, result: object) -> None:
         super().__init__("preview")
         self.result = result
+
+
+def rolled_back[T](recorded_by: User, build: Callable[[], T]) -> T:
+    """Run `build` in a transaction that is always rolled back; its result.
+
+    A refusal (`Refused`) passes through unchanged.
+    """
+    try:
+        with database_refusals(), audited(recorded_by), transaction.atomic():
+            raise Preview(build())
+    except Preview as done:
+        return cast(T, done.result)
 
 
 def batches_with(batch_ids: set[int]) -> dict[int, Batch]:
@@ -76,35 +90,34 @@ def preview_of(
 ) -> FixPreview:
     """Run `write`, read what it changed, and roll everything back."""
     target = Event.objects.filter(pk=event_id).first()
-    try:
-        with database_refusals(), audited(recorded_by), transaction.atomic():
-            # A missing event reaches the write, which refuses it in words.
-            ids = (
-                set(
-                    Event.objects.filter(operation_id=target.operation_id).values_list(
-                        "batch_id", flat=True
-                    )
+
+    def build() -> FixPreview:
+        # A missing event reaches the write, which refuses it in words.
+        ids = (
+            set(
+                Event.objects.filter(operation_id=target.operation_id).values_list(
+                    "batch_id", flat=True
                 )
-                if target
-                else set()
             )
-            before = batches_with(ids)
-            saved = write()
-            made = Event.objects.filter(pk__in=saved.event_ids)
-            after = batches_with({event.batch_id for event in made} | ids)
-            changes = tuple(
-                BatchChange(
-                    batch,
-                    before[pk].live_count if pk in before else batch.live_count,
-                    batch.live_count,
-                    becomes(before[pk], batch) if pk in before else None,
-                )
-                for pk, batch in sorted(after.items())
+            if target
+            else set()
+        )
+        before = batches_with(ids)
+        saved = write()
+        made = Event.objects.filter(pk__in=saved.event_ids)
+        after = batches_with({event.batch_id for event in made} | ids)
+        changes = tuple(
+            BatchChange(
+                batch,
+                before[pk].live_count if pk in before else batch.live_count,
+                batch.live_count,
+                becomes(before[pk], batch) if pk in before else None,
             )
-            raise Preview(FixPreview(tuple(fixed_by(made)), changes))
-    except Preview as done:
-        return done.result
-    raise AssertionError("unreachable")  # pragma: no cover
+            for pk, batch in sorted(after.items())
+        )
+        return FixPreview(tuple(fixed_by(made)), changes)
+
+    return rolled_back(recorded_by, build)
 
 
 def preview_void(
@@ -120,6 +133,48 @@ def preview_void(
         event_id,
         lambda: write_void(operation_id, recorded_by, event_id, reason_code, note),
     )
+
+
+@dataclass(frozen=True)
+class SessionPreview:
+    """What a subculture session's check step shows (U1.5 §4.3)."""
+
+    parent: BatchChange  # live count before and after
+    children: tuple[Batch, ...]  # the subculture's new batches
+    quarantined: Batch | None  # the quarantine child, if units are kept
+
+
+def preview_subculture(
+    recorded_by: User,
+    operation_id: uuid.UUID,
+    batch_id: int,
+    session: Session,
+) -> SessionPreview:
+    """What saving this session would change; nothing is written (U1.5 §4.3).
+
+    Reads the new batches with `session_batches`: `write_session` returns only
+    the subculture's `Saved`, which would miss the quarantine child (review S1).
+    """
+
+    def build() -> SessionPreview:
+        before = (
+            Batch.objects.filter(pk=batch_id)
+            .values_list("live_count", flat=True)
+            .first()
+        )
+        write_session(operation_id, recorded_by, batch_id, session)
+        made = list(session_batches(operation_id).select_related("plant"))
+        parent = batches_with({batch_id})[batch_id]
+        return SessionPreview(
+            # A missing parent is refused by the write above, so `before` exists.
+            parent=BatchChange(parent, before or 0, parent.live_count, None),
+            children=tuple(b for b in made if b.origin == BatchOrigin.SUBCULTURE),
+            quarantined=next(
+                (b for b in made if b.origin == BatchOrigin.QUARANTINE), None
+            ),
+        )
+
+    return rolled_back(recorded_by, build)
 
 
 def preview_correction(

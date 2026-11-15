@@ -14,6 +14,7 @@ from django.utils.html import escape
 from django.utils.translation import gettext_lazy as _
 
 from cucumber.accounts.services import worker_choices
+from cucumber.batches.services import START_QTY_MAX
 from cucumber.core.kit import (
     CorrectionDateField,
     ListChoiceField,
@@ -21,7 +22,8 @@ from cucumber.core.kit import (
     ReasonChoiceField,
 )
 from cucumber.core.refusals import message_for
-from cucumber.references.fixed import Action, CountUnit
+from cucumber.events.subculture import CHILD_UNITS, MOST_CHILDREN
+from cucumber.references.fixed import SEED_STAGE, Action, CountUnit, count_words
 from cucumber.references.lists import ListName
 from cucumber.references.models import ReasonList
 
@@ -381,3 +383,108 @@ class CorrectForm(FixForm):
         if not has_stage:
             del self.fields["stage"]
         self.order_fields(self.field_order)
+
+
+# ------------------------------------------- Subculture, Quarantine, Release (U1.5)
+
+
+def session_qty(label: Any, least: int, *, required: bool = True) -> forms.IntegerField:
+    """Like `log_qty`, but the form holds the range itself, so a refusal shows
+    under the right one of the session's several numbers (the service still
+    checks them all)."""
+    words = lazy_qty_words(least)
+    return forms.IntegerField(
+        label=label,
+        required=required,
+        min_value=least,
+        max_value=START_QTY_MAX,
+        error_messages={
+            rule: words for rule in ("required", "invalid", "min_value", "max_value")
+        },
+    )
+
+
+class UnchosenSelect(forms.Select):
+    """A select whose "Choose…" is not marked selected: nothing is pre-picked."""
+
+    def format_value(self, value: Any) -> list[str]:
+        return [each for each in super().format_value(value) if each]
+
+
+class QuarantineForm(LogForm):
+    """Move units into a quarantined batch (§5.4)."""
+
+    qty = log_qty(_("How many"), 1)
+
+
+class ReleaseForm(LogForm):
+    """Clear a batch's quarantine (§5.4): a note, the date, Done by."""
+
+
+class SubcultureForm(LogForm):
+    """The subculture session (§5.2), fields in the design's order."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        **LogForm.REFUSAL_FIELDS,
+        "log_qty_range": "taken",
+        "log_more_than_left": "taken",
+        "subculture_none_used": "taken",
+        "subculture_children_range": "children",
+        "subculture_child_unit": "count_unit",
+        "subculture_needs_medium": "media_code",
+        "batch_lab_needs_stage": "stage",
+        "subculture_child_not_seed": "stage",
+        "reason_required": "thrown_reason",
+        "reason_wrong_list": "thrown_reason",
+        "event_reason_required": "thrown_reason",
+    }
+    field_order: ClassVar[list[str]] = [  # type: ignore[misc]
+        "operation_id", "taken", "children", "per_child", "count_unit",
+        "container_type", "media_code", "stage", "thrown", "thrown_reason",
+        "kept", "note", "date", "staff_id", "step",
+    ]  # fmt: skip
+
+    taken = session_qty(_("Units taken"), 1)
+    children = forms.IntegerField(
+        label=_("New batches"),
+        min_value=1,
+        max_value=MOST_CHILDREN,
+        error_messages={
+            rule: said_now("subculture_children_range")
+            for rule in ("required", "invalid", "min_value", "max_value")
+        },
+    )
+    per_child = session_qty(_("In each new batch"), 1)
+    count_unit = forms.ChoiceField(
+        label=_("Counts"),
+        choices=[choice for choice in CountUnit.choices if choice[0] in CHILD_UNITS],
+        widget=forms.RadioSelect,
+        initial=CountUnit.PLANT,
+        error_messages={"required": said_now("subculture_child_unit")},
+    )
+    container_type = ListChoiceField(
+        ListName.CONTAINER_TYPES, label=_("Container type")
+    )
+    media_code = ListChoiceField(
+        ListName.MEDIA_CODES,
+        label=_("Medium"),
+        error_messages={"required": said_now("subculture_needs_medium")},
+    )
+    stage = ListChoiceField(
+        ListName.STAGES,
+        label=_("Stage"),
+        widget=UnchosenSelect,
+        error_messages={"required": said_now("batch_lab_needs_stage")},
+    )
+    thrown = session_qty(_("Contaminated, thrown away"), 0, required=False)
+    thrown_reason = ReasonChoiceField(ReasonList.CONTAMINATION, label=_("Reason"))
+    kept = session_qty(_("Contaminated, kept"), 0, required=False)
+
+    def __init__(self, *args: Any, unit: str, **kwargs: Any) -> None:
+        """`unit`: the parent's unit, named in the label (AC19)."""
+        super().__init__(*args, **kwargs)
+        noun = count_words(unit, 2).partition(" ")[2]  # "vessels", "mg"
+        self.fields["taken"].label = _("Units taken (%(unit)s)") % {"unit": noun}
+        stage = self.fields["stage"]
+        # A new batch never starts at the seed stage (Q2); the service refuses it too.
+        stage.choices = [c for c in stage.choices if c[0] != SEED_STAGE]  # type: ignore[attr-defined]
