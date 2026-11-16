@@ -10,7 +10,9 @@ These tests commit, so they insert the reference rows they need (as
 `test_concurrency.py`).
 """
 
+import time
 import uuid
+from collections.abc import Iterable
 
 import pytest
 
@@ -32,6 +34,7 @@ from cucumber.events.moves import Move
 from cucumber.events.services import correct, void
 from cucumber.events.tests.test_concurrency import at_the_same_moment
 from cucumber.events.tests.test_move_services import run_transfer
+from cucumber.events.writing import lock_batches
 from cucumber.plants.lifecycle import Move as PlantMove
 from cucumber.plants.lifecycle import change_status
 from cucumber.plants.models import Plant
@@ -41,6 +44,26 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 CORRECTION_REASON = "correction_wrong_quantity"
 VOID_REASON = "void_wrong_batch"
+
+
+LOCK_HOLD_SECONDS = 0.3  # holds the locks so a racing writer really has to wait
+
+
+@pytest.fixture
+def held_locks(monkeypatch: pytest.MonkeyPatch) -> list[list[int]]:
+    """Each transfer keeps its batch locks a little longer, and records the ids
+    it asked for: the order bug shows on every run, not once in a while."""
+    asked: list[list[int]] = []
+    real = lock_batches
+
+    def slow(ids: Iterable[int]) -> object:
+        asked.append(list(ids))
+        locked = real(ids)
+        time.sleep(LOCK_HOLD_SECONDS)
+        return locked
+
+    monkeypatch.setattr("cucumber.events.moves.lock_batches", slow)
+    return asked
 
 
 def a_move(qty: int, destination_id: int | None = None, **values: object) -> Move:
@@ -58,7 +81,7 @@ def is_refusal(error: Exception) -> bool:
     return isinstance(error, Refused | NotAllowed)
 
 
-def test_f2_two_opposite_transfers_both_finish() -> None:
+def test_f2_two_opposite_transfers_both_finish(held_locks: list[list[int]]) -> None:
     """A (Lab) → B (Nursery) and B → A at the same moment."""
     restore_reference_rows()
     tech = make_staff("tech_1", "tech")
@@ -75,9 +98,12 @@ def test_f2_two_opposite_transfers_both_finish() -> None:
 
     assert not [r for r in results if isinstance(r, Exception)], results
     assert (live_count(lab), live_count(nursery)) == (18, 22)
+    assert all(sorted(ids) == ids and len(ids) == 2 for ids in held_locks), held_locks
 
 
-def test_f2_a_transfer_racing_a_correction_of_an_earlier_one_both_finish() -> None:
+def test_f2_a_transfer_racing_a_correction_of_an_earlier_one_both_finish(
+    held_locks: list[list[int]],
+) -> None:
     """Review A-H1: the destination's id is **below** the source's."""
     restore_reference_rows()
     tech = make_staff("tech_1", "tech")
@@ -98,6 +124,8 @@ def test_f2_a_transfer_racing_a_correction_of_an_earlier_one_both_finish() -> No
 
     assert not [r for r in results if isinstance(r, Exception)], results
     assert (live_count(lab), live_count(nursery)) == (18, 46)
+    # the setup transfer and the raced one: each one call, every id, ascending
+    assert held_locks == [[nursery, lab]] * 2
 
 
 def test_a_transfer_racing_a_void_of_the_destinations_creating_operation() -> None:
