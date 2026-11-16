@@ -177,6 +177,32 @@ def preview_subculture(
     return rolled_back(recorded_by, build)
 
 
+@dataclass(frozen=True)
+class MovePreview:
+    """What a stage change's or transfer's check step shows (U1.6 §4.3)."""
+
+    before: dict[int, Batch]  # the source (and an existing destination) now
+    after: tuple[Batch, ...]  # the source and the destination, once saved
+
+
+def preview_move(
+    recorded_by: User, batch_ids: set[int], write: Callable[[], Saved]
+) -> MovePreview:
+    """What `write` (the real stage change or transfer) would change (U1.6 §4.3).
+
+    `batch_ids` are the batches read before: the source and an existing
+    destination. A new batch is read after only, from `Saved.batch_ids`.
+    """
+
+    def build() -> MovePreview:
+        before = batches_with(batch_ids)
+        saved = write()
+        after = batches_with(batch_ids | set(saved.batch_ids))
+        return MovePreview(before, tuple(after[pk] for pk in sorted(after)))
+
+    return rolled_back(recorded_by, build)
+
+
 def preview_correction(
     recorded_by: User,
     operation_id: uuid.UUID,

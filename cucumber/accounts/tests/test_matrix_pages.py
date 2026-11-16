@@ -144,6 +144,9 @@ PAGE_ROWS = {
     "batch_subculture": Permission.LOG_WORK,
     "batch_quarantine": Permission.SPLIT_CLOSE_LOSS,
     "batch_release": Permission.RELEASE_QUARANTINE,
+    # U1.6 design §5.1, §7: Change stage, Transfer.
+    "batch_stage_change": Permission.LOG_WORK,
+    "batch_transfer": Permission.LOG_WORK,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

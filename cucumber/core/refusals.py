@@ -154,9 +154,7 @@ MESSAGES: dict[str, str] = {
     ),
     # U1.5 (design §6)
     "subculture_lab_only": gettext_noop("Only a batch in the Lab can be subcultured."),
-    "subculture_quarantined": gettext_noop(
-        "This batch is in quarantine. Release it first."
-    ),
+    "batch_quarantined": gettext_noop("This batch is in quarantine. Release it first."),
     "subculture_children_range": gettext_noop("Make 1 to 20 new batches."),
     "subculture_none_used": gettext_noop(
         "Every unit taken is contaminated, so none are left to subculture."
@@ -169,6 +167,35 @@ MESSAGES: dict[str, str] = {
     ),
     "release_not_quarantined": gettext_noop("This batch isn't in quarantine."),
     "quarantine_already": gettext_noop("This batch is already in quarantine."),
+    # U1.6 (design §6)
+    "stage_change_needs_stage": gettext_noop("Choose the new stage."),
+    "stage_change_same": gettext_noop("The batch is already at {stage}."),
+    "stage_change_not_seed": gettext_noop(
+        "A batch can't go back to S0. Seed lots start on the Start page."
+    ),
+    "transfer_same_batch": gettext_noop("Choose another batch than this one."),
+    "transfer_destination_quarantined": gettext_noop(
+        "That batch is in quarantine. Choose another or a new batch."
+    ),
+    "destination_not_listed": gettext_noop("Choose one of the batches listed."),
+    "transfer_other_plant": gettext_noop("That batch is another plant."),
+    "transfer_other_unit": gettext_noop(
+        "That batch counts {theirs}; this one counts {ours}. Choose a new batch."
+    ),
+    "transfer_same_place": gettext_noop(
+        "A transfer moves units to the other place. To keep units apart here,"
+        " use Split."
+    ),
+    "transfer_seed_lot": gettext_noop(
+        "A seed lot moves only into another seed lot at S0."
+    ),
+    "transfer_before_destination": gettext_noop(
+        "That batch has entries after this date. Choose a later date or a new batch."
+    ),
+    "transfer_needs_stage": gettext_noop("Choose the new batch's stage."),
+    "transfer_needs_medium": gettext_noop(
+        "A new batch in the Lab before P4 needs a medium."
+    ),
     # Events and reviews
     "event_qty_not_negative": gettext_noop("Quantities can't be negative."),
     "event_counted_not_negative": gettext_noop("A count can't be negative."),

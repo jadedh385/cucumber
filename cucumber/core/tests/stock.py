@@ -237,7 +237,8 @@ def insert_reference_rows() -> None:
             VALUES ('lab', 'Lab', true), ('nursery', 'Nursery', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO stages (code, label, sort_order, active)
-            VALUES ('S0', 'Seed', 0, true), ('P1', 'P1', 2, true), ('P2', 'P2', 3, true)
+            VALUES ('S0', 'Seed', 0, true), ('P1', 'P1', 2, true),
+                   ('P2', 'P2', 3, true), ('A1', 'A1', 4, true), ('P4', 'P4', 5, true)
             ON CONFLICT DO NOTHING;
         INSERT INTO media_codes (code, label, active) VALUES ('M001', 'M001', true)
             ON CONFLICT DO NOTHING;

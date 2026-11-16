@@ -58,7 +58,7 @@ PAIRED_ACTIONS = (Action.SPLIT, Action.TRANSFER, Action.QUARANTINE)
 
 @dataclass(frozen=True)
 class NewBatch:
-    """A batch the operation creates; its first event is an `intake` on it."""
+    """A batch the operation creates; its first event is the entry naming it."""
 
     plant_id: int
     origin: str

@@ -157,3 +157,13 @@
   opacity: 1;
   transition: opacity 200ms ease-in;
 }
+
+/* Transfer (U1.6 §5.2): "an existing batch" hides the new batch's fields,
+   and "a new batch" hides the batch list. CSS only: the CSP allows no inline
+   script. The service never writes a hidden field anyway. */
+form:has(input[name="into"][value="existing"]:checked)
+  div:has(> :is([name="stage"], [name="media_code"])),
+form:has(input[name="into"][value="new"]:checked)
+  div:has(> [name="destination"]) {
+  display: none;
+}

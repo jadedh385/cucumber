@@ -43,6 +43,9 @@ class CountUnit(models.TextChoices):
 # U1.3 AC10: a seed lot's stage; the only place outside lists that names it.
 SEED_STAGE = "S0"
 
+# U1.6 F3 (U0.2 §3): a Lab batch before this stage grows on a medium.
+MEDIUM_UNTIL_STAGE = "P4"
+
 
 def count_words(unit: str, qty: int) -> str:
     """A count with its unit's words: `1 plant`, `12 vessels`, `250 mg` (U1.3 §5)."""
