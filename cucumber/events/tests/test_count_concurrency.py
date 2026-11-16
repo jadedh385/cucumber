@@ -5,8 +5,6 @@ transfer does, so a sheet racing a transfer, a one-batch Count or a Void
 waits instead of deadlocking.
 
 These tests commit, so they insert the reference rows they need.
-
-Red until G3: `count_sheet` is a stub.
 """
 
 import time

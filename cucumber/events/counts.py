@@ -39,7 +39,7 @@ from cucumber.plants.models import PlantStatus
 from cucumber.references.fixed import Action
 from cucumber.references.models import Location
 
-MAX_SHEET_ROWS = 300  # 3× the G5 target of 100 (F5)
+MAX_SHEET_ROWS = 300  # typed rows; 3× the G5 target of 100 (F5)
 PLACES = (Location.LAB, Location.NURSERY)  # the sheet's order
 
 

@@ -203,7 +203,9 @@ MESSAGES: dict[str, str] = {
     ),
     "count_sheet_empty": gettext_noop("Type at least one count."),
     "count_sheet_too_long": gettext_noop("A count sheet holds at most 300 batches."),
-    "count_before_start": gettext_noop("The batch was started after this date."),
+    "count_before_start": gettext_noop(
+        "The batch was started after this date or time."
+    ),
     "count_sheet_bad_row": gettext_noop(
         "This sheet has a row that isn't a batch. Open the sheet again."
     ),

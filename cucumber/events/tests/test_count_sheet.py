@@ -68,7 +68,7 @@ DATE_REASON = "correction_wrong_date"
 NEW_WORDS = {
     "count_sheet_empty": "Type at least one count.",
     "count_sheet_too_long": "A count sheet holds at most 300 batches.",
-    "count_before_start": "The batch was started after this date.",
+    "count_before_start": "The batch was started after this date or time.",
     "batch_needs_medium": "A new batch in the Lab before P4 needs a medium.",
     "batch_blank_stage_collection_only": (
         "Only a Collection plant's batch at the Nursery may have no stage."
@@ -492,6 +492,41 @@ def test_f15_the_one_batch_count_page_refuses_it_too(
 
     with refused("count_before_start"):
         log_entry(uuid.uuid4(), tech, batch, entry)
+
+
+def test_g4_a_correction_moving_a_count_before_the_start_is_refused(
+    tech: User, supervisor: User, collection: int
+) -> None:
+    batch = started(tech, collection, occurred_at=days_ago(4, 9))
+    counted = log(tech, batch, "count", counted_qty=12, occurred_at=days_ago(2, 9))
+
+    with refused("count_before_start"):
+        correct(supervisor, counted, DATE_REASON, occurred_at=days_ago(6, 9))
+
+    assert row_of(batch).last_counted == bangkok_date(days_ago(2, 9))
+
+
+def test_g4_a_correction_moving_the_start_after_a_count_is_refused(
+    tech: User, supervisor: User, collection: int
+) -> None:
+    batch = started(tech, collection, occurred_at=days_ago(4, 9))
+    log(tech, batch, "count", counted_qty=12, occurred_at=days_ago(3, 9))
+    first = Event.objects.filter(batch_id=batch).order_by("id").first()
+    assert first is not None
+
+    with refused("count_before_start"):
+        correct(supervisor, first.pk, DATE_REASON, occurred_at=days_ago(1, 9))
+
+
+def test_g4_a_correction_keeping_the_order_is_accepted(
+    tech: User, supervisor: User, collection: int
+) -> None:
+    batch = started(tech, collection, occurred_at=days_ago(6, 9))
+    counted = log(tech, batch, "count", counted_qty=12, occurred_at=days_ago(2, 9))
+
+    correct(supervisor, counted, DATE_REASON, occurred_at=days_ago(4, 9))
+
+    assert row_of(batch).last_counted == bangkok_date(days_ago(4, 9))
 
 
 def test_f15_a_backdated_count_taking_a_later_out_below_zero_names_its_batch(

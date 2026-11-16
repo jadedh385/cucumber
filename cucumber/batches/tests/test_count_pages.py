@@ -391,6 +391,18 @@ def test_f5_more_than_300_posted_rows_are_refused(
     assert written() == before
 
 
+def test_g4_blank_rows_do_not_count_towards_the_300(
+    tech_client: Client, lab: int
+) -> None:
+    """Browsers post every empty input, so a long sheet with one number saves."""
+    blanks = {pk: "" for pk in range(lab + 1, lab + MAX_SHEET_ROWS + 50)}
+
+    response = tech_client.post(SHEET, sheet_form({lab: 20, **blanks}))
+
+    assert "at most 300" not in words(response)
+    assert live_count(lab) == 20
+
+
 @pytest.mark.parametrize("days_back", [8, -1])
 def test_ac11_a_date_outside_the_eight_days_is_refused(
     tech_client: Client, lab: int, days_back: int

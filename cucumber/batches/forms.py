@@ -650,7 +650,10 @@ class CountSheetForm(OperationForm):
         super().__init__(*args, **kwargs)
         posted = [key for key in self.data if key.startswith(COUNT_PREFIX)]
         self.has_bad_key = any(not COUNT_KEY.fullmatch(key) for key in posted)
-        self.is_too_long = len(posted) > MAX_SHEET_ROWS
+        typed = [key for key in posted if str(self.data.get(key, "")).strip()]
+        # Browsers post blank rows too: only typed ones count (Django's field limit
+        # bounds the keys posted).
+        self.is_too_long = len(typed) > MAX_SHEET_ROWS
         names = {row.batch.pk: name_of(row.batch) for row in rows}
         facts = {row.batch.pk: escape(row_facts(row)) for row in rows}
         if not self.is_too_long:  # never build more than the sheet may hold
