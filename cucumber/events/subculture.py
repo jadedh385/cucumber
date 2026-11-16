@@ -81,7 +81,7 @@ def check_parent(parent: Batch) -> None:
     if parent.location_id != Location.LAB:
         raise refuse("subculture_lab_only")
     if parent.quarantined:
-        raise refuse("subculture_quarantined")
+        raise refuse("batch_quarantined")
 
 
 def check_numbers(session: Session) -> None:

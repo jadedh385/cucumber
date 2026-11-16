@@ -328,7 +328,7 @@ def test_f6_a_quarantined_batch_has_no_subculture_and_a_post_is_refused(
         sub_form(taken="1", children="1", thrown="0", kept="0"),
     )
 
-    assert said(response, "subculture_quarantined")
+    assert said(response, "batch_quarantined")
     assert live_count(held) == 1
 
 

@@ -101,6 +101,7 @@ subculture) — depth features follow in Phase 2.
   a new batch by default, or an existing open batch of the same plant (U0.2 Q7).
 - **Acceptance:** reserved stages are hidden until enabled; transfer conserves
   units (out = in).
+- **Unit files:** [spec (G0 passed)](units/u1.6-spec.md) · [design note (G1 passed)](units/u1.6-design.md)
 - **Gate focus:** G2 conservation test.
 
 ### U1.7 · Collection counts

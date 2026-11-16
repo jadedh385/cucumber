@@ -130,6 +130,8 @@ def test_the_apps_connection_has_each_limit(show: str, value: str) -> None:
     ("error", "limit"),
     [
         (psycopg.errors.LockNotAvailable, "lock_timeout"),
+        # U1.6 review D-M1: a deadlock (40P01) is answered "Busy" too.
+        (psycopg.errors.DeadlockDetected, "deadlock"),
         (psycopg.errors.QueryCanceled, "statement_timeout"),
         (
             psycopg.errors.IdleInTransactionSessionTimeout,
@@ -162,7 +164,6 @@ def test_the_code_is_found_however_deep_it_is_wrapped() -> None:
         RuntimeError("a bug"),
         DatabaseError("no cause"),
         psycopg.errors.UniqueViolation("taken"),
-        psycopg.errors.DeadlockDetected("deadlock"),
         psycopg.errors.AdminShutdown("server stopping"),
     ],
     ids=lambda error: type(error).__name__,

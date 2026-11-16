@@ -25,6 +25,7 @@ LIMITS = {
     "55P03": "lock_timeout",
     "57014": "statement_timeout",
     "25P03": "idle_in_transaction_session_timeout",
+    "40P01": "deadlock",  # not a setting: PostgreSQL ends one side (U1.6 D-M1)
 }
 
 # The request attribute that marks a request answered "Busy", so the log

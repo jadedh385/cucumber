@@ -488,3 +488,125 @@ class SubcultureForm(LogForm):
         stage = self.fields["stage"]
         # A new batch never starts at the seed stage (Q2); the service refuses it too.
         stage.choices = [c for c in stage.choices if c[0] != SEED_STAGE]  # type: ignore[attr-defined]
+
+
+# ------------------------------------------------- Change stage, Transfer (U1.6)
+
+
+class StageChangeForm(LogForm):
+    """The whole batch to another stage (§5.2): no blank, no S0, not the current."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        **LogForm.REFUSAL_FIELDS,
+        "stage_change_needs_stage": "stage",
+        "stage_change_same": "stage",
+        "stage_change_not_seed": "stage",
+        "list_item_inactive": "stage",
+        "list_item_unknown": "stage",
+    }
+    field_order: ClassVar[list[str]] = [  # type: ignore[misc]
+        "operation_id", "stage", "date", "staff_id", "note", "step",
+    ]  # fmt: skip
+
+    stage = ListChoiceField(
+        ListName.STAGES,
+        label=_("Stage"),
+        error_messages={"required": said_now("stage_change_needs_stage")},
+    )
+
+    def __init__(self, *args: Any, current: str | None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        stage = self.fields["stage"]
+        unoffered = {"", SEED_STAGE, current}
+        stage.choices = [c for c in stage.choices if c[0] not in unoffered]  # type: ignore[attr-defined]
+
+
+NEW, EXISTING = "new", "existing"
+
+
+class TransferForm(LogForm):
+    """Units to the other place (§5.2). The new batch's container is the
+    source's: carried, not asked (F10)."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        **LogForm.REFUSAL_FIELDS,
+        "transfer_needs_stage": "stage",
+        "transfer_needs_medium": "media_code",
+        **{
+            rule: "destination"
+            for rule in (
+                "destination_not_listed",
+                "transfer_same_batch",
+                "transfer_destination_quarantined",
+                "transfer_other_plant",
+                "transfer_other_unit",
+                "transfer_same_place",
+                "transfer_before_destination",
+            )
+        },
+    }
+    field_order: ClassVar[list[str]] = [  # type: ignore[misc]
+        "operation_id", "qty", "into", "destination", "stage", "media_code",
+        "note", "date", "staff_id", "step",
+    ]  # fmt: skip
+
+    qty = log_qty(_("How many"), 1)
+    into = forms.ChoiceField(
+        label=_("Into"),
+        widget=forms.RadioSelect,
+        error_messages={"invalid_choice": said_now("destination_not_listed")},
+    )
+    # Only the batches listed: any other id gets one message (review Sec-M1).
+    destination = forms.TypedChoiceField(
+        label=_("Existing batch"),
+        required=False,
+        coerce=int,
+        empty_value=None,
+        error_messages={"invalid_choice": said_now("destination_not_listed")},
+    )
+    stage = ListChoiceField(
+        ListName.STAGES, label=_("Stage"), required=False, widget=UnchosenSelect
+    )
+    media_code = ListChoiceField(
+        ListName.MEDIA_CODES, label=_("Medium"), required=False
+    )
+
+    def __init__(
+        self,
+        *args: Any,
+        unit: str,
+        place: str,
+        destinations: list[tuple[int, str]],
+        **kwargs: Any,
+    ) -> None:
+        """`place`: where a new batch goes; `destinations`: (id, words) to offer."""
+        super().__init__(*args, **kwargs)
+        noun = count_words(unit, 2).partition(" ")[2]  # "vessels", "mg"
+        self.fields["qty"].label = _("How many (%(unit)s)") % {"unit": noun}
+        into: list[tuple[str, Any]] = [
+            (NEW, _("a new batch at the %(place)s") % {"place": place})
+        ]
+        if destinations:
+            into.append((EXISTING, _("an existing batch")))
+        self.fields["into"].choices = into  # type: ignore[attr-defined]
+        self.fields["destination"].choices = [("", _("Choose…")), *destinations]  # type: ignore[attr-defined]
+        stage = self.fields["stage"]
+        stage.choices = [c for c in stage.choices if c[0] != SEED_STAGE]  # type: ignore[attr-defined]
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean() or {}
+        if data.get("into") == EXISTING:
+            # Stage and medium are hidden for an existing batch and never
+            # written to it: a stale value must not block the save (G4 M3).
+            for hidden in ("stage", "media_code"):
+                self.errors.pop(hidden, None)
+                data[hidden] = ""
+            if not data.get("destination"):
+                self.add_error("destination", message_for("destination_not_listed"))
+        return data
+
+    @property
+    def destination_id(self) -> int | None:
+        """The existing batch picked; None for a new batch."""
+        data = self.cleaned_data
+        return data["destination"] if data["into"] == EXISTING else None

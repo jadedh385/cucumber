@@ -179,7 +179,27 @@ ORIGIN_WORDS = {
     BatchOrigin.SUBCULTURE: gettext_lazy("Subculture of %(parent)s"),
     BatchOrigin.QUARANTINE: gettext_lazy("Quarantine of %(parent)s"),
     BatchOrigin.SPLIT: gettext_lazy("Split of %(parent)s"),
+    BatchOrigin.TRANSFER: gettext_lazy("Transfer of %(parent)s"),
 }
+
+
+def moved_text(event: Event, other: Event | None) -> str:
+    """`to PHL004 · B005 (Nursery)` / `from PHL004 · B001 (Lab)` (U1.6 §5.6)."""
+    if other is None:
+        return ""
+    words = _("to %(other)s") if event.qty_out else _("from %(other)s")
+    return words % {"other": f"{name_of(other.batch)} ({other.batch.location.label})"}
+
+
+def transfer_sides(batch: Batch, events: list[Event]) -> dict[Any, Event]:
+    """The other side of each transfer on the page, by operation: one query."""
+    operations = {e.operation_id for e in events if e.action == Action.TRANSFER}
+    others = (
+        Event.objects.filter(operation_id__in=operations, action=Action.TRANSFER)
+        .exclude(batch_id=batch.pk)
+        .select_related("batch__plant", "batch__location")
+    )
+    return {other.operation_id: other for other in others}
 
 
 def origin_text(batch: Batch, event: Event, parent: Batch | None) -> str:
@@ -191,13 +211,20 @@ def origin_text(batch: Batch, event: Event, parent: Batch | None) -> str:
     return str(words) % {"parent": name_of(parent)}
 
 
-def detail_text(batch: Batch, event: Event, parent: Batch | None = None) -> str:
-    """A sale's words, or the reason, the medium and the note (AC3, AC9)."""
+def detail_text(
+    batch: Batch,
+    event: Event,
+    parent: Batch | None = None,
+    other: Event | None = None,
+) -> str:
+    """A sale's words, or the reason, the medium and the note (AC3, AC9);
+    a transfer names its `other` side, unless it made this batch."""
     if event.action == Action.SALE:
         parts = [sold_text(batch, event), event.note]
     else:
         parts = [
-            origin_text(batch, event, parent),
+            origin_text(batch, event, parent) or moved_text(event, other),
+            (event.stage_to_id or "") if event.action == Action.STAGE_CHANGE else "",
             event.reason.label if event.reason else "",
             event.media_code_id or "",
             event.note,
@@ -261,9 +288,10 @@ def batch_history(
 ) -> Table:
     """The batch's events, newest first; a voided one says so (§5.2, §5.4).
 
-    Three queries however many events: the events (with the review mark as an
-    `Exists`, for a reviewer), the voided ids, and the effective events the
-    count differences come from (AC20).
+    Four queries however many events: the events (with the review mark as an
+    `Exists`, for a reviewer), the voided ids, the effective events the
+    count differences come from (AC20), and the other side of each transfer
+    (U1.6 §5.6).
     """
     found = Event.objects.filter(batch_id=batch.pk)
     if marks_unchecked:
@@ -281,6 +309,7 @@ def batch_history(
         )
     )
     differences = count_differences(Event.objects.effective_events(batch.pk))
+    others = transfer_sides(batch, events)
     rows = tuple(
         Row(
             cells=(
@@ -292,7 +321,7 @@ def batch_history(
                     marks_unchecked and not getattr(event, "is_reviewed", True),
                 ),
                 quantity_text(event, batch.count_unit, differences) or "—",
-                detail_text(batch, event, parent),
+                detail_text(batch, event, parent, others.get(event.operation_id)),
                 done_by_text(event),
             ),
             href=reverse("event", args=[event.pk]),

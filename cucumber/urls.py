@@ -7,6 +7,7 @@ from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches import fix_views as fixes
+from cucumber.batches import move_views as moves
 from cucumber.batches import subculture_views as subcultures
 from cucumber.batches import views as batches
 from cucumber.core.views import health, practice
@@ -82,6 +83,15 @@ urlpatterns = [
         "batches/<int:batch_id>/release/",
         subcultures.batch_release,
         name="batch_release",
+    ),
+    # U1.6: change stage and transfer.
+    path(
+        "batches/<int:batch_id>/stage/",
+        moves.batch_stage_change,
+        name="batch_stage_change",
+    ),
+    path(
+        "batches/<int:batch_id>/transfer/", moves.batch_transfer, name="batch_transfer"
     ),
     path("batches/<int:batch_id>/close/", batches.batch_close, name="batch_close"),
     path("batches/<int:batch_id>/reopen/", batches.batch_reopen, name="batch_reopen"),

@@ -42,7 +42,7 @@ from cucumber.plants.lifecycle import check_can_start, first_batch_promoted
 from cucumber.plants.models import Plant
 from cucumber.plants.pages import label_of
 from cucumber.plants.services import tidy_text
-from cucumber.references.fixed import count_words
+from cucumber.references.fixed import SEED_STAGE, count_words
 from cucumber.references.models import ContainerType, Location, Reason, SaleChannel
 
 START_PAGE = "batches/start.html"
@@ -221,11 +221,16 @@ def log_links(batch: Batch, role: Any) -> list[tuple[str, str]]:
 
 
 def work_buttons(batch: Batch, role: Any) -> dict[str, Any]:
-    """Subculture, Quarantine and Release: shown only when they would be
-    allowed (U1.5 §5.1)."""
+    """Subculture, Quarantine, Release, Change stage and Transfer: shown only
+    when they would be allowed (U1.5 §5.1, U1.6 §5.1)."""
     is_open = batch.status == BatchStatus.OPEN
     has_units = is_open and batch.live_count > 0
+    may_log = may(role, Permission.LOG_WORK) and not batch.quarantined
     return {
+        "can_change_stage": is_open and may_log and batch.stage_id != SEED_STAGE,
+        "can_transfer": has_units and may_log,
+        "stage_change_url": pages.batch_url(batch.pk, "batch_stage_change"),
+        "transfer_url": pages.batch_url(batch.pk, "batch_transfer"),
         "can_subculture": has_units
         and batch.location_id == Location.LAB
         and not batch.quarantined

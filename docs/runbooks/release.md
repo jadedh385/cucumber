@@ -217,6 +217,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U1.4b: code only, no migration, no flag.** Deploy as usual; staging already runs the build ([U1.4b G6](../roadmap/units/u1.4b-g6-release.md)).
 
+**U1.5: code only, no migration, no flag.** Deploy as usual; staging already runs the build ([U1.5 G6](../roadmap/units/u1.5-g6-release.md)). A stray file in `production/src` (e.g. `--env-file`) stops the deploy; remove it with `rm -- ./<name>`.
+
 **U1.5: code only, no migration, no flag.** Deploy as usual; staging already runs the build ([U1.5 G6](../roadmap/units/u1.5-g6-release.md)).
 
 **U0.7 only: everyone is signed out once.** The new login backend
