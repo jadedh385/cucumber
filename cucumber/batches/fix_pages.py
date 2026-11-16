@@ -26,7 +26,14 @@ from cucumber.events.projection import Effective
 from cucumber.references.fixed import count_words
 
 SALE_WORDS = "To fix the channel or order ID, void this Sale and log it again."
-NOT_CORRECTABLE = (Action.CLOSE, Action.VOID, Action.CORRECTION)
+# A stage change and a Release have no field to correct: Void and re-enter (U1.6 F12).
+NOT_CORRECTABLE = (
+    Action.CLOSE,
+    Action.VOID,
+    Action.CORRECTION,
+    Action.STAGE_CHANGE,
+    Action.RELEASE,
+)
 
 # Each field a Correction page offers as "the quantity", by what the entry holds.
 COUNTED, QTY_OUT, QTY_IN = "counted_qty", "qty_out", "qty_in"

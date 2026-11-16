@@ -11,6 +11,8 @@
 {% if children %}<p class="mt-2">{% translate "Children" %}: {% for name, url in children %}<a class="link" href="{{ url }}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 <div class="mt-6 flex flex-wrap gap-2">
   {% if can_subculture %}<a class="btn btn-outline min-h-11" href="{{ subculture_url }}">{% translate "Subculture" %}</a>{% endif %}
+  {% if can_change_stage %}<a class="btn btn-outline min-h-11" href="{{ stage_change_url }}">{% translate "Change stage" %}</a>{% endif %}
+  {% if can_transfer %}<a class="btn btn-outline min-h-11" href="{{ transfer_url }}">{% translate "Transfer" %}</a>{% endif %}
   {% if can_split %}<a class="btn btn-outline min-h-11" href="{{ split_url }}">{% translate "Split" %}</a>{% endif %}
   {% if can_quarantine %}<a class="btn btn-outline min-h-11" href="{{ quarantine_url }}">{% translate "Quarantine" %}</a>{% endif %}
   {% if can_release %}<a class="btn btn-outline min-h-11" href="{{ release_url }}">{% translate "Release" %}</a>{% endif %}

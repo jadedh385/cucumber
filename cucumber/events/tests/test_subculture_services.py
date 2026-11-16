@@ -61,7 +61,7 @@ FUNGAL = "contamination_fungal"  # seeded (references 0012)
 
 NEW_WORDS = {
     "subculture_lab_only": "Only a batch in the Lab can be subcultured.",
-    "subculture_quarantined": "This batch is in quarantine. Release it first.",
+    "batch_quarantined": "This batch is in quarantine. Release it first.",
     "subculture_children_range": "Make 1 to 20 new batches.",
     "subculture_none_used": (
         "Every unit taken is contaminated, so none are left to subculture."
@@ -335,9 +335,7 @@ def test_f6_a_quarantined_parent_is_refused(tech: User, parent: int) -> None:
     run_session(tech, parent, contaminated())
     [held] = children_of(parent, "quarantine")
 
-    refused_session(
-        tech, held.pk, a_session(taken=1, children=1), "subculture_quarantined"
-    )
+    refused_session(tech, held.pk, a_session(taken=1, children=1), "batch_quarantined")
 
 
 # -------------------------------------------------- medium and stage (AC5)
