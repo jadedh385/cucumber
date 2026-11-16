@@ -98,7 +98,8 @@ def test_f2_two_opposite_transfers_both_finish(held_locks: list[list[int]]) -> N
 
     assert not [r for r in results if isinstance(r, Exception)], results
     assert (live_count(lab), live_count(nursery)) == (18, 22)
-    assert all(sorted(ids) == ids and len(ids) == 2 for ids in held_locks), held_locks
+    # one call per transfer, both batches; the ascending order is lock_batches's
+    assert [sorted(ids) for ids in held_locks] == [sorted([lab, nursery])] * 2
 
 
 def test_f2_a_transfer_racing_a_correction_of_an_earlier_one_both_finish(
@@ -124,8 +125,8 @@ def test_f2_a_transfer_racing_a_correction_of_an_earlier_one_both_finish(
 
     assert not [r for r in results if isinstance(r, Exception)], results
     assert (live_count(lab), live_count(nursery)) == (18, 46)
-    # the setup transfer and the raced one: each one call, every id, ascending
-    assert held_locks == [[nursery, lab]] * 2
+    # the setup transfer and the raced one: each one call, with both ids
+    assert [sorted(ids) for ids in held_locks] == [[nursery, lab]] * 2
 
 
 def test_a_transfer_racing_a_void_of_the_destinations_creating_operation() -> None:
