@@ -124,7 +124,10 @@ def first_below_zero(events: Sequence[Effective]) -> Effective | None:
 
 def last_count_at(events: Sequence[Effective]) -> datetime | None:
     """The latest effective Count's `occurred_at`, else None (U1.7 F1)."""
-    raise NotImplementedError("U1.7 G3")
+    return max(
+        (event.occurred_at for event in events if event.action == Action.COUNT),
+        default=None,
+    )
 
 
 def is_quarantined(origin: str, events: Sequence[Effective]) -> bool:

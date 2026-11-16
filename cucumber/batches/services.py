@@ -15,8 +15,11 @@ from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.refusals import refuse
 from cucumber.events.models import Action, Event
 from cucumber.events.services import NewBatch, NewEvent, Saved, save_operation
+from cucumber.ids.issuing import lock_plants
+from cucumber.plants.models import Plant, PlantStatus
 from cucumber.references.fixed import SEED_STAGE, CountUnit
 from cucumber.references.models import Location
+from cucumber.references.reading import needs_medium
 
 START_QTY_MAX = 10_000_000  # 10 kg of seed in mg (design §4.1)
 PLANTS_PER_VESSEL_MAX = 10_000  # a typo guard; the column is a 32-bit integer
@@ -74,15 +77,41 @@ def start_batch(
         container_type_code=start.container_type_code,
         plants_per_vessel=start.plants_per_vessel,
     )
-    intake = NewEvent(
-        Action.INTAKE,
-        new_batch=batch,
-        qty_in=start.qty,
-        stage_to=start.stage_code,
-        occurred_at=start.occurred_at,
-        staff_id=staff_id,
+    is_lab = start.location_code == Location.LAB
+
+    def entries() -> list[NewEvent]:
+        # After the operation row, so a resend still gets "Already saved" (F16),
+        # and under the plant's lock, so the status is the one the save sees.
+        lock_plants({plant_id})
+        status = Plant.objects.filter(pk=plant_id).values_list("status", flat=True)
+        check_start_reads(start, status.first())
+        return [
+            NewEvent(
+                Action.INTAKE,
+                new_batch=batch,
+                qty_in=start.qty,
+                stage_to=start.stage_code,
+                media_code=start.media_code if is_lab else None,  # F10
+                occurred_at=start.occurred_at,
+                staff_id=staff_id,
+            )
+        ]
+
+    return save_operation(operation_id, by, entries)
+
+
+def check_start_reads(start: Start, plant_status: str | None) -> None:
+    """The Start rules that read the stages or the plant (U1.7 F11, F13)."""
+    if needs_medium(start.location_code, start.stage_code) and not start.media_code:
+        raise refuse("batch_needs_medium")
+    is_blank_nursery = (
+        start.location_code == Location.NURSERY and start.stage_code is None
     )
-    return save_operation(operation_id, by, [intake])
+    # Judged as after the save (Q2 a): a Candidate with a source becomes
+    # Collection; Retired, Voided and a Candidate with no source can't start
+    # a batch at all and are refused in their own words by `take_new_batches`.
+    if is_blank_nursery and plant_status == PlantStatus.PORTFOLIO:
+        raise refuse("batch_blank_stage_collection_only")
 
 
 @dataclass(frozen=True)

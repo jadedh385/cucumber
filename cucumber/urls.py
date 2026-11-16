@@ -6,6 +6,7 @@ from django.urls import path, register_converter
 from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
+from cucumber.batches import count_views as counts
 from cucumber.batches import fix_views as fixes
 from cucumber.batches import move_views as moves
 from cucumber.batches import subculture_views as subcultures
@@ -50,6 +51,8 @@ urlpatterns = [
     # U1.3: batches.
     path("plants/<int:plant_id>/batches/new/", batches.batch_start, name="batch_start"),
     path("batches/empty/", batches.empty_batches, name="empty_batches"),
+    # U1.7: before batches/<int:batch_id>/, as batches/empty/ is (A-N4).
+    path("batches/count/", counts.collection_count, name="count_sheet"),
     path("batches/<int:batch_id>/", batches.batch, name="batch"),
     path("batches/<int:batch_id>/split/", batches.batch_split, name="batch_split"),
     # U1.4a: one view per matrix row, one path per action.

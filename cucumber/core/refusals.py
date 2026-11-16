@@ -193,9 +193,23 @@ MESSAGES: dict[str, str] = {
         "That batch has entries after this date. Choose a later date or a new batch."
     ),
     "transfer_needs_stage": gettext_noop("Choose the new batch's stage."),
-    "transfer_needs_medium": gettext_noop(
+    "batch_needs_medium": gettext_noop(
         "A new batch in the Lab before P4 needs a medium."
     ),
+    # U1.7 (design §6)
+    "batch_blank_stage_collection_only": gettext_noop(
+        "Only a Collection plant's batch at the Nursery may have no stage."
+        " Choose a stage."
+    ),
+    "count_sheet_empty": gettext_noop("Type at least one count."),
+    "count_sheet_too_long": gettext_noop("A count sheet holds at most 300 batches."),
+    "count_before_start": gettext_noop("The batch was started after this date."),
+    "count_sheet_bad_row": gettext_noop(
+        "This sheet has a row that isn't a batch. Open the sheet again."
+    ),
+    # Not rules: the words a count sheet's row refusal is made of (F4).
+    "count_row": gettext_noop("{batch}: {words}"),
+    "batch_voided": gettext_noop("This batch is voided. Nothing can be logged on it."),
     # Events and reviews
     "event_qty_not_negative": gettext_noop("Quantities can't be negative."),
     "event_counted_not_negative": gettext_noop("A count can't be negative."),

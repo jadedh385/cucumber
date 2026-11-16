@@ -1,0 +1,29 @@
+{% comment %}
+  The count sheet's form, alone: the page includes it, and an HTMX answer (a
+  refusal or the check step) swaps it. With `summary` it is the check step:
+  the typed rows, the answers kept as hidden fields, and Save or Change.
+  A row's refusal sits under its own field (F4).
+{% endcomment %}{% load i18n %}<form method="post" action="{{ action }}" novalidate hx-post="{{ action }}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="this" hx-swap="outerHTML">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-error mb-4" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+  {% if summary %}
+  <div class="alert alert-info mb-4 flex-col items-start" role="status">
+    <p>{{ summary }}</p>
+    <ul>{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul>
+  </div>
+  {% for field in form %}{% if field.name != "step" %}<input type="hidden" name="{{ field.html_name }}" value="{{ field.value|default_if_none:'' }}">{% endif %}{% endfor %}
+  <button type="submit" name="step" value="save" class="btn btn-primary btn-block">{% translate "Save" %}</button>
+  <button type="submit" name="step" value="change" class="btn btn-outline btn-block mt-2">{% translate "Change" %}</button>
+  {% else %}
+  {{ form.date.as_field_group }}
+  {% if "staff_id" in form.fields %}{{ form.staff_id.as_field_group }}{% endif %}
+  {% for group in groups %}
+  {% if group.place %}<h2 class="mb-2 mt-4 text-lg font-semibold">{{ group.place }}</h2>{% endif %}
+  {% for field in group.fields %}{{ field.as_field_group }}{% endfor %}
+  {% endfor %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  <div class="sticky bottom-0 bg-base-100 py-2">
+    <button type="submit" name="step" value="check" class="btn btn-primary btn-block">{% translate "Check" %}</button>
+  </div>
+  {% endif %}
+</form>
