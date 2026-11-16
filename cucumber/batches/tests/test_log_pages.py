@@ -268,9 +268,13 @@ def test_s5_3_the_done_words_say_what_was_saved(
 
 
 def test_s5_3_a_backdated_count_says_what_was_entered(
-    tech_client: Client, batch: int
+    tech: User, tech_client: Client, held: int
 ) -> None:
-    """G4 M1: a later Count already sets 2, so the batch holds 2, not the 8 saved."""
+    """G4 M1: a later Count already sets 2, so the batch holds 2, not the 8 saved.
+
+    The batch starts before the backdated Count (U1.7 F15: `count_before_start`).
+    """
+    batch = started(tech, held, occurred_at=days_ago(3, 9))
     tech_client.post(batch_page(batch, "count"), log_form("count", 2))
     back = (bangkok_today() - timedelta(days=2)).isoformat()
 
@@ -586,12 +590,14 @@ def test_ac11_the_history_shows_this_week(
 
 
 def test_ac11_a_monday_morning_in_bangkok_is_that_mondays_week(
-    tech: User, tech_client: Client, batch: int
+    tech: User, tech_client: Client, held: int
 ) -> None:
     """03:00 Monday in Bangkok is still Sunday in UTC. A history that took the
     UTC date would show the week before."""
     back = bangkok_today().weekday() or 7  # the latest Monday, 1 to 7 days back
     monday = days_ago(back, 3)
+    # Started before the Count (U1.7 F15: `count_before_start`).
+    batch = started(tech, held, occurred_at=days_ago(back, 1))
     logged(tech, batch, "count", 12, occurred_at=monday)
 
     shown = history(tech_client.get(batch_page(batch)))

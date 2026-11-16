@@ -122,6 +122,14 @@ def first_below_zero(events: Sequence[Effective]) -> Effective | None:
     return next((step.event for step in running_totals(events) if step.after < 0), None)
 
 
+def last_count_at(events: Sequence[Effective]) -> datetime | None:
+    """The latest effective Count's `occurred_at`, else None (U1.7 F1)."""
+    return max(
+        (event.occurred_at for event in events if event.action == Action.COUNT),
+        default=None,
+    )
+
+
 def is_quarantined(origin: str, events: Sequence[Effective]) -> bool:
     """A quarantine batch stays quarantined until a `release` (D-02)."""
     return origin == QUARANTINE_ORIGIN and not any(

@@ -43,6 +43,7 @@ from cucumber.accounts.permissions import (
     standing,
 )
 from cucumber.core.audit import SYSTEM_USERNAME
+from cucumber.core.dates import bangkok_today
 from cucumber.core.kit import Empty
 from cucumber.core.refusals import Refused
 
@@ -73,10 +74,14 @@ def safe_next(request: HttpRequest) -> str | None:
 def home(request: HttpRequest) -> HttpResponse:
     """`/`: a greeting and a tile per menu item but Home (U0.10a §10.1, AC23)."""
     no_work = Empty(_("No work to show yet. Lab work will appear here."))
-    see_empty = may(
-        standing(signed_in_user(request)).role, Permission.SEE_EMPTY_BATCHES
-    )
+    role = standing(signed_in_user(request)).role
+    see_empty = may(role, Permission.SEE_EMPTY_BATCHES)
     context = {"no_work": no_work, "see_empty": see_empty}
+    if may(role, Permission.LOG_WORK):  # no count run for anyone else (F17)
+        # Imported here: events imports accounts, so a module-level import loops.
+        from cucumber.events import counts
+
+        context["overdue"] = counts.overdue_count(bangkok_today())
     return render(request, "accounts/home.html", context)
 
 

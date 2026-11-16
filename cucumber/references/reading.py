@@ -13,7 +13,12 @@ from django.db import models
 from django.db.models import F
 
 from cucumber.core.refusals import refuse
-from cucumber.references.fixed import Action, CountUnit
+from cucumber.references.fixed import (
+    MEDIUM_UNTIL_STAGE,
+    SEED_STAGE,
+    Action,
+    CountUnit,
+)
 from cucumber.references.lists import LIST_RULES, ListName, storable
 from cucumber.references.models import (
     ContainerType,
@@ -157,3 +162,11 @@ def stage_at_or_after(code: str, than: str) -> bool:
     if place is None or than_place is None:
         return False
     return place >= than_place
+
+
+def needs_medium(location_code: str, stage_code: str | None) -> bool:
+    """A new batch needs a medium: in the Lab, at a stage, not `S0`, before P4
+    (U1.7 F11). Used by the Start page and the Transfer page."""
+    if location_code != Location.LAB or stage_code in (None, SEED_STAGE):
+        return False
+    return not stage_at_or_after(stage_code, MEDIUM_UNTIL_STAGE)

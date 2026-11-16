@@ -10,6 +10,7 @@
   {% for item in menu %}{% if item.url_name != "home" %}
   <li><a class="btn btn-outline h-auto min-h-16 w-full flex-col py-3" href="{% url item.url_name %}">{% include "kit/icon.html" with name=item.icon %}{{ item.label }}</a></li>
   {% endif %}{% endfor %}
+  {% if overdue is not None %}<li><a class="btn btn-outline h-auto min-h-16 w-full flex-col py-3" href="{% url 'count_sheet' %}">{% include "kit/icon.html" with name="list" %}{% if overdue %}{% blocktranslate count n=overdue %}Collection count · {{ n }} overdue{% plural %}Collection count · {{ n }} overdue{% endblocktranslate %}{% else %}{% translate "Collection count · none overdue" %}{% endif %}</a></li>{% endif %}
   {% if see_empty %}<li><a class="btn btn-outline h-auto min-h-16 w-full flex-col py-3" href="{% url 'empty_batches' %}">{% include "kit/icon.html" with name="beaker" %}{% translate "Empty but open" %}</a></li>{% endif %}
 </ul>
 {% include "kit/empty.html" with empty=no_work %}

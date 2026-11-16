@@ -36,6 +36,7 @@ from cucumber.events.permissions import (
 from cucumber.events.projection import Effective, count_differences
 from cucumber.events.reviews import review_admin_entry, review_fixed_originals
 from cucumber.events.writing import (
+    check_counts_follow_start,
     check_reason,
     insert_event,
     lock_batches,
@@ -677,6 +678,8 @@ def write_correction(
         )
         for original, values in rows
     ]
+    if changes.occurred_at is not None:
+        check_counts_follow_start(locked)
     refresh_all(locked.values())
     review_fixed_originals(recorded_by, originals)
     review_admin_entry(recorded_by, fix_ids)

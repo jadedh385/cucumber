@@ -7,8 +7,9 @@ through `save_operation`, checking it again under the batch's lock.
 
 import sys
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -16,9 +17,10 @@ from django.utils import timezone
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.services import START_QTY_MAX
 from cucumber.core.audit import Reason, require_reason
+from cucumber.core.dates import BANGKOK, ENTRY_WINDOW_DAYS, bangkok_today
 from cucumber.core.refusals import refuse, said
 from cucumber.events.models import Event
-from cucumber.events.projection import Effective, running_totals
+from cucumber.events.projection import Effective, in_order, running_totals
 from cucumber.events.services import (
     NewEvent,
     Saved,
@@ -72,11 +74,7 @@ def checked(batch: Batch, entry: LogEntry) -> tuple[LogEntry, Outcome]:
     """`entry` with its note and order ID tidied, and what it does."""
     if entry.action not in LOGGED:
         raise ValueError(f"{entry.action!r} is not one of the logged actions")
-    if batch.status != BatchStatus.OPEN:
-        raise refuse("batch_not_open")
-    least = 0 if entry.action == Action.COUNT else 1
-    if not least <= entry.qty <= START_QTY_MAX:
-        raise said("log_qty_range", least=least)
+    check_open_qty(batch, entry.qty, least=0 if entry.action == Action.COUNT else 1)
     if entry.action in REASONED:
         require_reason(
             Reason(entry.reason_code) if entry.reason_code else None, entry.action
@@ -87,6 +85,41 @@ def checked(batch: Batch, entry: LogEntry) -> tuple[LogEntry, Outcome]:
         order_id=checked_sale(entry) if entry.action == Action.SALE else None,
     )
     return tidy, outcome_of(batch, tidy)
+
+
+def check_open_qty(batch: Batch, qty: int, least: int) -> None:
+    """An open batch and a number from `least` to the most a batch may hold."""
+    if batch.status != BatchStatus.OPEN:
+        raise refuse("batch_not_open")
+    if not least <= qty <= START_QTY_MAX:
+        raise said("log_qty_range", least=least)
+
+
+def check_count_start(events: Sequence[Effective], count: Effective) -> None:
+    """A Count can't be dated before the batch's first entry (U1.7 F15): it
+    would set the total, and the intake after it would add to it again.
+
+    A date outside the entry window is left to `event_within_7_days`, whose
+    words say what to do instead.
+    """
+    oldest = bangkok_today() - timedelta(days=ENTRY_WINDOW_DAYS)
+    if count.occurred_at.astimezone(BANGKOK).date() < oldest:
+        return
+    first = in_order(events)[:1]
+    if first and count.occurred_at < first[0].occurred_at:
+        raise refuse("count_before_start")
+
+
+def as_proposed(entry: LogEntry) -> Effective:
+    """The entry as it would count, sorted after every real event at its time."""
+    is_count = entry.action == Action.COUNT
+    return Effective(
+        id=NEXT_ID,
+        action=entry.action,
+        occurred_at=entry.occurred_at or timezone.now(),
+        qty_out=0 if is_count else entry.qty,
+        counted_qty=entry.qty if is_count else None,
+    )
 
 
 def checked_sale(entry: LogEntry) -> str:
@@ -112,14 +145,11 @@ def outcome_of(batch: Batch, entry: LogEntry) -> Outcome:
     `refresh`'s `batch_count_not_negative` stays the backstop for a later point.
     """
     is_count = entry.action == Action.COUNT
-    proposed = Effective(
-        id=NEXT_ID,
-        action=entry.action,
-        occurred_at=entry.occurred_at or timezone.now(),
-        qty_out=0 if is_count else entry.qty,
-        counted_qty=entry.qty if is_count else None,
-    )
-    steps = list(running_totals([*Event.objects.effective_events(batch.pk), proposed]))
+    proposed = as_proposed(entry)
+    events = Event.objects.effective_events(batch.pk)
+    if is_count:
+        check_count_start(events, proposed)
+    steps = list(running_totals([*events, proposed]))
     own = next(step for step in steps if step.event.id == NEXT_ID)
     if not is_count and own.before < entry.qty:
         raise said("log_more_than_left", n=count_words(batch.count_unit, own.before))

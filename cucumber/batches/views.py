@@ -30,7 +30,13 @@ from cucumber.batches.forms import (
     StartForm,
 )
 from cucumber.batches.models import Batch, BatchStatus
-from cucumber.batches.services import Start, check_start, empty_but_open, start_batch
+from cucumber.batches.services import (
+    Start,
+    check_start,
+    check_start_reads,
+    empty_but_open,
+    start_batch,
+)
 from cucumber.core.answers import answer_refused
 from cucumber.core.refusals import Refused, refuse, said
 from cucumber.core.requests import is_htmx, redirect_to
@@ -119,6 +125,7 @@ def start_from(form: StartForm) -> Start:
         qty=data["qty"],
         plants_per_vessel=data["plants_per_vessel"],
         occurred_at=pages.occurred_at(data["date"]),
+        media_code=data["media_code"] or None,
     )
 
 
@@ -128,7 +135,9 @@ def check_step(request: HttpRequest, plant: Plant, form: StartForm) -> HttpRespo
     context = start_context(request, plant, form)
     try:
         check_can_start(plant)
-        check_start(start_from(form))
+        start = start_from(form)
+        check_start(start)
+        check_start_reads(start, plant.status)
     except Refused as refusal:
         refused_on(form, refusal)
         return answer_refused(request, START_PAGE, START_FORM, context)

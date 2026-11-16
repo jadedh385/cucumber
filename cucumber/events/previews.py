@@ -18,6 +18,7 @@ from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.audit import audited
 from cucumber.core.refusals import database_refusals
 from cucumber.events.models import Event
+from cucumber.events.projection import running_totals
 from cucumber.events.services import Restated, Saved, write_correction, write_void
 from cucumber.events.subculture import Session, session_batches, write_session
 
@@ -65,7 +66,9 @@ def rolled_back[T](recorded_by: User, build: Callable[[], T]) -> T:
 def batches_with(batch_ids: set[int]) -> dict[int, Batch]:
     return {
         batch.pk: batch
-        for batch in Batch.objects.filter(pk__in=batch_ids).select_related("plant")
+        for batch in Batch.objects.filter(pk__in=batch_ids).select_related(
+            "plant", "location"
+        )
     }
 
 
@@ -219,3 +222,51 @@ def preview_correction(
             operation_id, recorded_by, event_id, reason_code, restated, note
         ),
     )
+
+
+@dataclass(frozen=True)
+class CountLine:
+    """One typed row of the count sheet's check step (U1.7 §4.3)."""
+
+    batch: Batch  # as now, locked and fresh (AC9)
+    counted: int
+    before: int  # the total at the sheet's date, before this Count
+    difference: int  # counted − before
+    live_after: int  # the batch's number once saved
+
+
+def preview_counts(recorded_by: User, write: Callable[[], Saved]) -> list[CountLine]:
+    """What `write` (the real `write_count_sheet`) would save, rolled back.
+
+    Each line is the new Count's step in the batch's dated order, the walk
+    `count_differences` uses: the difference at the sheet's date, as the
+    batch page will show it once saved (U1.7 §4.3).
+    """
+
+    def build() -> list[CountLine]:
+        saved = write()
+        made = sorted(
+            Event.objects.filter(pk__in=saved.event_ids).values_list("batch_id", "id")
+        )
+        ids = {batch_id for batch_id, _ in made}
+        events = Event.objects.effective_events_of(ids)
+        batches = batches_with(ids)
+        lines = []
+        for batch_id, event_id in made:
+            # The same walk as `count_differences`: the total just before and after.
+            step = next(
+                s for s in running_totals(events[batch_id]) if s.event.id == event_id
+            )
+            batch = batches[batch_id]
+            lines.append(
+                CountLine(
+                    batch,
+                    counted=step.after,
+                    before=step.before,
+                    difference=step.after - step.before,
+                    live_after=batch.live_count,
+                )
+            )
+        return lines
+
+    return rolled_back(recorded_by, build)

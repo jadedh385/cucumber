@@ -16,7 +16,7 @@ from django.contrib.auth.models import User
 
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.core.refusals import refuse
-from cucumber.events.models import Event, Operation
+from cucumber.events.models import Action, Event, Operation
 from cucumber.events.projection import (
     Effective,
     first_below_zero,
@@ -42,6 +42,18 @@ def lock_batches(batch_ids: Collection[int]) -> dict[int, Batch]:
     if len(batches) != len(set(batch_ids)):
         raise refuse("batch_not_found")
     return batches
+
+
+def check_counts_follow_start(batch_ids: Collection[int]) -> None:
+    """No effective Count comes first in a batch (U1.7 G4 M2).
+
+    A Correction can restate a date past the 7-day window. A Count before the
+    batch's first entry would set the total and the intake after it would add
+    to it again, the hole `count_before_start` closes for a new Count.
+    """
+    for events in Event.objects.effective_events_of(batch_ids).values():
+        if events and events[0].action == Action.COUNT:
+            raise refuse("count_before_start")
 
 
 def check_reason(action: str, reason_code: str | None) -> None:

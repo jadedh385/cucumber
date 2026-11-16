@@ -24,7 +24,8 @@ VOID_REASON = "void_wrong_batch"  # seeded by references (U0.2a)
 
 
 def a_start(**overrides: object) -> Start:
-    """A valid Start: 12 vessels in Magenta boxes in the Lab at P2, 5 a vessel."""
+    """A valid Start: 12 vessels in Magenta boxes in the Lab at P2, 5 a vessel,
+    on medium M001 (needed in the Lab before P4, U1.7 AC17)."""
     values: dict[str, object] = {
         "location_code": "lab",
         "stage_code": "P2",
@@ -32,6 +33,7 @@ def a_start(**overrides: object) -> Start:
         "container_type_code": "magenta_box",
         "qty": 12,
         "plants_per_vessel": 5,
+        "media_code": "M001",
         **overrides,
     }
     return Start(**values)  # type: ignore[arg-type]

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  The Collection count (U1.7 §5): every open Collection batch by place, one
+  number field each, the check step before Save, and what a save did. Never
+  cached.
+{% endcomment %}
+{% block title %}{% translate "Collection count" %}{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-semibold">{% translate "Collection count" %}</h1>
+<p class="mb-4">{{ overdue }}</p>
+{% if saved %}
+<div class="alert alert-success mb-4 flex-col items-start" role="status">
+  <p>{{ saved }}</p>
+  {% if at_zero %}<p>{% translate "At 0 now:" %}</p>
+  <ul>{% for name, url in at_zero %}<li>{{ name }} <a class="link" href="{{ url }}">{% translate "Close" %}</a></li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+{% if groups %}
+{% include "batches/_count_sheet_form.html" %}
+{% else %}
+<p class="text-base-content/70">{% translate "No open Collection batches to count." %}</p>
+{% endif %}
+{% endblock %}

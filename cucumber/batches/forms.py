@@ -5,7 +5,9 @@ shows the same refusals a script gets. Each form maps a rule to the field it
 shows under; a rule not in the map is a message on top.
 """
 
+import re
 import uuid
+from collections.abc import Sequence
 from typing import Any, ClassVar
 
 from django import forms
@@ -14,6 +16,9 @@ from django.utils.html import escape
 from django.utils.translation import gettext_lazy as _
 
 from cucumber.accounts.services import worker_choices
+from cucumber.batches.count_pages import row_facts
+from cucumber.batches.models import Batch
+from cucumber.batches.pages import name_of
 from cucumber.batches.services import START_QTY_MAX
 from cucumber.core.kit import (
     CorrectionDateField,
@@ -22,6 +27,7 @@ from cucumber.core.kit import (
     ReasonChoiceField,
 )
 from cucumber.core.refusals import message_for
+from cucumber.events.counts import MAX_SHEET_ROWS, SheetRow
 from cucumber.events.subculture import CHILD_UNITS, MOST_CHILDREN
 from cucumber.references.fixed import SEED_STAGE, Action, CountUnit, count_words
 from cucumber.references.lists import ListName
@@ -104,6 +110,8 @@ class StartForm(OperationForm):
         "batch_seed_lot_unit": "count_unit",
         "start_qty_range": "qty",
         "batch_estimate_vessel_only": "plants_per_vessel",
+        "batch_needs_medium": "media_code",
+        "batch_blank_stage_collection_only": "stage",
         **STAFF_RULES,
     }
 
@@ -113,6 +121,12 @@ class StartForm(OperationForm):
         label=_("Stage"),
         required=False,
         help_text=escape(_("Needed in the Lab")),
+    )
+    media_code = ListChoiceField(
+        ListName.MEDIA_CODES,
+        label=_("Medium"),
+        required=False,
+        help_text=escape(_("Needed in the Lab before P4")),
     )
     count_unit = forms.ChoiceField(
         label=_("Counts"),
@@ -531,7 +545,7 @@ class TransferForm(LogForm):
     REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
         **LogForm.REFUSAL_FIELDS,
         "transfer_needs_stage": "stage",
-        "transfer_needs_medium": "media_code",
+        "batch_needs_medium": "media_code",
         **{
             rule: "destination"
             for rule in (
@@ -610,3 +624,80 @@ class TransferForm(LogForm):
         """The existing batch picked; None for a new batch."""
         data = self.cleaned_data
         return data["destination"] if data["into"] == EXISTING else None
+
+
+# ------------------------------------------------------- Collection count (U1.7)
+COUNT_PREFIX = "count-"
+# One plain batch id: no sign, no leading 0, ASCII digits only (F5, sec M1).
+COUNT_KEY = re.compile(r"count-([1-9][0-9]{0,9})", re.ASCII)
+
+
+class CountSheetForm(OperationForm):
+    """The count sheet (U1.7 §5.2): one optional number per row, one date.
+
+    The rows are the listed ones plus every posted `count-<id>` (F5), so a
+    number typed for a batch that left the list is never dropped silently.
+    """
+
+    date = PickedDateField(label=_("Date"))
+    step = forms.ChoiceField(
+        choices=[(step, step) for step in STEPS],
+        required=False,
+        widget=forms.HiddenInput,
+    )
+
+    def __init__(self, *args: Any, rows: Sequence[SheetRow], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        posted = [key for key in self.data if key.startswith(COUNT_PREFIX)]
+        self.has_bad_key = any(not COUNT_KEY.fullmatch(key) for key in posted)
+        typed = [key for key in posted if str(self.data.get(key, "")).strip()]
+        # Browsers post blank rows too: only typed ones count (Django's field limit
+        # bounds the keys posted).
+        self.is_too_long = len(typed) > MAX_SHEET_ROWS
+        names = {row.batch.pk: name_of(row.batch) for row in rows}
+        facts = {row.batch.pk: escape(row_facts(row)) for row in rows}
+        if not self.is_too_long:  # never build more than the sheet may hold
+            names |= posted_names(posted, set(names))
+        for pk, name in names.items():
+            self.fields[f"count-{pk}"] = count_field(name, facts.get(pk, ""))
+        self.count_names = [f"count-{pk}" for pk in names]
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean() or {}
+        if self.has_bad_key:
+            raise forms.ValidationError(message_for("count_sheet_bad_row"))
+        if self.is_too_long:
+            raise forms.ValidationError(message_for("count_sheet_too_long"))
+        return data
+
+    def counts(self) -> dict[int, int]:
+        """The typed numbers by batch id; blank rows left out (AC5)."""
+        data = self.cleaned_data
+        return {
+            int(name.removeprefix(COUNT_PREFIX)): data[name]
+            for name in self.count_names
+            if data.get(name) is not None
+        }
+
+
+def posted_names(posted: Sequence[str], listed: set[int]) -> dict[int, str]:
+    """The batches posted but not listed, by name; an unknown id by its number."""
+    ids = {int(found[1]) for key in posted if (found := COUNT_KEY.fullmatch(key))}
+    extra = ids - listed
+    known = Batch.objects.filter(pk__in=extra).select_related("plant")
+    return {pk: str(pk) for pk in sorted(extra)} | {b.pk: name_of(b) for b in known}
+
+
+def count_field(name: str, facts: str) -> forms.IntegerField:
+    """A row's number; a bad one is said under it, naming the batch (AC8)."""
+    words = message_for("count_row").format(
+        batch=name, words=_("Type a whole number of 0 or more.")
+    )
+    return forms.IntegerField(
+        label=name,
+        required=False,
+        min_value=0,
+        help_text=facts,
+        error_messages={"invalid": words, "min_value": words},
+        widget=forms.NumberInput(attrs={"inputmode": "numeric", "min": 0}),
+    )

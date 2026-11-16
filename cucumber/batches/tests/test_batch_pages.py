@@ -56,6 +56,7 @@ START_FIELDS = {
     "container_type",
     "qty",
     "plants_per_vessel",
+    "media_code",  # U1.7 AC17
     "date",
     "operation_id",
     "step",
@@ -97,7 +98,7 @@ EMPTY = "/batches/empty/"
 
 
 def start_form(**overrides: object) -> dict[str, object]:
-    """A valid Start post: 12 vessels in Magenta boxes in the Lab at P2."""
+    """A valid Start post: 12 vessels in Magenta boxes in the Lab at P2, on M001."""
     return {
         "operation_id": str(uuid.uuid4()),
         "step": "save",
@@ -107,6 +108,7 @@ def start_form(**overrides: object) -> dict[str, object]:
         "container_type": "magenta_box",
         "qty": "12",
         "plants_per_vessel": "5",
+        "media_code": "M001",
         "date": bangkok_today().isoformat(),
         **overrides,
     }

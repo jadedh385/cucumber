@@ -18,6 +18,7 @@ from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.batches.services import START_QTY_MAX
 from cucumber.core.refusals import refuse, said
 from cucumber.events.models import Event
+from cucumber.events.projection import last_count_at
 from cucumber.events.services import (
     NewBatch,
     NewEvent,
@@ -31,14 +32,9 @@ from cucumber.events.services import (
 from cucumber.events.subculture import check_take
 from cucumber.events.writing import lock_batches
 from cucumber.ids.issuing import lock_plants
-from cucumber.references.fixed import (
-    MEDIUM_UNTIL_STAGE,
-    SEED_STAGE,
-    Action,
-    count_words,
-)
+from cucumber.references.fixed import SEED_STAGE, Action, count_words
 from cucumber.references.models import Location
-from cucumber.references.reading import stage_at_or_after
+from cucumber.references.reading import needs_medium
 
 
 @dataclass(frozen=True)
@@ -218,9 +214,9 @@ def check_destination(
 def settled_since(batch: Batch) -> datetime:
     """The date of the batch's latest effective Count, else its first entry."""
     events = Event.objects.effective_events(batch.pk)
-    counts = [e.occurred_at for e in events if e.action == Action.COUNT]
-    if counts:
-        return max(counts)
+    counted = last_count_at(events)
+    if counted is not None:
+        return counted
     return events[0].occurred_at if events else timezone.now()
 
 
@@ -237,11 +233,8 @@ def check_new_batch(source: Batch, move: Move) -> None:
         raise refuse("transfer_needs_stage")
     if move.stage_code == SEED_STAGE:
         raise refuse("transfer_seed_lot")
-    needs_medium = other_location(source) == Location.LAB and not stage_at_or_after(
-        move.stage_code, MEDIUM_UNTIL_STAGE
-    )
-    if needs_medium and not move.media_code:
-        raise refuse("transfer_needs_medium")
+    if needs_medium(other_location(source), move.stage_code) and not move.media_code:
+        raise refuse("batch_needs_medium")
 
 
 def transfer_events(

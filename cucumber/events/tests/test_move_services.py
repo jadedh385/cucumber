@@ -74,7 +74,7 @@ NEW_WORDS = {
         "That batch has entries after this date. Choose a later date or a new batch."
     ),
     "transfer_needs_stage": "Choose the new batch's stage.",
-    "transfer_needs_medium": "A new batch in the Lab before P4 needs a medium.",
+    "batch_needs_medium": "A new batch in the Lab before P4 needs a medium.",
 }
 
 
@@ -641,7 +641,7 @@ def test_ac10_a_new_batch_always_has_a_stage(
 def test_ac10_a_new_lab_batch_before_p4_needs_a_medium(
     tech: User, nursery_source: int
 ) -> None:
-    refused_move(tech, nursery_source, a_move(stage_code="P2"), "transfer_needs_medium")
+    refused_move(tech, nursery_source, a_move(stage_code="P2"), "batch_needs_medium")
 
 
 def test_ac10_a_new_lab_batch_with_a_medium_saves_and_keeps_it(
@@ -667,7 +667,7 @@ def test_ac10_a_new_lab_batch_at_p4_needs_no_medium(
 def test_ac10_a_reserved_stage_is_refused_with_the_medium_rule_first(
     tech: User, nursery_source: int
 ) -> None:
-    refused_move(tech, nursery_source, a_move(stage_code="P3"), "transfer_needs_medium")
+    refused_move(tech, nursery_source, a_move(stage_code="P3"), "batch_needs_medium")
 
 
 @pytest.mark.parametrize(
