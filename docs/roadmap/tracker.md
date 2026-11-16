@@ -34,8 +34,8 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | U1.3 | Batches | M | D-02, D-15, D-20, D-22, D-23, D-28 | 11-08 | 11-08 | 11-09 | 11-09 | 11-09 | 11-11 | 11-11 |
 | U1.4a | Events: log pages, sale, live count | M | D-28 | 11-11 | 11-12 | 11-12 | 11-12 | 11-12 | 11-13 | 11-13 |
 | U1.4b | Events: Void, Correct, Done by | M | U1.4a | 11-11 | 11-13 | 11-13 | 11-13 | 11-14 | 11-15 | 11-15 |
-| U1.5 | Subculture & branching | M | U1.4a | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | · |
-| U1.6 | Stage change & transfer | M | | 11-15 | 11-16 | 11-16 | 11-16 | 11-16 | · | · |
+| U1.5 | Subculture & branching | M | U1.4a | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-16 |
+| U1.6 | Stage change & transfer | M | | 11-15 | 11-16 | 11-16 | 11-16 | 11-16 | 11-16 | · |
 | U1.7 | Collection counts | S | T-3, D-15, D-17 | · | · | · | · | · | · | · |
 | U1.8 | Review queue & corrections | M | | · | · | · | · | · | · | · |
 | U1.9 | Zoho reference link | S | T-4 | · | · | · | · | · | · | · |
@@ -309,3 +309,5 @@ Record every failed gate and every sign-off with notes.
 | 2026-11-16 | U1.6 / G2–G4 | Passed, signed off by the Owner (2026-11-16) | G2 tests, G3 build and G4 review ([design §15–§17](units/u1.6-design.md)) accepted together on PR #132; CI green. Accepted as logged in §17: LOW items; AC21 timing waits for G5. Next: G5 verify | Jade; Claude |
 | 2026-11-16 | U1.6 / G5 | In progress | [Verify note](units/u1.6-g5-verify.md): deployed to staging (`main-2a9723c6e228`, 1 min 14 s, no migration). 10× timing done (AC21): pages 10–14 ms, saves 8–36 ms, local Mac load about 4.5 so an upper bound. Screenshots at 375 and 1280 px. Waiting for the Owner: staging E2E run, Owner UAT, Staff UAT (phone). `uat/u1_6_walkthrough.py` not written | Claude |
 | 2026-11-16 | U1.6 / G5 | In progress | Staging E2E run by the Owner: 44 passed, 35 skipped, 0 failed. Owner UAT steps 1–8 done, all as expected ([verify note](units/u1.6-g5-verify.md)). Open: UAT step 9 (phone) and Staff UAT not reported; G5 sign-off | Jade; Claude |
+| 2026-11-16 | U1.5 / G6 | Passed, signed off by the Owner (2026-11-16) | [G6 note](units/u1.5-g6-release.md). Production runs `2026.11.8` (was 2026.11.7), 27 s, no migration, no flag, 142 protections on, `plants_add` off, `pending_migrations` empty. The first deploy run stopped at the clean-clone check on a stray empty `--env-file` (a mistyped `dc`); removed, re-run clean. Published 06:54; staff note says nothing changes; *Announce release* succeeded. Feature pages not exercised on production (no batches until U1.10); Owner and Staff UAT were skipped at G5 | Jade; Claude |
+| 2026-11-16 | U1.6 / G5 | Passed, signed off by the Owner (2026-11-16) | [Verify note](units/u1.6-g5-verify.md): staging E2E 44 passed, 35 skipped, 0 failed; Owner UAT steps 1–9 done, all as expected; Staff UAT skipped at the Owner's request; 10× timing within limits (AC21). Next: G6 release (code only, no migration) | Jade; Claude |
