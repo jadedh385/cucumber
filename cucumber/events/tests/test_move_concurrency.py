@@ -12,7 +12,7 @@ These tests commit, so they insert the reference rows they need (as
 
 import time
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection
 
 import pytest
 
@@ -56,7 +56,7 @@ def held_locks(monkeypatch: pytest.MonkeyPatch) -> list[list[int]]:
     asked: list[list[int]] = []
     real = lock_batches
 
-    def slow(ids: Iterable[int]) -> object:
+    def slow(ids: Collection[int]) -> object:
         asked.append(list(ids))
         locked = real(ids)
         time.sleep(LOCK_HOLD_SECONDS)
