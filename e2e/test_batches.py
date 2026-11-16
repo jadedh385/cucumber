@@ -51,6 +51,7 @@ def test_a_supervisor_starts_splits_and_closes_a_batch(
     fits_one_hand(page)
     page.locator(field("location")).select_option("lab")
     page.locator(field("stage")).select_option("P2")
+    page.locator(field("media_code")).select_option("M001")  # U1.7 AC17
     page.locator("main input[name=count_unit][value=vessel]").check()
     page.locator(field("container_type")).select_option("magenta_box")
     page.locator(field("qty")).fill("12")
@@ -111,6 +112,7 @@ def test_the_estimate_is_greyed_out_unless_the_unit_is_vessel(
     # Still right after Check, then Change (the form is swapped by htmx).
     page.locator(field("location")).select_option("lab")
     page.locator(field("stage")).select_option("P2")
+    page.locator(field("media_code")).select_option("M001")  # U1.7 AC17
     page.locator(field("container_type")).select_option("magenta_box")
     page.locator(field("qty")).fill("12")
     tap(page, page.get_by_role("button", name="Check"))

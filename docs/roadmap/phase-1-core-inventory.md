@@ -111,6 +111,7 @@ subculture) — depth features follow in Phase 2.
   location (Lab, Nursery); enter physical quantity; app stores the difference
   from the last count.
 - **Acceptance:** difference shown before save; overdue counts listed per the T-3 cadence.
+- **Unit files:** [spec (G0 draft)](units/u1.7-spec.md)
 - **Gate focus:** G5 Staff completes a full count walk at the nursery.
 
 ### U1.8 · Review queue & corrections

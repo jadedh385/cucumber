@@ -172,7 +172,7 @@ CASES: dict[str, tuple[Callable[[User, int], tuple[int, Move]], str]] = {
     "too-many": (lab(qty=25), "log_more_than_left"),
     "no-stage": (lab(stage_code=None), "transfer_needs_stage"),
     "new-at-s0": (lab(stage_code="S0"), "transfer_seed_lot"),
-    "no-medium": (from_nursery(stage_code="P2"), "transfer_needs_medium"),
+    "no-medium": (from_nursery(stage_code="P2"), "batch_needs_medium"),
     "reserved": (lab(stage_code="P3"), "list_item_inactive"),
     "same-place": (same_place, "transfer_same_place"),
     "other-unit": (another_unit, "transfer_other_unit"),

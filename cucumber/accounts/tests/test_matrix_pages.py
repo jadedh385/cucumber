@@ -147,6 +147,8 @@ PAGE_ROWS = {
     # U1.6 design §5.1, §7: Change stage, Transfer.
     "batch_stage_change": Permission.LOG_WORK,
     "batch_transfer": Permission.LOG_WORK,
+    # U1.7 design §7: the count sheet.
+    "count_sheet": Permission.LOG_WORK,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

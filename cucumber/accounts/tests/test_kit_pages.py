@@ -36,9 +36,23 @@ NO_WORK = "No work to show yet. Lab work will appear here."
 TILES = {
     # U1.1: Plants for every role; Staff and Lists are under Admin (Q2 a).
     # U1.3: the empty-but-open list is a tile for the reviewers, not a menu item.
-    Role.ADMIN: {"/plants/", "/admin/", "/batches/empty/", "/practice/", "/account/"},
-    Role.SUPERVISOR: {"/plants/", "/batches/empty/", "/practice/", "/account/"},
-    Role.TECH: {"/plants/", "/practice/", "/account/"},
+    # U1.7 Q1 a: the count sheet is a tile for Tech and above, not a menu item.
+    Role.ADMIN: {
+        "/plants/",
+        "/admin/",
+        "/batches/empty/",
+        "/batches/count/",
+        "/practice/",
+        "/account/",
+    },
+    Role.SUPERVISOR: {
+        "/plants/",
+        "/batches/empty/",
+        "/batches/count/",
+        "/practice/",
+        "/account/",
+    },
+    Role.TECH: {"/plants/", "/batches/count/", "/practice/", "/account/"},
     Role.READ_ONLY: {"/plants/", "/practice/", "/account/"},
     None: {"/practice/", "/account/"},
 }

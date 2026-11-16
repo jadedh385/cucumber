@@ -157,3 +157,9 @@ def stage_at_or_after(code: str, than: str) -> bool:
     if place is None or than_place is None:
         return False
     return place >= than_place
+
+
+def needs_medium(location_code: str, stage_code: str | None) -> bool:
+    """A new batch needs a medium: in the Lab, at a stage, not `S0`, before P4
+    (U1.7 F11). Used by the Start page and the Transfer page."""
+    raise NotImplementedError("U1.7 G3")

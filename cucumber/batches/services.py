@@ -33,6 +33,7 @@ class Start:
     qty: int
     plants_per_vessel: int | None = None
     occurred_at: datetime | None = None
+    media_code: str | None = None  # needed in the Lab before P4 (U1.7 AC17)
 
 
 def check_start(start: Start) -> None:

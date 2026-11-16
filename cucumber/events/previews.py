@@ -219,3 +219,19 @@ def preview_correction(
             operation_id, recorded_by, event_id, reason_code, restated, note
         ),
     )
+
+
+@dataclass(frozen=True)
+class CountLine:
+    """One typed row of the count sheet's check step (U1.7 §4.3)."""
+
+    batch: Batch  # as now, locked and fresh (AC9)
+    counted: int
+    before: int  # the total at the sheet's date, before this Count
+    difference: int  # counted − before
+    live_after: int  # the batch's number once saved
+
+
+def preview_counts(recorded_by: User, write: Callable[[], Saved]) -> list[CountLine]:
+    """What `write` (the real `write_count_sheet`) would save, rolled back."""
+    raise NotImplementedError("U1.7 G3")
