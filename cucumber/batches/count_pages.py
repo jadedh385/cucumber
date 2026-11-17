@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from cucumber.batches.models import Batch
-from cucumber.batches.pages import batch_url, name_of
+from cucumber.batches.pages import batch_url, name_with_plant
 from cucumber.events.counts import SheetRow
 from cucumber.events.previews import CountLine
 from cucumber.references.fixed import count_words
@@ -79,11 +79,11 @@ def check_head(lines: Sequence[CountLine], day: date) -> str:
 
 
 def check_line(line: CountLine) -> str:
-    """`PHL004 · B003 (Lab, P4): 40 → 38 vessels (−2) · differs · now 36`."""
+    """`PHL004 · B003 (Pink Princess) · Lab, P4: 40 → 38 vessels (−2) · differs`."""
     batch = line.batch
     place = ", ".join(p for p in (batch.location.label, batch.stage_id or "") if p)
-    text = _("%(name)s (%(place)s): %(before)d → %(counted)s (%(difference)s)") % {
-        "name": name_of(batch),
+    text = _("%(name)s · %(place)s: %(before)d → %(counted)s (%(difference)s)") % {
+        "name": name_with_plant(batch),
         "place": place,
         "before": line.before,
         "counted": count_words(batch.count_unit, line.counted),
@@ -105,4 +105,7 @@ def saved_text(n: int) -> str:
 
 def at_zero_links(batches: Sequence[Batch]) -> list[tuple[str, str]]:
     """Each batch at 0 with its own Close page (F7)."""
-    return [(name_of(batch), batch_url(batch.pk, "batch_close")) for batch in batches]
+    return [
+        (name_with_plant(batch), batch_url(batch.pk, "batch_close"))
+        for batch in batches
+    ]

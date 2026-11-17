@@ -12,6 +12,7 @@ import pytest
 from cucumber.core.tests.rows import give_sku, issue_sku, make_plant
 from cucumber.ids.formats import (
     SKU_ORDER,
+    batch_full_name,
     batch_id,
     batch_short_name,
     event_id,
@@ -248,3 +249,13 @@ def test_ac4a_plants_sort_by_genus_then_sku_number(user: int) -> None:
     ordered = Plant.objects.filter(sku__in=SKUS_IN_TEXT_ORDER).order_by(*SKU_ORDER)
 
     assert list(ordered.values_list("sku", flat=True)) == SKUS_BY_NUMBER
+
+
+def test_a_batch_full_name_adds_the_plant_name_in_brackets() -> None:
+    assert batch_full_name("PHL004", 1, 3, "Pink Princess") == (
+        "PHL004 · B003 (Pink Princess)"
+    )
+
+
+def test_a_batch_full_name_leaves_out_a_blank_plant_name() -> None:
+    assert batch_full_name("PHL004", 1, 3, "  ") == "PHL004 · B003"

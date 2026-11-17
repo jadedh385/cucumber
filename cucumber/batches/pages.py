@@ -23,7 +23,7 @@ from cucumber.core.refusals import Refused, refuse
 from cucumber.events.entries import LogEntry, Outcome
 from cucumber.events.models import Action, Event, EventReview
 from cucumber.events.projection import count_differences
-from cucumber.ids.formats import batch_short_name, plant_id
+from cucumber.ids.formats import batch_full_name, batch_short_name, plant_id
 from cucumber.plants.models import Plant, PlantStatus
 from cucumber.references.fixed import count_words
 from cucumber.references.models import Stage
@@ -40,6 +40,14 @@ def batch_url(batch_pk: int, name: str = "batch") -> str:
 def name_of(batch: Batch) -> str:
     """`PHL004 · B001`; the plant is read with the batch."""
     return batch_short_name(batch.plant.sku_id, batch.plant_id, batch.plant_seq)
+
+
+def name_with_plant(batch: Batch) -> str:
+    """`PHL004 · B001 (Pink Princess)`: the code is hard to place alone (U1.7)."""
+    plant = batch.plant
+    return batch_full_name(
+        plant.sku_id, batch.plant_id, batch.plant_seq, plant.full_name
+    )
 
 
 def occurred_at(day: date) -> datetime | None:

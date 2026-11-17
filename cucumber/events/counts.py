@@ -33,7 +33,7 @@ from cucumber.events.services import (
     write_operation,
 )
 from cucumber.events.writing import lock_batches
-from cucumber.ids.formats import batch_short_name
+from cucumber.ids.formats import batch_full_name
 from cucumber.ids.issuing import lock_plants
 from cucumber.plants.models import PlantStatus
 from cucumber.references.fixed import Action
@@ -182,6 +182,9 @@ def check_row(batch: Batch, entry: LogEntry, events: Sequence[Effective]) -> Non
 
 def in_row(batch: Batch, refusal: Refused) -> RowRefused:
     """The refusal, under the batch's row and naming it (F4); plain text."""
-    name = batch_short_name(batch.plant.sku_id, batch.plant_id, batch.plant_seq)
+    plant = batch.plant
+    name = batch_full_name(
+        plant.sku_id, batch.plant_id, batch.plant_seq, plant.full_name
+    )
     message = message_for("count_row").format(batch=name, words=refusal.message)
     return RowRefused(refusal.rule, message, field=f"count-{batch.pk}")
