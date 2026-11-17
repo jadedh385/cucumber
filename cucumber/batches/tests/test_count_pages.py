@@ -10,7 +10,7 @@ Contracts G2 fixed (where §5 left them open):
   overdue"; rows sit under "Lab", then "Nursery"; a row says "Never counted",
   "Overdue" and "Quarantined" when they apply.
 - The check step: "{n} counts on {ISO date}", then each typed row as
-  "{name} ({place}, {stage}): {before} → {counted} {unit} ({difference})",
+  "{name} · {place}, {stage}: {before} → {counted} {unit} ({difference})",
   a count that differs marked "differs".
 - Save lands on `/batches/count/?done=<operation id>` (204 + `HX-Redirect`
   for htmx): "{n} counts saved.", then "At 0 now:" with a Close link per
@@ -54,8 +54,9 @@ from cucumber.plants.tests.conftest import plant_in
 pytestmark = pytest.mark.django_db
 
 SHEET = "/batches/count/"
-LAB_ROW = "PHL007 · B001"
-NURSERY_ROW = "PHL007 · B002"
+PLANT_NAME = "Pink Princess"  # the test plant's default name
+LAB_ROW = f"PHL007 · B001 ({PLANT_NAME})"
+NURSERY_ROW = f"PHL007 · B002 ({PLANT_NAME})"
 NOT_A_NUMBER = "Type a whole number of 0 or more."
 
 
@@ -188,8 +189,8 @@ def test_ac6_the_check_step_lists_only_typed_rows_and_saves_nothing(
     assert response.status_code == 200
     shown = words(response)
     assert f"2 counts on {bangkok_today().isoformat()}" in shown
-    assert f"{LAB_ROW} (Lab, P2): 24 → 20 vessels ({MINUS}4)" in shown
-    assert f"{NURSERY_ROW} (Nursery, A1): 40 → 40 vessels (0)" in shown
+    assert f"{LAB_ROW} · Lab, P2: 24 → 20 vessels ({MINUS}4)" in shown
+    assert f"{NURSERY_ROW} · Nursery, A1: 40 → 40 vessels (0)" in shown
     assert shown.count("differs") == 1
     assert "Save" in shown and "Change" in shown
     assert written() == before

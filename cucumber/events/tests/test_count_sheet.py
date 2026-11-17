@@ -29,7 +29,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from cucumber.batches.models import Batch
-from cucumber.batches.pages import name_of
+from cucumber.batches.pages import name_of, name_with_plant
 from cucumber.batches.services import START_QTY_MAX
 from cucumber.batches.tests.conftest import started
 from cucumber.core.dates import bangkok_today
@@ -107,7 +107,7 @@ def refused_sheet(by: User, counts: dict[int, int], rule: str, **v: Any) -> Refu
 def in_row(refusal: Refused, batch: int) -> None:
     """The refusal sits under the batch's row and names it (F4)."""
     assert getattr(refusal, "field", None) == f"count-{batch}"
-    assert refusal.message.startswith(f"{name_of(batch_with(batch))}: ")
+    assert refusal.message.startswith(f"{name_with_plant(batch_with(batch))}: ")
 
 
 def batch_with(batch: int) -> Batch:

@@ -60,6 +60,15 @@ def batch_short_name(sku: str | None, plant_number: int, plant_seq: int) -> str:
     return f"{label} · B{_padded(plant_seq, PLANT_SEQ_DIGITS)}"
 
 
+def batch_full_name(
+    sku: str | None, plant_number: int, plant_seq: int, plant_name: str
+) -> str:
+    """`PHL001 · B003 (Pink Princess)`; no brackets if the name is blank."""
+    short = batch_short_name(sku, plant_number, plant_seq)
+    name = plant_name.strip()
+    return f"{short} ({name})" if name else short
+
+
 def sku_number(sku: str) -> int:
     """The digits after the genus code: `sku_number("PHL1000") == 1000`."""
     return int(sku[GENUS_CODE_LENGTH:])

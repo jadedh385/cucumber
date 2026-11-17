@@ -18,7 +18,7 @@ from django.utils.translation import gettext_lazy as _
 from cucumber.accounts.services import worker_choices
 from cucumber.batches.count_pages import row_facts
 from cucumber.batches.models import Batch
-from cucumber.batches.pages import name_of
+from cucumber.batches.pages import name_with_plant
 from cucumber.batches.services import START_QTY_MAX
 from cucumber.core.kit import (
     CorrectionDateField,
@@ -654,7 +654,7 @@ class CountSheetForm(OperationForm):
         # Browsers post blank rows too: only typed ones count (Django's field limit
         # bounds the keys posted).
         self.is_too_long = len(typed) > MAX_SHEET_ROWS
-        names = {row.batch.pk: name_of(row.batch) for row in rows}
+        names = {row.batch.pk: name_with_plant(row.batch) for row in rows}
         facts = {row.batch.pk: escape(row_facts(row)) for row in rows}
         if not self.is_too_long:  # never build more than the sheet may hold
             names |= posted_names(posted, set(names))
@@ -685,7 +685,9 @@ def posted_names(posted: Sequence[str], listed: set[int]) -> dict[int, str]:
     ids = {int(found[1]) for key in posted if (found := COUNT_KEY.fullmatch(key))}
     extra = ids - listed
     known = Batch.objects.filter(pk__in=extra).select_related("plant")
-    return {pk: str(pk) for pk in sorted(extra)} | {b.pk: name_of(b) for b in known}
+    return {pk: str(pk) for pk in sorted(extra)} | {
+        b.pk: name_with_plant(b) for b in known
+    }
 
 
 def count_field(name: str, facts: str) -> forms.IntegerField:
