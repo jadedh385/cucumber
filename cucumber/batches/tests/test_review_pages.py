@@ -224,7 +224,8 @@ def test_f15_the_batch_filter_shows_a_chip_that_removes_it(
 
 @pytest.mark.parametrize(
     "bad",
-    [{"week": "2026-W99"}, {"week": "soon"}, {"person": "abc"}, {"batch": "-1"},
+    [{"week": "2026-W99"}, {"week": "9999-W52"}, {"week": "0001-W01"},
+     {"week": "soon"}, {"person": "abc"}, {"batch": "-1"},
      {"batch": "999999999"}, {"person": "999999999"}],
 )  # fmt: skip
 def test_f16_a_bad_filter_is_dropped_with_words_never_a_500(

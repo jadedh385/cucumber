@@ -213,9 +213,7 @@ def queue_items(who: Reviewer, operation_ids: Sequence[uuid.UUID]) -> list[Queue
         .order_by("id")
     )
     flags = event_flags(events)
-    by_operation: dict[uuid.UUID, list[Event]] = {}
-    for event in events:
-        by_operation.setdefault(event.operation_id, []).append(event)
+    by_operation = group_by_operation(events)
     return [
         QueueItem(
             operation_id=operation_id,
@@ -232,6 +230,32 @@ def waiting_count(user: User) -> int:
     """How many items wait in `user`'s own queue (F22)."""
     who = reviewer_for(user)
     return waiting_totals(who, QueueFilter())[1] if who.reviews_anything else 0
+
+
+def group_by_operation(events: Sequence[Event]) -> dict[uuid.UUID, list[Event]]:
+    """`events` (in their order) grouped by operation."""
+    grouped: dict[uuid.UUID, list[Event]] = {}
+    for event in events:
+        grouped.setdefault(event.operation_id, []).append(event)
+    return grouped
+
+
+def check_scope(
+    current: Standing,
+    who: Reviewer,
+    ids: Sequence[uuid.UUID],
+    by_operation: dict[uuid.UUID, list[Event]],
+) -> None:
+    """Refuse the whole save for an unknown item or one `who` may not check."""
+    if any(operation_id not in by_operation for operation_id in ids):
+        raise refuse("review_item_unknown")
+    events = [event for grouped in by_operation.values() for event in grouped]
+    if any(event.action == Action.VOID for event in events) and not may(
+        current.role, Permission.REVIEW_VOIDS
+    ):
+        raise NotAllowed("role_not_allowed")
+    if not all(may_review(who, event) for event in events):
+        raise refuse("review_not_allowed")
 
 
 def review_items(
@@ -257,38 +281,22 @@ def review_items(
                 is_voided=Exists(Event.objects.filter(voids_event=OuterRef("pk"))),
             )
         )
-        by_operation: dict[uuid.UUID, list[Event]] = {}
-        for event in events:
-            by_operation.setdefault(event.operation_id, []).append(event)
-        if any(operation_id not in by_operation for operation_id in ids):
-            raise refuse("review_item_unknown")
-        if any(event.action == Action.VOID for event in events) and not may(
-            current.role, Permission.REVIEW_VOIDS
-        ):
-            raise NotAllowed("role_not_allowed")
-        if not all(may_review(who, event) for event in events):
-            raise refuse("review_not_allowed")
-        waiting = {
-            event.operation_id
-            for event in events
-            if not event.is_checked and not event.is_voided
-        }
+        check_scope(current, who, ids, group_by_operation(events))
+        open_events = [e for e in events if not e.is_checked and not e.is_voided]
+        waiting = {event.operation_id for event in open_events}
         voided = {event.operation_id for event in events if event.is_voided} - waiting
-        write_reviews(
-            user,
-            sorted(
-                event.pk
-                for event in events
-                if event.operation_id in waiting
-                and not event.is_checked
-                and not event.is_voided
-            ),
-            tidy,
-            skip_reviewed=True,
+        event_ids = sorted(event.pk for event in open_events)
+        write_reviews(user, event_ids, tidy, skip_reviewed=True)
+        # Another reviewer may have won the same items a moment ago: say
+        # "checked" only for items this save wrote (AC6).
+        mine = set(
+            EventReview.objects.filter(
+                event_id__in=event_ids, reviewer=user
+            ).values_list("event__operation_id", flat=True)
         )
     return Reviewed(
-        saved=tuple(i for i in ids if i in waiting),
-        already=tuple(i for i in ids if i not in waiting and i not in voided),
+        saved=tuple(i for i in ids if i in mine),
+        already=tuple(i for i in ids if i not in mine and i not in voided),
         voided=tuple(i for i in ids if i in voided),
     )
 

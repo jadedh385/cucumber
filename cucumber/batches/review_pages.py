@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy, ngettext
+from django.utils.translation import gettext_lazy
 
 from cucumber.batches.pages import (
     done_by_text,
@@ -136,10 +136,7 @@ def done_text(done: Reviewed, names: dict[str, str]) -> str:
     """`12 checked. Already checked: PHL004 · B003 Out. Voided, nothing to check: …`"""
     parts = []
     if done.saved:
-        parts.append(
-            ngettext("%(n)d checked.", "%(n)d checked.", len(done.saved))
-            % {"n": len(done.saved)}
-        )
+        parts.append(_("%(n)d checked.") % {"n": len(done.saved)})
     for label, ids in (
         (_("Already checked: %(items)s."), done.already),
         (_("Voided, nothing to check: %(items)s."), done.voided),

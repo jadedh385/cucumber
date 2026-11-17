@@ -48,6 +48,19 @@ def week_url(form: QueueFilterForm, days_back: int) -> str:
     return address({**form.query(page=None), "week": iso_week(monday)})
 
 
+def page_links(
+    form: QueueFilterForm, matching: int, number: int
+) -> list[tuple[int, str]]:
+    """A link to every other page, when there is more than one."""
+    if matching <= review_pages.PAGE_SIZE:
+        return []
+    return [
+        (n, address(form.query(page=n)))
+        for n in range(1, review_pages.last_page(matching) + 1)
+        if n != number
+    ]
+
+
 def queue_context(
     request: HttpRequest, form: QueueFilterForm, errors: list[str]
 ) -> dict[str, Any]:
@@ -58,19 +71,14 @@ def queue_context(
     matching, waiting = waiting_totals(who, filters)
     number = min(form.page_number, review_pages.last_page(matching))
     start = (number - 1) * review_pages.PAGE_SIZE
-    ids = [
-        row["operation_id"]
-        for row in waiting_operations(who, filters)[
-            start : start + review_pages.PAGE_SIZE
-        ]
-    ]
-    items = queue_items(who, ids)
+    rows = waiting_operations(who, filters)[start : start + review_pages.PAGE_SIZE]
+    items = queue_items(who, [row["operation_id"] for row in rows])
     batches = {event.batch_id for item in items for event in item.events}
     differences = review_pages.differences_of(
         Event.objects.effective_events_of(batches)
     )
     back = urlencode(form.query())
-    rows = [
+    page_rows = [
         review_pages.row_of(
             item,
             differences,
@@ -82,7 +90,7 @@ def queue_context(
     batch = form.chosen_batch
     return {
         "form": form,
-        "rows": rows,
+        "rows": page_rows,
         "counts": review_pages.counts_text(matching, waiting),
         "has_bad_filter": form.has_bad_filter,
         "errors": errors,
@@ -90,13 +98,7 @@ def queue_context(
         "clear_batch_url": address(form.query(batch=None, page=None)),
         "this_week_url": week_url(form, 0),
         "last_week_url": week_url(form, 7),
-        "page_links": [
-            (n, address(form.query(page=n)))
-            for n in range(1, review_pages.last_page(matching) + 1)
-            if n != number
-        ]
-        if matching > review_pages.PAGE_SIZE
-        else [],
+        "page_links": page_links(form, matching, number),
         "action": request.get_full_path(),
     }
 

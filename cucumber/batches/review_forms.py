@@ -26,6 +26,8 @@ from cucumber.core.refusals import message_for
 from cucumber.events.reviews import QueueFilter
 
 FILTER_FIELDS = ("week", "person", "batch")
+# A week outside these years would overflow the date sums in `filter_q`.
+WEEK_YEARS = range(2000, 2101)
 
 
 class WeekInput(forms.TextInput):
@@ -43,6 +45,8 @@ class WeekField(forms.Field):
             return None
         try:
             year, week = text.split("-W")
+            if int(year) not in WEEK_YEARS:
+                raise ValueError(year)
             return date.fromisocalendar(int(year), int(week), 1)
         except ValueError:
             raise ValidationError(_("That isn't a week.")) from None

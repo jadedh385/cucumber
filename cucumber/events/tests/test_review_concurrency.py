@@ -52,6 +52,8 @@ def test_f4_two_reviewers_marking_the_same_items_write_one_row_each_event() -> N
         assert EventReview.objects.filter(event__operation_id=operation_id).count() == 1
     saved = [set(result.saved) for result in results if isinstance(result, Reviewed)]
     assert set().union(*saved) == set(ids)
+    # G4: each item is told "checked" to one reviewer only, "already" to the other.
+    assert not saved[0] & saved[1]
 
 
 def test_f4_a_review_racing_a_void_of_the_same_item_both_finish() -> None:
