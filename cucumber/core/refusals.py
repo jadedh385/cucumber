@@ -238,6 +238,12 @@ MESSAGES: dict[str, str] = {
     "review_not_allowed": gettext_noop(
         "You can't review this entry; it waits for another reviewer."
     ),
+    # U1.8: the review page. One generic refusal for an entry that doesn't exist
+    # and one the reviewer may not check, so it never confirms which (S-1, S-2).
+    "review_item_unknown": gettext_noop(
+        "That entry can't be checked. Nothing was saved."
+    ),
+    "review_too_many": gettext_noop("Mark at most 25 entries at a time."),
     "split_qty_positive": gettext_noop("Split off at least 1 unit."),
     "staff_not_active": gettext_noop(
         "Choose an active staff member for who did the work."

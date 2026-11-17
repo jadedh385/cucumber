@@ -25,10 +25,10 @@ from cucumber.events.services import (
     NewEvent,
     Saved,
     check_codes,
-    checked_free_note,
     lock_parent,
     save_operation,
 )
+from cucumber.events.writing import checked_free_note
 from cucumber.plants.services import tidy_text
 from cucumber.references.fixed import Action, count_words
 from cucumber.references.labels import has_hidden_character

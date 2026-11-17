@@ -13,12 +13,12 @@ services, in the same transaction.
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q, QuerySet
+from django.db.models import Count, Exists, Min, OuterRef, Q, QuerySet
 
 from cucumber.accounts.permissions import (
     NotAllowed,
@@ -30,8 +30,10 @@ from cucumber.accounts.permissions import (
     standing,
 )
 from cucumber.accounts.services import ADMIN, SUPERVISOR, has_role, members_of
-from cucumber.core.refusals import database_refusals, refuse
+from cucumber.core.dates import BANGKOK
+from cucumber.core.refusals import Refused, database_refusals, refuse
 from cucumber.events.models import Action, Event, EventReview
+from cucumber.events.writing import checked_free_note
 
 # Queue flags (design §3.1). Dated before a count: an effective count saved
 # before this event (a lower id) is dated after it, so the event changed that
@@ -121,57 +123,95 @@ def may_review(reviewer: Reviewer, event: Event) -> bool:
     return reviewer.user_id not in people and not people & reviewer.supervisor_ids
 
 
+def unchecked() -> QuerySet[Event]:
+    """The one meaning of "waiting": no review row yet, and not voided."""
+    reviews = EventReview.objects.filter(event=OuterRef("pk"))
+    return Event.objects.filter(~Exists(reviews), voided_by__isnull=True)
+
+
 def waiting_for_review(operation_id: uuid.UUID | None = None) -> list[Event]:
     """Unreviewed events, leaving out voided ones, oldest first.
 
     With `operation_id`, only that operation's.
     """
-    reviews = EventReview.objects.filter(event=OuterRef("pk"))
-    unreviewed = Event.objects.filter(~Exists(reviews), voided_by__isnull=True)
+    found = unchecked()
     if operation_id is not None:
-        unreviewed = unreviewed.filter(operation_id=operation_id)
-    return list(unreviewed.order_by("id"))
+        found = found.filter(operation_id=operation_id)
+    return list(found.order_by("id"))
 
 
 # ------------------------------------------------------------------ the queue
-# U1.8 G2 stubs: G3 builds them (design §4.1, §4.2, §14).
+# U1.8 design §4.1, §4.2, §14.
 
 
 def reviewable(who: Reviewer) -> Q:
-    """`may_review` as a filter on `Event` (F1)."""
-    raise NotImplementedError("U1.8 G3")
+    """`may_review` as a filter on `Event` (F1): the same rule, in the database."""
+    if who.is_admin:
+        return Q()
+    if not who.is_supervisor:
+        return Q(pk__in=[])
+    others = {who.user_id, *who.supervisor_ids}
+    return (
+        ~Q(action=Action.VOID) & ~Q(staff_id__in=others) & ~Q(recorded_by_id__in=others)
+    )
+
+
+def filter_q(filters: QueueFilter) -> Q:
+    """The page's filters as one condition, each added to the reviewer's scope."""
+    found = Q()
+    if filters.week is not None:
+        start = datetime.combine(filters.week, time(0), tzinfo=BANGKOK)
+        found &= Q(occurred_at__gte=start, occurred_at__lt=start + timedelta(days=7))
+    if filters.staff_id is not None:
+        found &= Q(staff_id=filters.staff_id)
+    if filters.batch_id is not None:
+        found &= Q(batch_id=filters.batch_id)
+    return found
 
 
 def waiting_operations(
     who: Reviewer, filters: QueueFilter
 ) -> QuerySet[Event, dict[str, Any]]:
-    """`who`'s waiting items as rows with `operation_id`, oldest first (F2)."""
-    raise NotImplementedError("U1.8 G3")
+    """`who`'s waiting items as rows with `operation_id`, oldest first (F2).
+
+    An item is a whole operation, even when the batch filter matches one of
+    its events (a Split shows on both batches).
+    """
+    return (
+        unchecked()  # type: ignore[return-value]
+        .filter(reviewable(who) & filter_q(filters))
+        .values("operation_id")
+        .annotate(first_at=Min("occurred_at"), first_id=Min("id"))
+        .order_by("first_at", "first_id")
+    )
+
+
+def waiting_totals(who: Reviewer, filters: QueueFilter) -> tuple[int, int]:
+    """(items matching the filters, all items waiting for `who`): one pass (D-1)."""
+    found = (
+        unchecked()
+        .filter(reviewable(who))
+        .aggregate(
+            matching=Count("operation_id", distinct=True, filter=filter_q(filters)),
+            waiting=Count("operation_id", distinct=True),
+        )
+    )
+    return found["matching"], found["waiting"]
 
 
 def queue_items(who: Reviewer, operation_ids: Sequence[uuid.UUID]) -> list[QueueItem]:
-    """The items of one page, with their events and flags (F3)."""
-    raise NotImplementedError("U1.8 G3")
-
-
-def waiting_count(user: User) -> int:
-    """How many items wait in `user`'s own queue (F22)."""
-    raise NotImplementedError("U1.8 G3")
-
-
-def review_items(
-    user: User, operation_ids: Sequence[uuid.UUID], note: str = ""
-) -> Reviewed:
-    """Mark the posted items checked in one transaction (§4.2)."""
-    raise NotImplementedError("U1.8 G3")
-
-
-def review_queue(reviewer: User) -> list[QueueItem]:
-    """The items `reviewer` may review: unreviewed, non-voided events by operation."""
-    who = reviewer_for(reviewer)
-    if not who.reviews_anything:
-        return []
-    events = [event for event in waiting_for_review() if may_review(who, event)]
+    """The items of one page, in the order given, with their events and flags (F3)."""
+    events = list(
+        Event.objects.filter(operation_id__in=operation_ids)
+        .select_related(
+            "batch__plant",
+            "staff",
+            "recorded_by",
+            "reason",
+            "voids_event__batch__plant",
+        )
+        .order_by("id")
+    )
     flags = event_flags(events)
     by_operation: dict[uuid.UUID, list[Event]] = {}
     for event in events:
@@ -181,9 +221,83 @@ def review_queue(reviewer: User) -> list[QueueItem]:
             operation_id=operation_id,
             event_ids=tuple(event.pk for event in grouped),
             flags=frozenset().union(*(flags.get(event.pk, ()) for event in grouped)),
+            events=tuple(grouped),
         )
-        for operation_id, grouped in by_operation.items()
+        for operation_id in operation_ids
+        if (grouped := by_operation.get(operation_id))
     ]
+
+
+def waiting_count(user: User) -> int:
+    """How many items wait in `user`'s own queue (F22)."""
+    who = reviewer_for(user)
+    return waiting_totals(who, QueueFilter())[1] if who.reviews_anything else 0
+
+
+def review_items(
+    user: User, operation_ids: Sequence[uuid.UUID], note: str = ""
+) -> Reviewed:
+    """Mark the posted items checked in one transaction (§4.2).
+
+    One entry the reviewer may not check, or that doesn't exist, refuses the
+    whole save; one already checked or voided meanwhile is skipped and named.
+    The scope test runs on every posted item, so nothing is said about an
+    entry the reviewer could not have seen (S-1, S-2).
+    """
+    ids = tuple(dict.fromkeys(operation_ids))
+    with database_refusals(), transaction.atomic():
+        current = require(user, Permission.REVIEW_EVENTS)
+        who = reviewer_from(user, current)
+        if len(ids) > REVIEW_MAX_ITEMS:
+            raise refuse("review_too_many")
+        tidy = checked_free_note(note)
+        events = list(
+            Event.objects.filter(operation_id__in=ids).annotate(
+                is_checked=Exists(EventReview.objects.filter(event=OuterRef("pk"))),
+                is_voided=Exists(Event.objects.filter(voids_event=OuterRef("pk"))),
+            )
+        )
+        by_operation: dict[uuid.UUID, list[Event]] = {}
+        for event in events:
+            by_operation.setdefault(event.operation_id, []).append(event)
+        if any(operation_id not in by_operation for operation_id in ids):
+            raise refuse("review_item_unknown")
+        if any(event.action == Action.VOID for event in events) and not may(
+            current.role, Permission.REVIEW_VOIDS
+        ):
+            raise NotAllowed("role_not_allowed")
+        if not all(may_review(who, event) for event in events):
+            raise refuse("review_not_allowed")
+        waiting = {
+            event.operation_id
+            for event in events
+            if not event.is_checked and not event.is_voided
+        }
+        voided = {event.operation_id for event in events if event.is_voided} - waiting
+        write_reviews(
+            user,
+            sorted(
+                event.pk
+                for event in events
+                if event.operation_id in waiting
+                and not event.is_checked
+                and not event.is_voided
+            ),
+            tidy,
+            skip_reviewed=True,
+        )
+    return Reviewed(
+        saved=tuple(i for i in ids if i in waiting),
+        already=tuple(i for i in ids if i not in waiting and i not in voided),
+        voided=tuple(i for i in ids if i in voided),
+    )
+
+
+def review_queue(reviewer: User) -> list[QueueItem]:
+    """The items `reviewer` may review: unreviewed, non-voided events by operation."""
+    who = reviewer_for(reviewer)
+    rows = waiting_operations(who, QueueFilter())
+    return queue_items(who, [row["operation_id"] for row in rows])
 
 
 def event_flags(events: Sequence[Event]) -> dict[int, frozenset[str]]:
@@ -227,24 +341,19 @@ def dated_before_count(events: Sequence[Event]) -> set[int]:
 def review(reviewer: User, operation_id: uuid.UUID, note: str = "") -> None:
     """Mark every unreviewed event of the operation reviewed by `reviewer`.
 
-    Refused (`review_not_allowed`) if `reviewer` may not review one of them
-    (rule 10; a Void is also a matrix row, REVIEW_VOIDS: `NotAllowed`),
-    and (`event_review_once`) if nothing of it waits: already reviewed,
-    voided, or no such operation.
+    `review_items` for one item. Refused (`review_not_allowed`) if `reviewer`
+    may not review it (rule 10; a Void is also a matrix row, REVIEW_VOIDS:
+    `NotAllowed`), and (`event_review_once`) if nothing of it waits: already
+    reviewed, voided, or no such operation.
     """
-    with database_refusals(), transaction.atomic():
-        current = require(reviewer, Permission.REVIEW_EVENTS)
-        who = reviewer_from(reviewer, current)
-        waiting = waiting_for_review(operation_id)
-        if not waiting:
-            raise refuse("event_review_once")
-        if any(event.action == Action.VOID for event in waiting) and not may(
-            current.role, Permission.REVIEW_VOIDS
-        ):
-            raise NotAllowed("role_not_allowed")
-        if not all(may_review(who, event) for event in waiting):
-            raise refuse("review_not_allowed")
-        write_reviews(reviewer, [event.pk for event in waiting], note)
+    try:
+        done = review_items(reviewer, [operation_id], note)
+    except Refused as refusal:
+        if refusal.rule == "review_item_unknown":
+            raise refuse("event_review_once") from None
+        raise
+    if not done.saved:
+        raise refuse("event_review_once")
 
 
 def write_reviews(

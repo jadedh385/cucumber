@@ -22,6 +22,7 @@
   {% endfor %}
   {% if can_reopen %}<a class="btn btn-outline min-h-11" href="{{ reopen_url }}">{% translate "Reopen" %}</a>{% endif %}
 </div>
+{% if unchecked %}<p class="mt-6">{% blocktranslate count n=unchecked %}{{ n }} not checked{% plural %}{{ n }} not checked{% endblocktranslate %} · <a class="link" href="{{ review_url }}">{% translate "Review this batch" %}</a></p>{% endif %}
 <h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "History" %}</h2>
 {% kit_table history %}
 {% endblock %}

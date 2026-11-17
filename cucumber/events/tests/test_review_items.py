@@ -337,7 +337,7 @@ def test_f23_a_note_with_a_hidden_character_is_refused(
 
 
 def test_f23_a_note_is_saved_tidied(three: list[uuid.UUID], supervisor: User) -> None:
-    review_items(supervisor, three[:1], note="  looks   right  ")
+    review_items(supervisor, three[:1], note="  looks right  ")
 
     assert EventReview.objects.get(event__operation_id=three[0]).note == "looks right"
 

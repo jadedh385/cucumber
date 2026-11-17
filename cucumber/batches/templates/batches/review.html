@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  The review queue (U1.8 §5): what waits for this reviewer, the filters, and
+  the marks. Never cached. The list is its own fragment (an htmx refusal swaps it).
+{% endcomment %}
+{% block title %}{% translate "Review" %}{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-semibold">{% translate "Review" %}</h1>
+<p class="mb-4">{{ counts }}</p>
+{% if has_bad_filter %}<p class="alert alert-warning mb-4" role="status">{% translate "That filter isn't valid, so it isn't used." %}</p>{% endif %}
+<form method="get" action="{% url 'review_queue' %}" class="mb-2 flex flex-wrap items-end gap-2">
+  <label class="flex flex-col"><span class="mb-1 font-medium">{{ form.week.label }}</span>{{ form.week }}</label>
+  <label class="flex flex-col"><span class="mb-1 font-medium">{{ form.person.label }}</span>{{ form.person }}</label>
+  {{ form.batch }}
+  <button type="submit" class="btn btn-outline min-h-11">{% translate "Filter" %}</button>
+</form>
+<p class="mb-2"><a class="link" href="{{ this_week_url }}">{% translate "This week" %}</a> · <a class="link" href="{{ last_week_url }}">{% translate "Last week" %}</a></p>
+{% if batch_name %}<p class="mb-4"><span class="badge badge-outline">{% blocktranslate %}Batch {{ batch_name }}{% endblocktranslate %}</span> <a class="link" href="{{ clear_batch_url }}" aria-label="{% translate 'Remove the batch filter' %}">✕</a></p>{% endif %}
+{% include "batches/_review_list.html" %}
+{% endblock %}

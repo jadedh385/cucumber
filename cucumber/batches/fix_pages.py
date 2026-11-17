@@ -164,7 +164,9 @@ def shape_of(event: Event, current: Effective) -> Shape:
     elif current.qty_out:
         field, label, qty, least = QTY_OUT, _("How many"), current.qty_out, 1
     else:
-        field, label, qty, least = QTY_IN, _("Started with"), current.qty_in, 1
+        arrived = event.action == Action.TRANSFER
+        label = _("Moved in") if arrived else _("Started with")
+        field, qty, least = QTY_IN, current.qty_in, 1
     own_intake = (
         event.action == Action.INTAKE
         and not Event.objects.filter(operation_id=event.operation_id)

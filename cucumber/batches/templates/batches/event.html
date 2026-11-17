@@ -7,7 +7,8 @@
 {% block content %}
 <p class="mb-2"><a class="link" href="{{ batch_url }}">← {{ name }}</a></p>
 {% include "kit/detail.html" %}
-{% if shows_checked %}<p class="mt-4">{% if is_checked %}{% translate "Checked: yes" %}{% else %}{% translate "Checked: not yet" %}{% endif %}</p>{% endif %}
+{% if shows_checked %}{% if checked %}<p class="mt-4">{{ checked }}</p>{% if checked_note %}<p class="mt-2">{{ checked_note }}</p>{% endif %}{% else %}<p class="mt-4">{% translate "Not checked" %}</p>{% endif %}{% endif %}
+{% if mark_form %}<form method="post" action="{{ review_url }}" class="mt-2" novalidate>{% csrf_token %}{{ mark_form }}<button type="submit" class="btn btn-outline min-h-11">{% translate "Mark checked" %}</button></form>{% endif %}
 {% if voided %}<p class="mt-2">{{ voided }}</p>{% endif %}
 {% if corrected %}<p class="mt-2">{{ corrected }}</p>{% endif %}
 {% if is_undo %}<p class="mt-4">{% translate "You can void your own entry for 10 minutes after saving." %}</p>{% endif %}

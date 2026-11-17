@@ -10,6 +10,7 @@ view catches.
 from typing import Any
 
 from django.contrib import messages
+from django.contrib.auth.models import User
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -17,7 +18,13 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from cucumber.accounts.permissions import Permission, allowed_for, may, standing
+from cucumber.accounts.permissions import (
+    Permission,
+    Standing,
+    allowed_for,
+    may,
+    standing,
+)
 from cucumber.accounts.views import signed_in_user
 from cucumber.batches import pages
 from cucumber.batches.answers import refused_on
@@ -43,6 +50,7 @@ from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.events.entries import REASONED, LogEntry, check_log, log_entry
 from cucumber.events.models import Action, Event
 from cucumber.events.permissions import can_void
+from cucumber.events.reviews import QueueFilter, reviewer_from, waiting_operations
 from cucumber.events.services import close, split, void
 from cucumber.plants.lifecycle import check_can_start, first_batch_promoted
 from cucumber.plants.models import Plant
@@ -262,7 +270,9 @@ def work_buttons(batch: Batch, role: Any) -> dict[str, Any]:
 def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
     """`/batches/<id>/`: facts, history and the buttons this person may use (§5.2)."""
     found = batch_or_404(batch_id)
-    role = standing(signed_in_user(request)).role
+    user = signed_in_user(request)
+    current = standing(user)
+    role = current.role
     is_open = found.status == BatchStatus.OPEN
     may_work = may(role, Permission.SPLIT_CLOSE_LOSS)
     children = list(
@@ -294,8 +304,19 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "history": pages.batch_history(
             found, parent, marks_unchecked=may(role, Permission.REVIEW_EVENTS)
         ),
+        "unchecked": unchecked_here(user, current, found),
+        "review_url": f"{reverse('review_queue')}?batch={found.pk}",
     }
     return render(request, "batches/batch.html", context)
+
+
+def unchecked_here(user: User, current: Standing, found: Batch) -> int:
+    """How many items on this batch wait for this reviewer (F17, A-8): theirs
+    only, never the page history's unscoped count."""
+    if not may(current.role, Permission.REVIEW_EVENTS):
+        return 0
+    who = reviewer_from(user, current)
+    return waiting_operations(who, QueueFilter(batch_id=found.pk)).count()
 
 
 # --------------------------------------------- Count, Contamination, Out, Sale, Loss

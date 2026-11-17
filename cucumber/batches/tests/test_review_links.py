@@ -14,6 +14,7 @@ Contracts G2 fixed: the queue's Correct link is
 Red until G3: the links, `queue_url`, the event page's mark and the label.
 """
 
+import html
 import re
 import uuid
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -210,7 +211,7 @@ def test_f20_the_correct_page_keeps_back_and_cancel_goes_to_the_queue(
     assert any(
         urlsplit(link).path == QUEUE
         and parse_qs(urlsplit(link).query) == {"person": [str(tech.pk)], "page": ["1"]}
-        for link in links(response)
+        for link in map(html.unescape, links(response))
     )
 
 
@@ -299,7 +300,7 @@ def test_ac15_the_correct_page_for_a_transfer_in_says_moved_in(
     source = started(tech, fix_plant, qty=24)
     moved = uuid.uuid4()
     transfer(moved, tech, source, Move(10, None, "A1", None))
-    arrived = Event.objects.get(operation_id=moved, qty_in__isnull=False)
+    arrived = Event.objects.get(operation_id=moved, qty_in__gt=0)
 
     shown = words(client(supervisor).get(event_page(arrived.pk, "correct")))
 

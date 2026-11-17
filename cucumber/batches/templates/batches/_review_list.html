@@ -1,0 +1,37 @@
+{% comment %}
+  The queue's items and its marks, as one form: the page includes it and an
+  HTMX refusal (422) swaps it. A tick box is the card's whole left edge; the
+  bulk bar sticks to the bottom so it stays in reach (U1.8 §5.4, AC17).
+{% endcomment %}{% load i18n %}<form method="post" action="{{ action }}" novalidate hx-post="{{ action }}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="this" hx-swap="outerHTML">
+  {% csrf_token %}
+  {% if errors %}<div class="alert alert-error mb-4" role="alert">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+  {% if rows %}
+  <ul class="flex flex-col gap-3">
+    {% for row in rows %}
+    <li class="flex rounded-box border border-base-300">
+      <label class="flex min-h-11 w-14 shrink-0 items-center justify-center"><input type="checkbox" name="item" value="{{ row.operation_id }}" class="checkbox size-11" aria-label="{{ row.action }} · {{ row.batches }}"></label>
+      <div class="flex-1 py-2 pr-2">
+        <p class="font-medium">{{ row.when }}</p>
+        <p>{{ row.action }} · {{ row.batches }}</p>
+        <p>{{ row.quantity }} · {{ row.who }}</p>
+        {% if row.voids %}<p>{{ row.voids }}{% if row.reason %} · {{ row.reason }}{% endif %}</p>{% endif %}
+        {% if row.flags %}<p class="mt-1 flex flex-wrap gap-1">{% for flag in row.flags %}<span class="badge badge-warning">{{ flag }}</span>{% endfor %}</p>{% endif %}
+        <p class="mt-2 flex flex-wrap gap-2">
+          <button type="submit" name="one" value="{{ row.operation_id }}" class="btn btn-outline min-h-11">{% translate "Mark checked" %}</button>
+          {% if row.correct_url %}<a class="btn btn-outline min-h-11" href="{{ row.correct_url }}">{% translate "Correct" %}</a>{% endif %}
+          {% for url in row.event_urls %}<a class="btn btn-outline min-h-11" href="{{ url }}">{% translate "Open" %}{% if row.event_urls|length > 1 %} {{ forloop.counter }}{% endif %}</a>{% endfor %}
+        </p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% for row in rows %}<input type="hidden" name="all_on_page" value="{{ row.operation_id }}">{% endfor %}
+  {% if page_links %}<nav class="mt-4 flex flex-wrap items-center gap-2" aria-label="{% translate 'Pages' %}">{% for number, url in page_links %}<a class="btn btn-outline min-h-11" href="{{ url }}">{{ number }}</a>{% endfor %}</nav>{% endif %}
+  <div class="sticky bottom-0 mt-4 flex flex-wrap gap-2 bg-base-100 py-2">
+    <button type="submit" name="mark" value="ticked" class="btn btn-primary min-h-11">{% translate "Mark ticked checked" %}</button>
+    <button type="submit" name="mark" value="all" class="btn btn-outline min-h-11" hx-confirm="{% blocktranslate count n=rows|length %}Mark all {{ n }} entry on this page checked?{% plural %}Mark all {{ n }} entries on this page checked?{% endblocktranslate %}">{% blocktranslate with n=rows|length %}Mark all on this page checked ({{ n }}){% endblocktranslate %}</button>
+  </div>
+  {% else %}
+  <p>{% translate "Nothing waiting for review." %}</p>
+  {% endif %}
+</form>

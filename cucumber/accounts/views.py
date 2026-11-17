@@ -82,6 +82,10 @@ def home(request: HttpRequest) -> HttpResponse:
         from cucumber.events import counts
 
         context["overdue"] = counts.overdue_count(bangkok_today())
+    if may(role, Permission.REVIEW_EVENTS):  # nothing is read for anyone else (F22)
+        from cucumber.events.reviews import waiting_count
+
+        context["waiting"] = waiting_count(signed_in_user(request))
     return render(request, "accounts/home.html", context)
 
 

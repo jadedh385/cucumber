@@ -15,6 +15,7 @@ from typing import Any
 from django.contrib.auth.models import User
 
 from cucumber.batches.models import Batch, BatchStatus
+from cucumber.core.audit import LONGEST_NOTE
 from cucumber.core.refusals import refuse
 from cucumber.events.models import Action, Event, Operation
 from cucumber.events.projection import (
@@ -23,7 +24,19 @@ from cucumber.events.projection import (
     is_quarantined,
     project,
 )
+from cucumber.plants.services import tidy_text
+from cucumber.references.labels import has_hidden_character
 from cucumber.references.models import Reason
+
+
+def checked_free_note(note: str) -> str:
+    """A typed note, tidied; refused with a hidden character or past 500."""
+    tidy = tidy_text(note)
+    if has_hidden_character(tidy):
+        raise refuse("split_note_chars")
+    if len(tidy) > LONGEST_NOTE:
+        raise refuse("reason_note_too_long")
+    return tidy
 
 
 def start_operation(operation_id: uuid.UUID, recorded_by: User) -> None:

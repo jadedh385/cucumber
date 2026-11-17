@@ -23,14 +23,13 @@ from cucumber.events.services import (
     NewBatch,
     NewEvent,
     Saved,
-    checked_free_note,
     lock_parent,
     plants_of,
     save_once,
     write_operation,
 )
 from cucumber.events.subculture import check_take
-from cucumber.events.writing import lock_batches
+from cucumber.events.writing import checked_free_note, lock_batches
 from cucumber.ids.issuing import lock_plants
 from cucumber.references.fixed import SEED_STAGE, Action, count_words
 from cucumber.references.models import Location
