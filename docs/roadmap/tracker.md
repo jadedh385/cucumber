@@ -36,7 +36,7 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | U1.4b | Events: Void, Correct, Done by | M | U1.4a | 11-11 | 11-13 | 11-13 | 11-13 | 11-14 | 11-15 | 11-15 |
 | U1.5 | Subculture & branching | M | U1.4a | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-16 |
 | U1.6 | Stage change & transfer | M | | 11-15 | 11-16 | 11-16 | 11-16 | 11-16 | 11-16 | 11-16 |
-| U1.7 | Collection counts | S | T-3, D-15, D-17 | 11-16 | 11-16 | 11-16 | 11-16 | 11-17 | 11-17 | · |
+| U1.7 | Collection counts | S | T-3, D-15, D-17 | 11-16 | 11-16 | 11-16 | 11-16 | 11-17 | 11-17 | 11-17 |
 | U1.8 | Review queue & corrections | M | | · | · | · | · | · | · | · |
 | U1.9 | Zoho reference link | S | T-4 | · | · | · | · | · | · | · |
 | U1.10 | V.2 data migration | L | T-1, T-5 | · | · | · | · | · | · | · |
@@ -331,3 +331,5 @@ Record every failed gate and every sign-off with notes.
 | 2026-11-17 | U1.7 / G5 | Passed, signed off by the Owner (2026-11-17) | [Verify note](units/u1.7-g5-verify.md): staging E2E 44 passed, 36 skipped, 0 failed; Owner UAT all steps passed with plant names on sheet, check, Close links; timing 288 ms (AC19 met), home tile 1.9 s (decision b, fix at U1.10). No CRITICAL or HIGH from reviews, no migration, no data-loss risk. Next: G6 release (code only, no migration) | Jade; Claude |
 | 2026-11-17 | U1.7 / G5 | In progress | Staging E2E run by the Owner on `main-a15dd3e4ccb0`: 44 passed, 36 skipped, 0 failed ([verify note](units/u1.7-g5-verify.md)). Left: Owner UAT, EXPLAIN at 10×, Lab `S0` medium check, G5 sign-off | Jade; Claude |
 | 2026-11-17 | U1.7 / G6 | In progress | [G6 plan](units/u1.7-g6-release.md): release `2026.11.10` expected, code only, no migration, no flag (no batches on production until U1.10). Steps: merge the docs PR, draft, Owner deploys to production, smoke test, publish. Left: Owner Q1–Q4 | Claude |
+| 2026-11-17 | U1.7 / G6 | In progress | Owner answered Q1–Q4 as defaults. #136 merged, draft `2026.11.10` made. Production deployed by the Owner: runs `2026.11.10` (was `2026.11.9`), no migration, 27 s ([G6 note](units/u1.7-g6-release.md)). Smoke test passed (health, login, `/plants/`, 142 protections on, `plants_add` off, `pending_migrations` empty). Release `2026.11.10` published, *Announce release* succeeded. Left: sign-off | Jade; Claude |
+| 2026-11-17 | U1.7 / G6 | Passed, signed off by the Owner (2026-11-17) | [G6 note](units/u1.7-g6-release.md). Production runs `2026.11.10` (was `2026.11.9`), no migration, no flag, 142 protections on, `plants_add` off, `pending_migrations` empty, *Announce release* succeeded. Feature pages not exercised on production (no batches until U1.10). Backup name not recorded. Home tile slowness (1.9 s at 10×) to be fixed at U1.10 | Jade; Claude |
