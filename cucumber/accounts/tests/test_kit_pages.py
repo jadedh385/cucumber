@@ -37,11 +37,13 @@ TILES = {
     # U1.1: Plants for every role; Staff and Lists are under Admin (Q2 a).
     # U1.3: the empty-but-open list is a tile for the reviewers, not a menu item.
     # U1.7 Q1 a: the count sheet is a tile for Tech and above, not a menu item.
+    # U1.8 Q3 a: the review queue is a tile for the reviewers, not a menu item.
     Role.ADMIN: {
         "/plants/",
         "/admin/",
         "/batches/empty/",
         "/batches/count/",
+        "/review/",
         "/practice/",
         "/account/",
     },
@@ -49,6 +51,7 @@ TILES = {
         "/plants/",
         "/batches/empty/",
         "/batches/count/",
+        "/review/",
         "/practice/",
         "/account/",
     },

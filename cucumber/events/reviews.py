@@ -13,11 +13,12 @@ services, in the same transaction.
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
+from typing import Any
 
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q, QuerySet
 
 from cucumber.accounts.permissions import (
     NotAllowed,
@@ -53,6 +54,30 @@ class QueueItem:
     operation_id: uuid.UUID
     event_ids: tuple[int, ...]
     flags: frozenset[str] = frozenset()
+    # U1.8 §4.1: with batch, plant, staff, recorded_by, reason, voids_event.
+    events: tuple[Event, ...] = ()
+
+
+# U1.8 F8: one save marks at most a page of items.
+REVIEW_MAX_ITEMS = 25
+
+
+@dataclass(frozen=True)
+class QueueFilter:
+    """The review page's filters (U1.8 §4.1); each None = not filtered."""
+
+    week: date | None = None  # the Monday (F12)
+    staff_id: int | None = None  # who did the work (F14)
+    batch_id: int | None = None  # events on this batch (F15)
+
+
+@dataclass(frozen=True)
+class Reviewed:
+    """What `review_items` did with each posted item (U1.8 §4.2)."""
+
+    saved: tuple[uuid.UUID, ...]  # checked now
+    already: tuple[uuid.UUID, ...]  # nothing waiting: checked by someone else
+    voided: tuple[uuid.UUID, ...]  # nothing waiting: voided
 
 
 @dataclass(frozen=True)
@@ -109,6 +134,36 @@ def waiting_for_review(operation_id: uuid.UUID | None = None) -> list[Event]:
 
 
 # ------------------------------------------------------------------ the queue
+# U1.8 G2 stubs: G3 builds them (design §4.1, §4.2, §14).
+
+
+def reviewable(who: Reviewer) -> Q:
+    """`may_review` as a filter on `Event` (F1)."""
+    raise NotImplementedError("U1.8 G3")
+
+
+def waiting_operations(
+    who: Reviewer, filters: QueueFilter
+) -> QuerySet[Event, dict[str, Any]]:
+    """`who`'s waiting items as rows with `operation_id`, oldest first (F2)."""
+    raise NotImplementedError("U1.8 G3")
+
+
+def queue_items(who: Reviewer, operation_ids: Sequence[uuid.UUID]) -> list[QueueItem]:
+    """The items of one page, with their events and flags (F3)."""
+    raise NotImplementedError("U1.8 G3")
+
+
+def waiting_count(user: User) -> int:
+    """How many items wait in `user`'s own queue (F22)."""
+    raise NotImplementedError("U1.8 G3")
+
+
+def review_items(
+    user: User, operation_ids: Sequence[uuid.UUID], note: str = ""
+) -> Reviewed:
+    """Mark the posted items checked in one transaction (§4.2)."""
+    raise NotImplementedError("U1.8 G3")
 
 
 def review_queue(reviewer: User) -> list[QueueItem]:

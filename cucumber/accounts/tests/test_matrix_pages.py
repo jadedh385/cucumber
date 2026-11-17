@@ -149,6 +149,9 @@ PAGE_ROWS = {
     "batch_transfer": Permission.LOG_WORK,
     # U1.7 design §7: the count sheet.
     "count_sheet": Permission.LOG_WORK,
+    # U1.8 design §7: the review page and the event page's mark.
+    "review_queue": Permission.REVIEW_EVENTS,
+    "event_review": Permission.REVIEW_EVENTS,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

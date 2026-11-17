@@ -72,7 +72,7 @@ def test_a_supervisor_corrects_a_count_and_voids_an_out_from_the_history(
     expect(page.get_by_text("Not checked").first).to_be_visible()
 
     tap(page, history_row(page, "Count"))
-    expect(page.get_by_text("Checked: not yet")).to_be_visible()
+    expect(page.get_by_text("Not checked").first).to_be_visible()  # U1.8 F18
     fits_one_hand(page)
     tap(page, page.get_by_role("link", name="Correct"))
     page.locator(field("qty")).fill("9")
