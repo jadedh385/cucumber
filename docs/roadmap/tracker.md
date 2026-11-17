@@ -37,7 +37,7 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | U1.5 | Subculture & branching | M | U1.4a | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-15 | 11-16 |
 | U1.6 | Stage change & transfer | M | | 11-15 | 11-16 | 11-16 | 11-16 | 11-16 | 11-16 | 11-16 |
 | U1.7 | Collection counts | S | T-3, D-15, D-17 | 11-16 | 11-16 | 11-16 | 11-16 | 11-17 | 11-17 | 11-17 |
-| U1.8 | Review queue & corrections | M | | 11-17 | 11-17 | In progress | · | · | · | · |
+| U1.8 | Review queue & corrections | M | | 11-17 | 11-17 | 11-17 | 11-17 | · | · | · |
 | U1.9 | Zoho reference link | S | T-4 | · | · | · | · | · | · | · |
 | U1.10 | V.2 data migration | L | T-1, T-5 | · | · | · | · | · | · | · |
 | **R1** | **MVP go-live** | | D-10 | | | | | | | · |
@@ -343,3 +343,4 @@ Record every failed gate and every sign-off with notes.
 | 2026-11-17 | U1.8 / G1 | Passed, signed off by the Owner (2026-11-17) | [Design](units/u1.8-design.md) signed off: Q1–Q3 answered as recommended, architect, database and security reviews folded in (§14), no blocking decision open. Next: G2 tests (written, red until G3) | Jade; Claude |
 | 2026-11-17 | U1.8 / G2 | In progress | Tests first from [design §9](units/u1.8-design.md#9-how-g2-proves-it) and [§14](units/u1.8-design.md#14-reviews), recorded in [§15](units/u1.8-design.md#15-g2-tests-2026-11-17); branch `test/u1.8-g2`. Six new test files (queue, marking, concurrency, page, links, e2e) and stubs raising `NotImplementedError('U1.8 G3')`. Local: 137 red for the right reason, 5,725 passed; ruff and mypy clean. Not pushed; CI run and reviewer/Owner sign-off pending | Claude |
 | 2026-11-17 | U1.8 / G3 | In progress | Build done locally: 5,884 passed, ruff, format and mypy clean. Three G2 tests were wrong, not the build, and the Owner signed off the fixes: `test_f23` used an inner triple space (the spec tidies outer spaces only); `test_f20` read raw HTML where `&` is `&amp;` (links now unescaped); `test_ac15` Moved-in filtered `qty_in__isnull=False` though `qty_in` defaults to 0 (now `qty_in__gt=0`). No rule or build change. Not pushed; CI and G3 sign-off pending | Jade; Claude |
+| 2026-11-17 | U1.8 / G3 | Passed, signed off by the Owner (2026-11-17) | Build merged-ready on PR #138: review queue, marking, Correct return, "Moved in", home tile. Local: 5,884 passed, 81 e2e passed, ruff and mypy clean; CI green (all four checks). Next: G4 | Jade; Claude |
