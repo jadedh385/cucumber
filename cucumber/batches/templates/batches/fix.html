@@ -9,5 +9,5 @@
 <h1 class="mb-4 text-2xl font-semibold">{{ title }}</h1>
 {% if notice and not summary %}<p class="alert alert-info mb-4" role="status">{{ notice }}</p>{% endif %}
 {% include "batches/_start_form.html" %}
-<a class="btn btn-outline btn-block mt-2" href="{{ event_url }}">{% translate "Cancel" %}</a>
+{% firstof return_url event_url as cancel_url %}<a class="btn btn-outline btn-block mt-2" href="{{ cancel_url }}">{% translate "Cancel" %}</a>
 {% endblock %}

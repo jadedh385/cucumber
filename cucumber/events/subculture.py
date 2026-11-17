@@ -24,12 +24,12 @@ from cucumber.events.services import (
     NewBatch,
     NewEvent,
     Saved,
-    checked_free_note,
     lock_parent,
     save_once,
     save_operation,
     write_operation,
 )
+from cucumber.events.writing import checked_free_note
 from cucumber.references.fixed import SEED_STAGE, Action, CountUnit, count_words
 from cucumber.references.models import Location
 

@@ -9,6 +9,7 @@ from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches import count_views as counts
 from cucumber.batches import fix_views as fixes
 from cucumber.batches import move_views as moves
+from cucumber.batches import review_views as reviews
 from cucumber.batches import subculture_views as subcultures
 from cucumber.batches import views as batches
 from cucumber.core.views import health, practice
@@ -101,6 +102,9 @@ urlpatterns = [
     path("events/<int:event_id>/", fixes.event, name="event"),
     path("events/<int:event_id>/void/", fixes.event_void, name="event_void"),
     path("events/<int:event_id>/correct/", fixes.event_correct, name="event_correct"),
+    # U1.8: the review queue and the event page's mark.
+    path("events/<int:event_id>/review/", fixes.event_review, name="event_review"),
+    path("review/", reviews.review_queue, name="review_queue"),
     path("staff/", accounts.staff_list, name="staff"),
     path("staff/new/", accounts.staff_new, name="staff_new"),
     path("staff/<int:account_id>/", accounts.staff_detail, name="staff_detail"),

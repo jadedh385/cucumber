@@ -65,14 +65,15 @@ def test_s5_2_an_entry_done_for_someone_says_who_entered_it(
     assert "Entered by supervisor_1" in shown
 
 
-def test_ac17_a_reviewer_sees_checked_not_yet_then_yes(
+def test_ac17_a_reviewer_sees_not_checked_then_who_checked_it(
     supervisor: User, admin: User, fix_out: int
 ) -> None:
-    assert "Checked: not yet" in words(client(supervisor).get(event_page(fix_out)))
+    """U1.8 AC11 (F18): "Checked by NAME, DATE" replaces "Checked: yes"."""
+    assert "Not checked" in words(client(supervisor).get(event_page(fix_out)))
 
     review(supervisor, Event.objects.get(pk=fix_out).operation_id)
 
-    assert "Checked: yes" in words(client(admin).get(event_page(fix_out)))
+    assert "Checked by supervisor_1" in words(client(admin).get(event_page(fix_out)))
 
 
 @pytest.mark.parametrize("person", ["tech", "read_only"])

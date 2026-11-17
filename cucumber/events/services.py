@@ -21,7 +21,7 @@ from django.utils import timezone
 from cucumber.accounts.permissions import Permission, require
 from cucumber.accounts.services import active_workers
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
-from cucumber.core.audit import LONGEST_NOTE, audited
+from cucumber.core.audit import audited
 from cucumber.core.refusals import Refused, database_refusals, refuse, said
 from cucumber.events.models import Action, Event
 from cucumber.events.permissions import (
@@ -38,6 +38,7 @@ from cucumber.events.reviews import review_admin_entry, review_fixed_originals
 from cucumber.events.writing import (
     check_counts_follow_start,
     check_reason,
+    checked_free_note,
     insert_event,
     lock_batches,
     refresh_all,
@@ -45,9 +46,7 @@ from cucumber.events.writing import (
 )
 from cucumber.ids.issuing import lock_plants, plant_seqs
 from cucumber.plants.lifecycle import check_reopen, take_new_batches
-from cucumber.plants.services import tidy_text
 from cucumber.references.fixed import count_words
-from cucumber.references.labels import has_hidden_character
 from cucumber.references.lists import ListName
 from cucumber.references.reading import check_active
 
@@ -406,16 +405,6 @@ def split(
 
     # The child's location and stage are the parent's: carried, not picked.
     return save_operation(operation_id, recorded_by, entries, picked=False)
-
-
-def checked_free_note(note: str) -> str:
-    """A typed note, tidied; refused with a hidden character or past 500."""
-    tidy = tidy_text(note)
-    if has_hidden_character(tidy):
-        raise refuse("split_note_chars")
-    if len(tidy) > LONGEST_NOTE:
-        raise refuse("reason_note_too_long")
-    return tidy
 
 
 def check_split(parent: Batch, qty: int, note: str) -> str:
