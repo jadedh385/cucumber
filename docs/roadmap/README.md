@@ -42,9 +42,9 @@ Every unit's G1 design is checked against these:
 | Phase | Theme | Units | Deck section | Release gate |
 |---|---|---|---|---|
 | [0](phase-0-foundations.md) | Foundations | U0.1–U0.11 | 05 (part), 03 audit | R0 Platform ready |
-| [1](phase-1-core-inventory.md) | Core inventory **MVP** | U1.1–U1.10 | 01 (part) + SOP-1…8 | R1 Go-live, Sheets retired |
+| [1](phase-1-core-inventory.md) | Core inventory **MVP** | U1.1–U1.8, U1.10 | 01 (part) + SOP-1…7 | R1 Go-live, Sheets retired |
 | [2](phase-2-lab-depth.md) | Lab depth | U2.1–U2.6 | 01 | R2 |
-| [3](phase-3-media-materials.md) | Media, materials & locations | U3.1–U3.5 | 02 | R3 |
+| [3](phase-3-media-materials.md) | Media, materials & locations | U3.1–U3.5, U1.9 | 02 | R3 |
 | [4](phase-4-workflow.md) | Workflow & documentation | U4.1–U4.8 | 03 | R4 |
 | [5](phase-5-analytics.md) | Analytics & monitoring | U5.1–U5.7 | 04 + SOP §8 | R5 |
 | [6](phase-6-hardening.md) | Infrastructure & security | U6.1–U6.6 | 05 | R6 |
@@ -77,7 +77,7 @@ A phase passes its release gate when **all its units are at G6** *and*:
 | Gate | Extra criteria |
 |---|---|
 | **R0 · Platform ready** | Phase-0 decisions Resolved · CI blocks merges below 80 % coverage · staging + production deployed · restore drill passed · permission matrix tested for all 4 roles |
-| **R1 · MVP go-live** | V.2 migration reconciliation signed by Owner · **1-week parallel run** (V.2 and V.3 totals match) · staff trained on staging · V.2 sheets set read-only · Cloudflare Access gate in place (D-10); if public **without** an access gate, U6.1 + U6.6 released · full E2E suite green |
+| **R1 · MVP go-live** | V.2 migration reconciliation signed by Owner · **1-week parallel run** (V.2 and V.3 totals match) · staff trained on staging · V.2 sheets set read-only · Cloudflare Access gate in place (D-10); if public **without** an access gate, U6.1 + U6.6 released · full E2E suite green · bought plants imported as Collection, unlinked (Zoho link: U1.9, Phase 3) |
 | **R2 · Lab depth** | Lineage tree verified on migrated data · subculture alerts match lab reality for 2 weeks |
 | **R3 · Media & materials** | Every active media code has a template · traceability demo: plant batch → media lot → chemical lot |
 | **R4 · Workflow** | One full protocol run end to end, started from a QR scan · labels printed for all active batches |
@@ -122,7 +122,7 @@ A phase passes its release gate when **all its units are at G6** *and*:
 | SOP-5 Stage change / transfer | U1.6 |
 | SOP-6 Collection count | U1.7 |
 | SOP-7 Review | U1.8 |
-| SOP-8 Zoho link | U1.9 |
+| SOP-8 Zoho link | U1.9 (Phase 3, with U3.2) |
 | SOP-11 Record a loss | U1.4 |
 | §8 Availability & metrics | U5.1, U5.2, U5.7 |
 | Migration from V.2 | U1.10 |

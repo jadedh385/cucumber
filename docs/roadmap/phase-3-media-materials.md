@@ -28,6 +28,21 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 - **Gate focus:** G4 personal data stored only as decided; Zoho API token kept
   out of the code.
 
+### U1.9 · Zoho Books reference link (moved from Phase 1)
+- **Size:** S · **Deps:** U1.1, U3.2 · **Decisions:** T-4
+- **Source:** SOP-8, rule 3, principle 2
+- **Scope:** store `zoho_ref` on plants with `source = Purchase`; Owner-only visibility.
+  **No amounts stored.**
+- **Acceptance:** Purchase without vendor or `zoho_ref` is accepted and listed on
+  "Zoho link missing"; promotion to Portfolio is refused until both are set
+  (U0.2 Q2); non-Owner never sees `zoho_ref` in UI or API.
+- **From U1.2 G0 (2026-11-06):** linking a vendor and Zoho reference to a plant whose source is not `Purchase` switches it to `Purchase` in the same step. The database refuses a `Portfolio` Purchase plant without both, so this cannot be two steps. Plants marked `Unknown` or `Gift` can be promoted in U1.2 with no link.
+- **G0 to settle:** convention when one Zoho expense covers several plants
+  (several `PLT-` IDs in the reference field, or one per line item).
+- **Gate focus:** G4 security review on field-level permission.
+- **Unit files:** [spec (G0 draft)](units/u1.9-spec.md)
+- **Moved 2026-11-18 (Jade):** not needed for R1; build with U3.2 so vendors come from the real sync, not a CSV. Spec draft with 17 ACs kept in [u1.9-spec.md](units/u1.9-spec.md).
+
 ### U3.3 · Materials & chemical lots
 - **Size:** L · **Deps:** U3.1, U3.2
 - **Source:** deck 02 "Materials & Inventory"
