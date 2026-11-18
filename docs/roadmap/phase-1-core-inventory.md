@@ -141,6 +141,7 @@ subculture) — depth features follow in Phase 2.
 - **G0 to settle:** convention when one Zoho expense covers several plants
   (several `PLT-` IDs in the reference field, or one per line item).
 - **Gate focus:** G4 security review on field-level permission.
+- **Unit files:** [spec (G0 draft)](units/u1.9-spec.md)
 
 ### U1.10 · V.2 data migration
 - **Size:** L · **Deps:** U1.1–U1.9 · **Decisions:** T-1, T-5
