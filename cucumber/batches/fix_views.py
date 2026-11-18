@@ -49,7 +49,12 @@ EVENT_PAGE = "batches/event.html"
 def event_or_404(event_id: int) -> Event:
     return get_object_or_404(
         Event.objects.select_related(
-            "batch__plant", "staff", "recorded_by", "reason", "sale_channel"
+            "batch__plant__genus",
+            "media_code",
+            "staff",
+            "recorded_by",
+            "reason",
+            "sale_channel",
         ),
         pk=event_id,
     )
