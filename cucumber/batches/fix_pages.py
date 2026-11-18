@@ -52,7 +52,7 @@ def event_facts(event: Event, *, shows_checked: bool) -> Detail:
     batch = event.batch
     facts = [
         Fact(_("Batch"), name_of(batch)),
-        Fact(_("Plant"), f"{batch.plant.genus.name} {batch.plant.full_name}"),
+        Fact(_("Plant"), f"{batch.plant.genus.name[0]}. {batch.plant.full_name}"),
         Fact(_("When"), when_text(event.occurred_at)),
         Fact(_("Week"), iso_week(event.occurred_at.astimezone(BANGKOK).date())),
         Fact(_("Action"), str(Action(event.action).label)),
@@ -60,8 +60,6 @@ def event_facts(event: Event, *, shows_checked: bool) -> Detail:
         Fact(_("Detail"), event.reason.label if event.reason else "—"),
         Fact(_("Done by"), who_text(event.staff)),
     ]
-    if event.media_code:
-        facts.insert(6, Fact(_("Medium"), event.media_code.label))
     if event.recorded_by_id not in (None, event.staff_id):
         facts.append(Fact(_("Entered by"), who_text(event.recorded_by)))
     return Detail(title=entry_text(event), facts=tuple(facts))

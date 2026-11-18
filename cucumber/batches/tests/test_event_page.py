@@ -53,23 +53,14 @@ def test_s5_2_the_event_page_shows_its_facts(
     assert "Entered by" not in shown
 
 
-def test_uf3_the_event_page_names_the_plant(fix_out: int, tech: User) -> None:
+def test_uf3_the_event_page_names_the_plant_with_the_genus_initial(fix_out: int, tech: User) -> None:
     event = Event.objects.select_related("batch__plant__genus").get(pk=fix_out)
     plant = event.batch.plant
 
     shown = words(client(tech).get(event_page(fix_out)))
 
-    assert f"{plant.genus.name} {plant.full_name}" in shown
-
-
-def test_uf3_the_medium_shows_only_when_the_entry_has_one(
-    tech: User, fix_out: int, fix_batch: int
-) -> None:
-    start = Event.objects.filter(batch_id=fix_batch).order_by("id")[0]
-    assert start.media_code_id == "M001"
-
-    assert "Medium" in words(client(tech).get(event_page(start.pk)))
-    assert "Medium" not in words(client(tech).get(event_page(fix_out)))
+    assert f"{plant.genus.name[0]}. {plant.full_name}" in shown
+    assert plant.genus.name not in shown
 
 
 def test_s5_2_an_entry_done_for_someone_says_who_entered_it(

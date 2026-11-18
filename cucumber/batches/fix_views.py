@@ -50,7 +50,6 @@ def event_or_404(event_id: int) -> Event:
     return get_object_or_404(
         Event.objects.select_related(
             "batch__plant__genus",
-            "media_code",
             "staff",
             "recorded_by",
             "reason",
