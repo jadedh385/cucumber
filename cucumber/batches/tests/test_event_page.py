@@ -53,7 +53,9 @@ def test_s5_2_the_event_page_shows_its_facts(
     assert "Entered by" not in shown
 
 
-def test_uf3_the_event_page_names_the_plant_with_the_genus_initial(fix_out: int, tech: User) -> None:
+def test_uf3_the_event_page_names_the_plant_with_the_genus_initial(
+    fix_out: int, tech: User
+) -> None:
     event = Event.objects.select_related("batch__plant__genus").get(pk=fix_out)
     plant = event.batch.plant
 
