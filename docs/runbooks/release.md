@@ -225,6 +225,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U1.7: code only, no migration, no flag.** Deploy as usual; staging already runs the build ([U1.7 G6](../roadmap/units/u1.7-g6-release.md)).
 
+**U1.8: code only, no migration, no flag.** Deploy as usual; staging already runs the build ([U1.8 G6](../roadmap/units/u1.8-g6-release.md)).
+
 **U0.7 only: everyone is signed out once.** The new login backend
 (`AuditedRehashBackend`) replaces the old one, and Django ends any session made
 through a backend that is no longer listed. Each person logs in again after the
