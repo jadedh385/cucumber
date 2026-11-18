@@ -199,13 +199,15 @@ def plant(request: HttpRequest, plant_id: int) -> HttpResponse:
     )
     user = signed_in_user(request)
     show_zoho = may(standing(user).role, Permission.SEE_ZOHO_REFS)
+    is_open_only = request.GET.get("batches") != "all"
     context = {
         "detail": pages.plant_detail(found, show_zoho),
         "can_correct": bool(fields_open_to(user, found)),
         "edit_url": pages.plant_url(found.pk, "edit"),
         "buttons": pages.move_buttons(found, moves_for(user, found)),
         "history": pages.status_history(found),
-        "batches": plant_batches(found),
+        "batches": plant_batches(found, open_only=is_open_only),
+        "is_open_only": is_open_only,
         "start_url": reverse("batch_start", args=[found.pk]),
         "can_start": may(standing(user).role, Permission.LOG_WORK)
         and found.status in BATCH_STATUSES,
