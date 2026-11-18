@@ -22,7 +22,8 @@ developer's work is not touched.
 1. Create a **Tech** account on staging for the trainee (not Supervisor/Admin).
 2. Add their email to the Cloudflare Access `Staff` policy for `Cucumber staging`
    ([runbook](cloudflare-access.md)). Do **not** add `Cucumber Staging SSH`.
-3. Send them: this document, the staging address, `Plant Inventory V.3 SOP V.2.md`.
+3. Send them: [staff-tutorial.md](staff-tutorial.md) (the trainee's step-by-step copy), the staging address,
+   `Plant Inventory V.3 SOP V.2.md`. Run the kickoff with [staff-training-meeting.md](staff-training-meeting.md).
 4. Reset staging to a clean state (practice data only), so the exercises start from the same screen for everyone. The exercises create their own records, so nothing needs seeding.
 5. Trainee check: logs in on both desktop and mobile and sees the Home page.
    Not working → they report it as a blocker (below).
@@ -42,7 +43,8 @@ developer's work is not touched.
 ### Phase 1 · Orientation
 - **Goal:** know the words, the roles and where things are.
 - **Read, in order:** SOP §1–2, §3 (codes, stages, locations: Lab and Nursery), §7 (roles).
-- **Do:** log in; open Home, Plants, Batches, the review queue; search 3 plants.
+- **Do:** log in; open Home, Plants, a batch (from a plant page), Account and Practice; search 3 plants.
+  A Tech has no Batches menu item and no review queue, so do not ask for them.
 - **Exit:** from memory, write what Tech can and cannot do (§7 table, no peeking)
   and mark it against the table. All rows correct.
 
@@ -68,10 +70,11 @@ developer's work is not touched.
 - **Goal:** handle contamination, counts and mistakes.
 - **Read:** SOP-9 (quarantine), SOP-6 (collection count), SOP-10 (fix a mistake).
 - **Do:** quarantine 2 units then release; do a collection count; deliberately
-  make one wrong entry and **undo it inside 10 minutes**; make another and
-  correct it after 10 minutes by asking for review.
-- **Exit:** undo works inside 10 min; the late one shows in the review queue.
-  Trainee explains why they cannot review their own event.
+  make one wrong entry and **Void it inside 10 minutes**; make another and,
+  after 10 minutes, ask the developer (acting as reviewer) to Correct it.
+- **Exit:** Void works inside 10 min; after 10 min the trainee has no Void or
+  Correct button and knows to ask a reviewer. The developer sees the late entry
+  in the review queue and corrects it. Trainee explains why they cannot fix it themselves.
 
 ### Phase 5 · Dry run
 - **Goal:** one full realistic day, unaided, timed.
