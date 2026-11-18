@@ -164,7 +164,7 @@ def test_s5_1_the_plant_page_lists_its_batches_open_first(
     emptied(tech, second)
     close(uuid.uuid4(), tech, second)
 
-    shown = words(tech_client.get(f"/plants/{held}/"))
+    shown = words(tech_client.get(f"/plants/{held}/?batches=all"))
 
     assert "Batches" in shown
     assert shown.index("PHL004 · B001") < shown.index("PHL004 · B002")
@@ -173,8 +173,45 @@ def test_s5_1_the_plant_page_lists_its_batches_open_first(
     assert batch_page(batch) in links(tech_client.get(f"/plants/{held}/"))
 
 
+def test_uf4_the_plant_page_shows_open_batches_only_by_default(
+    tech: User, tech_client: Client, held: int, batch: int
+) -> None:
+    closed = started(tech, held, qty=3, plants_per_vessel=None)
+    emptied(tech, closed)
+    close(uuid.uuid4(), tech, closed)
+
+    response = tech_client.get(f"/plants/{held}/")
+
+    assert batch_page(batch) in links(response)
+    assert batch_page(closed) not in links(response)
+    assert "?batches=all" in links(response)
+
+
+def test_uf4_the_toggle_shows_all_and_links_back_to_open_only(
+    tech: User, tech_client: Client, held: int, batch: int
+) -> None:
+    closed = started(tech, held, qty=3, plants_per_vessel=None)
+    emptied(tech, closed)
+    close(uuid.uuid4(), tech, closed)
+
+    response = tech_client.get(f"/plants/{held}/?batches=all")
+
+    assert batch_page(closed) in links(response)
+    assert "?" in links(response)  # a bare "?" is this page without the filter
+    assert "?batches=all" not in links(response)
+
+
+def test_uf4_no_open_batch_says_so_and_still_offers_the_link(
+    tech_client: Client, held: int
+) -> None:
+    response = tech_client.get(f"/plants/{held}/")
+
+    assert "No open batches." in words(response)
+    assert "?batches=all" in links(response)
+
+
 def test_s5_1_a_plant_without_batches_says_so(tech_client: Client, held: int) -> None:
-    assert "No batches yet." in words(tech_client.get(f"/plants/{held}/"))
+    assert "No batches yet." in words(tech_client.get(f"/plants/{held}/?batches=all"))
 
 
 @pytest.mark.parametrize("status", ["candidate", "collection", "portfolio"])

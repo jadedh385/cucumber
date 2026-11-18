@@ -434,11 +434,15 @@ def done_text(batch: Batch, entry: LogEntry) -> str:
 STATUS_ORDER = {BatchStatus.OPEN: 0, BatchStatus.CLOSED: 1, BatchStatus.VOIDED: 2}
 
 
-def plant_batches(plant: Plant) -> Table:
-    """The plant's batches: open first, then closed, then voided, by number (§5.1)."""
+def plant_batches(plant: Plant, *, open_only: bool = False) -> Table:
+    """The plant's batches: open first, then closed, then voided, by number (§5.1).
+
+    `open_only` drops the closed and voided ones (U1.8 UF4)."""
     found = Batch.objects.filter(plant_id=plant.pk).select_related(
         "plant", "location", "stage", "container_type"
     )
+    if open_only:
+        found = found.filter(status=BatchStatus.OPEN)
     ordered = sorted(
         found, key=lambda b: (STATUS_ORDER[BatchStatus(b.status)], b.plant_seq)
     )
@@ -462,7 +466,8 @@ def plant_batches(plant: Plant) -> Table:
         )
         for batch in ordered
     )
-    return Table(columns=columns, rows=rows, empty=Empty(_("No batches yet.")))
+    words = _("No open batches.") if open_only else _("No batches yet.")
+    return Table(columns=columns, rows=rows, empty=Empty(words))
 
 
 def empty_table(found: list[EmptyBatch]) -> Table:
