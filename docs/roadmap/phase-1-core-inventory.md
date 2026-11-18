@@ -1,6 +1,6 @@
 # Phase 1 — Core Inventory (MVP)
 
-**Goal:** implement SOP-1 to SOP-8 so V.3 fully replaces the V.2 Google Sheets.
+**Goal:** implement SOP-1 to SOP-7 (SOP-8, the Zoho link, moved to Phase 3) so V.3 fully replaces the V.2 Google Sheets.
 This is the MVP. Deck section: *01 Core Lab Management* (registry, lines,
 subculture) — depth features follow in Phase 2.
 
@@ -129,22 +129,19 @@ subculture) — depth features follow in Phase 2.
   the "dated before a count" flag. Show the queue a page at a time and work out
   flags only for the page shown ([timing note](units/u0.2b-g5-verify.md)).
 
-### U1.9 · Zoho Books reference link
-- **Size:** S · **Deps:** U1.1 · **Decisions:** T-4
-- **Source:** SOP-8, rule 3, principle 2
-- **Scope:** store `zoho_ref` on plants with `source = Purchase`; Owner-only visibility.
-  **No amounts stored.**
-- **Acceptance:** Purchase without vendor or `zoho_ref` is accepted and listed on
-  "Zoho link missing"; promotion to Portfolio is refused until both are set
-  (U0.2 Q2); non-Owner never sees `zoho_ref` in UI or API.
-- **From U1.2 G0 (2026-11-06):** linking a vendor and Zoho reference to a plant whose source is not `Purchase` switches it to `Purchase` in the same step. The database refuses a `Portfolio` Purchase plant without both, so this cannot be two steps. Plants marked `Unknown` or `Gift` can be promoted in U1.2 with no link.
-- **G0 to settle:** convention when one Zoho expense covers several plants
-  (several `PLT-` IDs in the reference field, or one per line item).
-- **Gate focus:** G4 security review on field-level permission.
+### U1.9 · Zoho Books reference link — **moved to Phase 3 (2026-11-18)**
+Now built with the vendor sync, see [Phase 3](phase-3-media-materials.md#u19--zoho-books-reference-link-moved-from-phase-1).
+Why: the vendor list stays empty until U3.2, and neither the V.2 sheets nor Zoho hold
+vendors or references for today's plants, so there is nothing to link at R1.
+Until then purchased plants are accepted and listed as "Zoho link missing" but stay
+`Collection` (U1.2 Q6; the database refuses a `Portfolio` purchase without both).
 
 ### U1.10 · V.2 data migration
-- **Size:** L · **Deps:** U1.1–U1.9 · **Decisions:** T-1, T-5
+- **Size:** L · **Deps:** U1.1–U1.8 · **Decisions:** T-1, T-5
 - **Source:** SOP §1 "Why V.3", §9 migration prerequisite, §10 sources
+- **Bought plants (U1.9 moved to Phase 3):** import with source `Purchase`, no vendor, no
+  Zoho reference, and status `Collection` (never `Portfolio`); they show on the
+  "Zoho link missing" list until U1.9. V.2 has no vendor or reference data to carry.
 - **Scope:** import Product Acquisition, Product Plants, Plant Inventory V.2;
   map statuses; rebuild batches; generate opening `Intake` events; old land and
   nursery stock (≈ 47 Hoya) included. Map V.2 locations per D-14:
