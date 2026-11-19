@@ -53,6 +53,7 @@ class StatusChange:
     note: str = ""
     reason_code: str = ""  # retire and void only
     previewed_sku: str = ""  # promote only: what the page showed (AC2)
+    sku: str = ""  # promote only: a V.2 SKU to keep, import only (U1.10a)
 
 
 @dataclass(frozen=True)

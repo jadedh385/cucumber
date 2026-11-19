@@ -252,6 +252,11 @@ def saved_a_moment_ago(by: User, genus_code: str, name: str) -> bool:
     return holder is not None and _same_save_again(by, holder, {})
 
 
+def insert_plant(by: User, form: NewPlant) -> tuple[Plant, bool]:
+    """`register_plant` without its `plants_add` flag check (U1.10a §4.5)."""
+    raise NotImplementedError("U1.10a G3")
+
+
 def register_plant(by: User, form: NewPlant) -> tuple[Plant, bool]:
     """Save a new plant, or land on the one a second tap already saved."""
     require(by, Permission.LOG_WORK)

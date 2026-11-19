@@ -44,6 +44,11 @@ def issue_next_sku(plant_id: int, genus_code: str, assigned_by: User) -> str:
     return issued
 
 
+def issue_sku(plant_id: int, genus_code: str, given: str, assigned_by: User) -> str:
+    """Add a SKU the caller names (a V.2 SKU) to the register (U1.10a §4.5)."""
+    raise NotImplementedError("U1.10a G3")
+
+
 def lock_plants(plant_ids: Collection[int]) -> dict[int, int]:
     """Lock the plants in `id` order; each one's next free `plant_seq` (AC11)."""
     if not plant_ids:

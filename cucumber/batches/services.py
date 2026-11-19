@@ -37,6 +37,7 @@ class Start:
     plants_per_vessel: int | None = None
     occurred_at: datetime | None = None
     media_code: str | None = None  # needed in the Lab before P4 (U1.7 AC17)
+    note: str = ""  # the V.2 import's repeat key and history; no page sets it (U1.10a)
 
 
 def check_start(start: Start) -> None:
