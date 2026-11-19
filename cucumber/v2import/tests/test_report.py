@@ -4,6 +4,7 @@ The report is the Owner's proof, so its numbers, its header and its every-row
 list are checked in the text; the file rules are checked on their own.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -143,6 +144,19 @@ def test_the_report_escapes_pipes_and_backticks_in_a_name(
     text, _ = report_for(folder, commit=False)
 
     assert "Ver\\|ru\\`cosum" in text  # the one table row stays one cell
+
+
+def test_the_report_turns_a_line_break_into_a_space(folder: Path) -> None:
+    # A name cannot hold one (the read refuses control characters), so the
+    # free-text header facts prove the rule.
+    result = run_import(folder, import_admin(), bangkok_today(), commit=False)
+    facts = replace(FACTS, host="the\nmac", os_user="some\r\none")
+
+    text = render(result, read_export(folder, TODAY), facts)
+
+    assert "the mac" in text
+    assert "the\nmac" not in text
+    assert "\r" not in text
 
 
 # ------------------------------------------------------- where it is written

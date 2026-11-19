@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from cucumber.core.tests.rows import as_system, run
 from cucumber.v2import.plan import Plan, PlannedBatch, PlannedPlant, make_plan
 from cucumber.v2import.tests.support import (
     HOYA,
@@ -193,7 +194,7 @@ def test_ac5_a_bought_plant_is_collection_with_source_purchase_and_keeps_its_bat
     assert "PHL003/001/P1" in batches_of(plan)
 
 
-def test_ac10_the_hoya_plants_load_as_collection_with_source_unknown(
+def test_ac4_the_hoya_plants_load_as_collection_with_source_unknown(
     plan: Plan,
 ) -> None:
     hoya = [p for p in plan.plants if p.genus_code == "HYA"]
@@ -315,6 +316,47 @@ def test_ac8_an_intake_of_zero_is_rejected_not_started(tmp_path: Path) -> None:
     assert "PHL001/001/P2" not in batches_of(plan)
     rejected = plan.rejected[(INVENTORY, 1)]
     assert "no quantity to start with" in rejected.detail
+
+
+# --------------------------------- the service rules the dry run runs (§4.2)
+
+
+def test_a_blank_medium_with_no_default_is_rejected_with_words(
+    tmp_path: Path,
+) -> None:
+    folder = export_copy(tmp_path)
+    edit_mapping(folder, 'blank_media = "G001"', 'blank_media = ""')
+
+    plan = planned(folder)
+
+    rejected = plan.rejected[(INVENTORY, 6)]  # PHL003: the row with no medium
+    assert "medium" in rejected.detail.lower()
+    assert "PHL003/001/P1" not in batches_of(plan)
+
+
+def test_a_date_after_the_run_day_is_rejected_by_the_plan(
+    tmp_path: Path,
+) -> None:
+    # The read refuses the future against its own clock; the plan checks the
+    # database's day too, so a skewed clock cannot pass a dry run (§4.3).
+    plan = make_plan(read_ok(export_copy(tmp_path)), date(2026, 9, 2))
+
+    assert plan.rejected
+    assert all(o.detail for o in plan.rejected.values())
+    assert "PHL001/001/P2" not in batches_of(plan)  # its rows run to 15 Sep
+
+
+def test_a_plant_in_an_inactive_genus_is_rejected_not_planned(
+    tmp_path: Path,
+) -> None:
+    with as_system():
+        run("UPDATE genera SET active = false WHERE code = 'PHL'")
+
+    plan = planned(export_copy(tmp_path))
+
+    assert not [p for p in plan.plants if p.genus_code == "PHL"]
+    assert any(file == PLANTS for file, _ in plan.rejected)
+    assert not [k for k in batches_of(plan) if k.startswith("PHL")]
 
 
 # ---------------------------------------------------------------- AC9
