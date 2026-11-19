@@ -24,3 +24,6 @@ cucumber/core/static/core/cucumber.css
 docs/roadmap/units/*-g5-screenshots/
 # Graphify (code graph; generated, personal)
 graphify-out/
+# V.2 export and import reports hold real SKUs, names and counts; the repo is public (U1.10a G1 review)
+cucumber-v2-export/
+v2-import-report-*.md
