@@ -11,7 +11,7 @@ roadmap, and which of them are still worth making if Shopify is never adopted?
 - **Seven changes hold whether or not Shopify is adopted** (I1–I7). They fix
   gaps that Zoho pre-orders, direct sales, metrics and the planned Zoho and
   UbiBot syncs already have. Three of them (I1, I3, I4) should be settled
-  **before U1.3 G0**, because Phase 1 and the V.2 migration (U1.10) would build
+  **before U1.3 G0**, because Phase 1 and the V.2 migration (U1.10a) would build
   them into the data.
 - **Thirteen items only apply if Shopify is adopted** (S1–S13, section 3).
   They wait for a new Phase 7, after R1. If Shopify is dropped, they are dropped too, and nothing in I1–I7 has to
@@ -67,7 +67,7 @@ roadmap, and which of them are still worth making if Shopify is never adopted?
   a pack is a **pack size per product** (packs available = plants ÷ pack size),
   linked by **plant ID + pack size**, not by SKU text.
 - **Why it holds without Shopify:** D-23 already exists for bags of 5, jars and
-  cuttings sold through Zoho. U1.10 loads all V.2 data in whatever count unit
+  cuttings sold through Zoho. U1.10a loads all V.2 data in whatever count unit
   U1.3 picks, so changing the unit later means reinterpreting migrated history.
   SKUs can change when a genus is reclassified (U0.2 Q1), so a link built on
   SKU text breaks for any consumer (Zoho items, labels), not only Shopify.
@@ -187,8 +187,8 @@ Replace the D-20, D-22 and D-23 rows with:
 
 ```markdown
 | D-20 | Pre-orders and reservations. A customer pre-orders plants; staff can split off a batch for the order (U0.2 Q7), but nothing yet stops those plants counting as available to sell. | Open. **Decide before U1.3 G0** (was: with U5.2), so Phase 1 does not spread "split a batch per pre-order". Proposed: reserve a **quantity of plants per plant**, not a batch, in an append-only ledger with a channel and an external reference (the Zoho sales order today; customers stay in Zoho, D-04); the batch is picked when the order is packed, which writes the `sale` event (D-28) and releases the reservation; available = sellable − reserved. Also decide: how stock is shared between pack sizes (D-23); what happens when a count or backdated correction drops sellable below reserved (show 0 and flag the orders, or go negative and alert); what happens when the order is cancelled. Built in **U5.7**. See [Shopify roadmap plan](../research/shopify-roadmap-plan.md#i4--reservations-as-an-append-only-quantity-ledger-d-20). | U1.3 G0, U5.2, U5.7 | Open |
-| D-22 | **What a batch's count means.** *(question text unchanged)* | Open. **Decide at U1.3 G0, together with D-23.** *(rest unchanged)* Proposed: batches say what they count; sellable stages (≥ P4) always count plants. | U1.3, U1.4, U1.5, U1.6, U1.7, U1.10, U0.9; feeds D-23, D-24 | Open |
-| D-23 | **Selling units.** What is sold is moving beyond one plant: a bag of 5, a single plant, cuttings / pieces, jars. | Open. **Decide at U1.3 G0 with D-22** (was: U5.2 G0), so U1.10 loads data in a unit that converts to packs. Proposed: a pack size per product (packs available = plants ÷ pack size), linked to Zoho items and any later listing by **plant ID + pack size**, not SKU text (SKUs can change, U0.2 Q1). Still to decide: how `min_saleable_qty` (T-2) and reservations (D-20) count, in plants or in packs. | U1.3, U5.2, D-20 | Open |
+| D-22 | **What a batch's count means.** *(question text unchanged)* | Open. **Decide at U1.3 G0, together with D-23.** *(rest unchanged)* Proposed: batches say what they count; sellable stages (≥ P4) always count plants. | U1.3, U1.4, U1.5, U1.6, U1.7, U1.10a, U0.9; feeds D-23, D-24 | Open |
+| D-23 | **Selling units.** What is sold is moving beyond one plant: a bag of 5, a single plant, cuttings / pieces, jars. | Open. **Decide at U1.3 G0 with D-22** (was: U5.2 G0), so U1.10a loads data in a unit that converts to packs. Proposed: a pack size per product (packs available = plants ÷ pack size), linked to Zoho items and any later listing by **plant ID + pack size**, not SKU text (SKUs can change, U0.2 Q1). Still to decide: how `min_saleable_qty` (T-2) and reservations (D-20) count, in plants or in packs. | U1.3, U5.2, D-20 | Open |
 ```
 
 ### 4.2 `decisions.md` — new section (I3, I5, I6, I7)
