@@ -235,9 +235,9 @@ def test_ac8_live_count_equals_the_latest_v2_quantity_per_sku(
     per_sku = {
         str(r[0]): as_int(r[1])
         for r in fetch_all(
-            "SELECT p.sku_id, sum(b.live_count) FROM batches b"
-            " JOIN plants p ON p.id = b.plant_id WHERE p.sku_id IS NOT NULL"
-            " GROUP BY p.sku_id"
+            "SELECT p.sku, sum(b.live_count) FROM batches b"
+            " JOIN plants p ON p.id = b.plant_id WHERE p.sku IS NOT NULL"
+            " GROUP BY p.sku"
         )
     }
     assert per_sku == V2_TOTALS
@@ -545,7 +545,7 @@ def test_ac13_after_go_live_a_rename_and_a_new_count_do_not_make_a_second_run_wr
     from cucumber.core.tests.stock import log, make_staff
 
     commit(folder, admin)
-    plant = as_int(fetch_one("SELECT id FROM plants WHERE sku_id = 'PHL001'")[0])
+    plant = as_int(fetch_one("SELECT id FROM plants WHERE sku = 'PHL001'")[0])
     with as_system():
         update("plants", plant, {"full_name": "Renamed by staff"})
     tech = make_staff("tech_1", "tech")

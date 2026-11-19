@@ -5,6 +5,7 @@ caller writes audited tables). Lock order, as in `events/writing.py`:
 genus or plants first, then batches by ascending `id`.
 """
 
+import re
 from collections.abc import Collection, Mapping, Sequence
 
 from django.contrib.auth.models import User
@@ -12,7 +13,14 @@ from django.db.models import Max
 
 from cucumber.accounts.permissions import Permission, require
 from cucumber.batches.models import Batch
-from cucumber.ids.formats import SKU_ORDER, sku, sku_number
+from cucumber.core.refusals import refuse
+from cucumber.ids.formats import (
+    GENUS_CODE_LENGTH,
+    SKU_ORDER,
+    SKU_PATTERN,
+    sku,
+    sku_number,
+)
 from cucumber.plants.models import Plant, Sku
 from cucumber.references.models import Genus
 
@@ -36,17 +44,33 @@ def issue_next_sku(plant_id: int, genus_code: str, assigned_by: User) -> str:
     by `PHL1000` (Q2).
     """
     require(assigned_by, Permission.PLANT_LIFECYCLE)
-    list(Genus.objects.select_for_update(no_key=True).filter(pk=genus_code))
-    issued = next_sku(genus_code)
-    Sku.objects.create(
-        sku=issued, plant_id=plant_id, genus_id=genus_code, assigned_by=assigned_by
-    )
-    return issued
+    _lock_genus(genus_code)
+    return _insert_sku(plant_id, genus_code, next_sku(genus_code), assigned_by)
 
 
 def issue_sku(plant_id: int, genus_code: str, given: str, assigned_by: User) -> str:
-    """Add a SKU the caller names (a V.2 SKU) to the register (U1.10a §4.5)."""
-    raise NotImplementedError("U1.10a G3")
+    """Add a SKU the caller names (a V.2 SKU) to the register (U1.10a §4.5).
+
+    `next_sku` is the highest issued + 1, so the counter moves past it.
+    """
+    require(assigned_by, Permission.PLANT_LIFECYCLE)
+    if not re.fullmatch(SKU_PATTERN, given):
+        raise refuse("plant_sku_format")
+    if given[:GENUS_CODE_LENGTH] != genus_code:
+        raise refuse("plant_sku_matches_genus")
+    _lock_genus(genus_code)
+    return _insert_sku(plant_id, genus_code, given, assigned_by)
+
+
+def _lock_genus(genus_code: str) -> None:
+    list(Genus.objects.select_for_update(no_key=True).filter(pk=genus_code))
+
+
+def _insert_sku(plant_id: int, genus_code: str, issued: str, by: User) -> str:
+    Sku.objects.create(
+        sku=issued, plant_id=plant_id, genus_id=genus_code, assigned_by=by
+    )
+    return issued
 
 
 def lock_plants(plant_ids: Collection[int]) -> dict[int, int]:

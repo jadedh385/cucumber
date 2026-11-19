@@ -20,7 +20,7 @@ from cucumber.core.expressions import TransactionNow
 from cucumber.core.refusals import database_refusals, refuse, said
 from cucumber.ids.formats import batch_id
 from cucumber.ids.formats import plant_id as plant_label
-from cucumber.ids.issuing import issue_next_sku, next_sku
+from cucumber.ids.issuing import issue_next_sku, issue_sku, next_sku
 from cucumber.plants.models import Plant, PlantSource, PlantStatus, PlantStatusChange
 from cucumber.plants.services import tidy_text
 from cucumber.references.labels import has_hidden_character
@@ -249,7 +249,11 @@ def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
         check_batches(plant, change.move)
         issued = None
         if change.move is Move.PROMOTE and plant.sku_id is None:
-            issued = issue_next_sku(plant.pk, plant.genus_id, by)
+            issued = (
+                issue_sku(plant.pk, plant.genus_id, change.sku, by)
+                if change.sku
+                else issue_next_sku(plant.pk, plant.genus_id, by)
+            )
         Plant.objects.filter(pk=plant.pk).update(
             status=target, **({"sku_id": issued} if issued else {})
         )
