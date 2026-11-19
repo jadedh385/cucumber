@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from cucumber.core.tests.rows import as_system, run
+from cucumber.core.tests.rows import make_user, run
+from cucumber.core.tests.trail import NO_LONGER_USED, as_system, named_in_sql
 from cucumber.v2import.plan import Plan, PlannedBatch, PlannedPlant, make_plan
 from cucumber.v2import.tests.support import (
     HOYA,
@@ -350,6 +351,8 @@ def test_a_plant_in_an_inactive_genus_is_rejected_not_planned(
     tmp_path: Path,
 ) -> None:
     with as_system():
+        staff = make_user("jade")
+    with named_in_sql(staff, reason_code=NO_LONGER_USED):
         run("UPDATE genera SET active = false WHERE code = 'PHL'")
 
     plan = planned(export_copy(tmp_path))
