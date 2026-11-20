@@ -101,7 +101,7 @@ def test_a_promotion_without_a_given_sku_still_takes_the_next_one(
 
 def test_start_note_goes_to_the_opening_intake(admin: object, user: int) -> None:
     plant = plant_in("collection", user)
-    note = "V2 PHL001/001/P2 Gene 12 on 2026-09-01"
+    note = "V2 PHL001/001/P2 Pim 12 on 2026-09-01"
 
     saved = start_batch(uuid.uuid4(), admin, plant, a_start(note=note))  # type: ignore[arg-type]
 

@@ -8,7 +8,7 @@ as on production until U1.10b (AC17).
 import uuid
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import date
+from datetime import date, time
 from pathlib import Path
 
 import pytest
@@ -322,7 +322,7 @@ def test_ac10_the_intake_note_holds_the_repeat_key_and_the_history(
         "SELECT note FROM events WHERE action = 'intake' AND batch_id = %s",
         [batch_of_key("ALC002/001/P1")],
     )[0])  # fmt: skip
-    assert note.startswith("V2 ALC002/001/P1 Gene")
+    assert note.startswith("V2 ALC002/001/P1 Pim")
     assert "2026-09-25 18" in note
 
 
@@ -526,7 +526,7 @@ def test_ac13_a_new_group_is_topped_up_and_nothing_else_is_touched(
     append_row(
         folder, INVENTORY,
         ["24", "", "", "PHL003", "P2", "009", "", "0", "3", "", "", "20/10/2026",
-         "M001", "Gene", "", "TRUE", "", "", "", "", "", "", "", "", ""],
+         "M001", "Pim", "", "TRUE", "", "", "", "", "", "", "", "", ""],
     )  # fmt: skip
 
     commit(folder, admin)
@@ -550,6 +550,133 @@ def test_ac13_after_go_live_a_rename_and_a_new_count_do_not_make_a_second_run_wr
         update("plants", plant, {"full_name": "Renamed by staff"})
     tech = make_staff("tech_1", "tech")
     log(tech, batch_of_key("PHL001/001/P2"), "count", counted_qty=3)
+    before = counts()
+
+    second = commit(folder, admin)
+
+    assert counts() == before
+    assert second.plan.rejected == {}
+
+
+# ------------------------------------------------------------- G4 findings
+
+
+def test_g4_a_blank_staff_still_reads_back_as_the_same_repeat_key(
+    folder: Path, admin: User
+) -> None:
+    set_cell(folder, INVENTORY, "23", "Staff", "")  # the note is "V2 key; V.2 rows 23"
+    commit(folder, admin)
+    before = counts()
+
+    second = commit(folder, admin)
+
+    assert counts() == before
+    assert second.plan.rejected == {}
+    assert {o.kind for o in second.plan.outcomes.values()} <= {
+        "already_imported", "merged",
+    }  # fmt: skip
+
+
+def test_g4_a_single_row_with_initial_not_equal_to_updated_is_not_committed(
+    folder: Path, admin: User
+) -> None:
+    set_cell(folder, INVENTORY, "6", "Initial Quantity", "9")  # Updated is 6
+    before = counts()
+
+    result = commit(folder, admin)
+
+    assert result.committed is False  # the totals do not match: nothing written
+    assert result.matches is False
+    assert counts() == before
+
+
+def test_g4_a_staff_count_after_go_live_does_not_stop_a_top_up(
+    folder: Path, admin: User
+) -> None:
+    """PHL003/001/P1 is one row: its only Count is the staff's, not the import's."""
+    from cucumber.core.tests.stock import log, make_staff
+
+    commit(folder, admin)
+    tech = make_staff("tech_1", "tech")
+    log(tech, batch_of_key("PHL003/001/P1"), "count", counted_qty=3)
+    before = counts()
+
+    second = commit(folder, admin)
+
+    assert second.plan.rejected == {}
+    assert counts() == before
+
+
+def test_g4_a_row_dated_today_loads_whatever_the_time_of_day(
+    folder: Path, admin: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Noon Bangkok is later than now before about 11:55: the date is capped."""
+    monkeypatch.setattr(load_module, "V2_HOUR", time(23, 59))
+    today = bangkok_today().strftime("%d/%m/%Y")
+    set_cell(folder, INVENTORY, "6", "Updated Date", today)  # a one-row batch
+    set_cell(folder, INVENTORY, "2", "Updated Date", today)  # a Count
+
+    result = commit(folder, admin)
+
+    assert result.committed and result.matches
+    assert count_of("batches") == LOADED_BATCHES
+
+
+def test_g4_the_result_carries_the_export_it_was_loaded_from(
+    folder: Path, admin: User
+) -> None:
+    result = commit(folder, admin)
+
+    assert result.export.hashes[INVENTORY]  # the files this load read, for the report
+    assert result.requested_commit is True
+    assert dry(folder, admin).requested_commit is False
+
+
+# ------------------------------------------- G4: matching what is already there
+
+
+def test_g4_a_plant_staff_made_with_the_same_name_is_refused_not_adopted(
+    folder: Path, admin: User
+) -> None:
+    from cucumber.core.tests.rows import make_plant
+
+    make_plant(admin.pk, genus_code="PHL", full_name="Gloriosum")  # V.2 PHL001's name
+    before = counts()
+
+    result = commit(folder, admin)
+
+    assert result.committed is False
+    words = " ".join(o.detail for o in result.plan.rejected.values())
+    assert "not imported" in words and "Gloriosum" in words
+    assert counts() == before  # its batches were not put on the staff's plant
+
+
+def test_g4_an_app_issued_sku_is_not_taken_for_the_same_v2_sku(
+    folder: Path, admin: User
+) -> None:
+    from cucumber.core.tests.rows import issue_sku, make_plant
+
+    app_plant = make_plant(admin.pk, genus_code="PHL", full_name="Made in the app")
+    issue_sku(app_plant, "PHL002", admin.pk)  # V.2 also has a PHL002
+    before = counts()
+
+    result = commit(folder, admin)
+
+    assert result.committed is False
+    words = " ".join(o.detail for o in result.plan.rejected.values())
+    assert "PHL002" in words and "not imported" in words
+    assert counts() == before
+
+
+def test_g4_a_collection_plant_renamed_by_staff_is_still_the_imported_one(
+    folder: Path, admin: User
+) -> None:
+    from cucumber.core.tests.rows import as_system, update
+
+    commit(folder, admin)
+    carnosa = as_int(fetch_one("SELECT id FROM plants WHERE full_name = 'Carnosa'")[0])
+    with as_system():
+        update("plants", carnosa, {"full_name": "Carnosa, renamed"})
     before = counts()
 
     second = commit(folder, admin)

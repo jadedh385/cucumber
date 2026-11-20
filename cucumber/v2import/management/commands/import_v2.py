@@ -8,17 +8,19 @@ and calls `v2import`. Any refusal or unexplained difference is a
 import getpass
 import socket
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import connection
 from django.utils import timezone
 
 from cucumber.core.dates import BANGKOK, bangkok_today
 from cucumber.core.refusals import Refused
-from cucumber.v2import.export import ExportRefused, read_export
+from cucumber.v2import.export import ExportRefused
 from cucumber.v2import.load import (
     ImportRefused,
     Result,
@@ -31,6 +33,8 @@ from cucumber.v2import.report import (
     RunFacts,
     check_report_path,
     render,
+    reserve_report,
+    run_label,
     write_report,
 )
 
@@ -49,7 +53,26 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         commit: bool = options["commit"]
-        folder = Path(options["export"])
+        today = bangkok_today()  # once: a midnight cannot split one run
+        admin, report = self._checked(options, commit)
+        try:
+            result = self._run(options, admin, today, commit)
+        except BaseException:
+            report.unlink(missing_ok=True)  # or the same name could not be used again
+            raise
+        facts = _facts(options["admin"], options["backup"])
+        text = render(result, result.export, facts)
+        try:
+            write_report(report, text)
+        except OSError as error:  # after a commit: the report must not be lost
+            self.stderr.write(f"Could not write {report} ({error}). Report follows.")
+            self.stdout.write(text)
+        self.stdout.write(_summary(result, report))
+        if result.plan.rejected or not result.matches:
+            raise CommandError(f"Not loaded or not matching: see {report}.")
+
+    def _checked(self, options: dict[str, Any], commit: bool) -> tuple[User, Path]:
+        """Who, where and the report file, all checked before anything is read."""
         try:
             admin = check_admin(options["admin"])
             report = check_report_path(Path(options["report"]), Path(settings.BASE_DIR))
@@ -58,19 +81,22 @@ class Command(BaseCommand):
             check_owner_role()
             if commit:
                 check_app_stopped()
-            result = run_import(folder, admin, bangkok_today(), commit=commit)
-            export = read_export(folder, bangkok_today())
+            reserve_report(report)
+        except ImportRefused as refused:
+            raise CommandError(str(refused)) from refused
+        return admin, report
+
+    def _run(
+        self, options: dict[str, Any], admin: User, today: date, commit: bool
+    ) -> Result:
+        try:
+            return run_import(Path(options["export"]), admin, today, commit=commit)
         except ImportRefused as refused:
             raise CommandError(str(refused)) from refused
         except ExportRefused as refused:
             raise CommandError("\n".join(e.words for e in refused.errors)) from refused
         except Refused as refused:  # a house rule, on --commit (design §6)
             raise CommandError(refused.message) from refused
-        facts = _facts(admin.username, options["backup"])
-        write_report(report, render(result, export, facts))
-        self.stdout.write(_summary(result, report))
-        if result.plan.rejected or not result.matches:
-            raise CommandError(f"Not loaded or not matching: see {report}.")
 
 
 def _facts(admin: str, backup: str | None) -> RunFacts:
@@ -101,10 +127,9 @@ def _git_commit() -> str:
 
 
 def _summary(result: Result, report: Path) -> str:
-    run = "Real run" if result.committed else "Dry run"
     plan = result.plan
     return (
-        f"{run}: {len(plan.plants)} plants, {len(plan.batches)} batches,"
+        f"{run_label(result)}: {len(plan.plants)} plants, {len(plan.batches)} batches,"
         f" {len(plan.rejected)} rows rejected,"
         f" totals {'match' if result.matches else 'DO NOT match'}.\n"
         f"Report: {report}"

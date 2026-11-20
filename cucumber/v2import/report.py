@@ -1,10 +1,11 @@
 """The reconciliation report (U1.10a design §4.4).
 
 One Markdown file the Owner signs. Every value printed comes from the export,
-so each goes through `_cell`: a `|` or a backtick cannot break the table, and
-a line break cannot start a new line.
+so each goes through `_cell`: Markdown punctuation is escaped and a line break
+cannot start a new line. It is meant to be read as text.
 """
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,9 @@ REHEARSAL_LINE = (
     " on a production restore (G5)."
 )
 LINE_BREAKS = re.compile(r"[\r\n]+")
+# Markdown punctuation a name could use to make a link, a tag or a table cell.
+ESCAPED = str.maketrans({c: "\\" + c for c in "\\|`<>&[]!"})
+REFUSED_RUN = "Real run: refused, nothing written"
 
 
 @dataclass(frozen=True)
@@ -43,15 +47,33 @@ def check_report_path(path: Path, repo_root: Path) -> Path:
     return resolved
 
 
+def reserve_report(path: Path) -> None:
+    """Make the file now, empty and private, before anything is loaded.
+
+    `O_EXCL`: never an existing file. A bad folder stops the run here, not after
+    a commit, and the report holds business data and host details (mode 0600).
+    """
+    try:
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    except OSError as error:
+        raise ImportRefused(
+            f"--report: cannot make the file ({error.strerror})."
+        ) from error
+
+
 def write_report(path: Path, text: str) -> None:
-    """Opened `x`: never overwrites."""
-    with path.open("x", encoding="utf-8") as report:
-        report.write(text)
+    """Fill the file `reserve_report` made."""
+    path.write_text(text, encoding="utf-8")
+
+
+def run_label(result: Result) -> str:
+    if result.committed:
+        return "Real run"
+    return REFUSED_RUN if result.requested_commit else "Dry run"
 
 
 def _cell(value: object) -> str:
-    text = LINE_BREAKS.sub(" ", str(value))
-    return text.replace("\\", "\\\\").replace("|", "\\|").replace("`", "\\`")
+    return LINE_BREAKS.sub(" ", str(value)).translate(ESCAPED)
 
 
 def _row(*values: object) -> str:
@@ -76,11 +98,10 @@ def render(result: Result, export: Export, facts: RunFacts) -> str:
 
 
 def _header(result: Result, export: Export, facts: RunFacts) -> list[str]:
-    run = "Real run" if result.committed else "Dry run"
     lines = [
         "# V.2 import report",
         "",
-        _row("Run", run),
+        _row("Run", run_label(result)),
         "| --- | --- |",
         _row("Database", facts.database),
         _row("Admin", facts.admin),
@@ -90,7 +111,7 @@ def _header(result: Result, export: Export, facts: RunFacts) -> list[str]:
         _row("Backup", facts.backup or "none (dry run)"),
         *(_row(f"SHA-256 {name}", digest) for name, digest in export.hashes.items()),
     ]
-    if not result.committed:
+    if not result.requested_commit:
         lines += ["", REHEARSAL_LINE]
     return lines
 

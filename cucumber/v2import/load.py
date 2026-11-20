@@ -9,7 +9,7 @@ refuses any write and any id (AC11, F7).
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 import psycopg
@@ -32,7 +32,7 @@ from cucumber.plants.models import PlantStatus
 from cucumber.plants.services import NewPlant, insert_plant
 from cucumber.references.lists import ListName
 from cucumber.references.services import add_item
-from cucumber.v2import.export import read_export
+from cucumber.v2import.export import Export, read_export
 from cucumber.v2import.plan import LOCATION, Plan, PlannedBatch, what_is_loaded
 from cucumber.v2import.plan import make_plan as make_plan
 
@@ -42,6 +42,9 @@ APP_ROLE = "cucumber_app"
 WRONG_DATE = "correction_wrong_date"  # the reason on each date Correction (AC8)
 V2_HOUR = time(12)  # F10: a V.2 date has no time; loaded at noon Bangkok
 BUSY = "Something else is writing. Stop the app and run again."
+# A Correction may not be dated after the load (+ 5 minutes): a V.2 day that is
+# today is loaded a minute before now, not at noon.
+NOT_AFTER_NOW = timedelta(minutes=1)
 
 
 class ImportRefused(Exception):
@@ -60,6 +63,8 @@ class Result:
     plan: Plan
     committed: bool
     totals: tuple[SkuTotal, ...]
+    export: Export  # the files this run read: the report's hashes describe these
+    requested_commit: bool  # `--commit` was asked; `committed` says it happened
 
     @property
     def matches(self) -> bool:
@@ -114,7 +119,8 @@ def check_admin(username: str) -> User:
 def run_import(export_dir: Path, admin: User, today: date, *, commit: bool) -> Result:
     """Dry run (read-only transaction) or the real run (locked, one transaction).
 
-    A plan with a rejected row is returned unwritten, also with `commit`.
+    A plan with a rejected row, or totals that do not match, is returned
+    unwritten, also with `commit`.
     """
     export = read_export(export_dir, today)
     try:
@@ -127,11 +133,13 @@ def run_import(export_dir: Path, admin: User, today: date, *, commit: bool) -> R
             else:
                 cursor.execute("SET TRANSACTION READ ONLY")
             plan = make_plan(export, today, already=what_is_loaded())
-            if not commit or plan.rejected:
-                planned = {b.key: b.final_qty for b in plan.batches}
-                return Result(plan, False, _totals(plan, planned))
+            planned = {b.key: b.final_qty for b in plan.batches}
+            unwritten = Result(plan, False, _totals(plan, planned), export, commit)
+            if not commit or plan.rejected or not unwritten.matches:
+                return unwritten
             batch_ids = _write(plan, admin)
-            return Result(plan, True, _checked_totals(plan, batch_ids))
+            totals = _checked_totals(plan, batch_ids)
+            return Result(plan, True, totals, export, commit)
     except OperationalError as error:
         if isinstance(error.__cause__, psycopg.errors.LockNotAvailable):
             raise ImportRefused(BUSY) from error
@@ -158,11 +166,17 @@ def _write(plan: Plan, admin: User) -> dict[str, int]:
                 Move.PROMOTE, from_status=PlantStatus.COLLECTION, sku=planned.v2_sku
             )
             change_status(admin, plant.pk, change)
+    latest = datetime.now(BANGKOK) - NOT_AFTER_NOW
     in_plant_order = sorted(plan.batches, key=lambda b: plant_ids[b.v2_sku])
-    return {b.key: _write_batch(b, plant_ids[b.v2_sku], admin) for b in in_plant_order}
+    return {
+        b.key: _write_batch(b, plant_ids[b.v2_sku], admin, latest)
+        for b in in_plant_order
+    }
 
 
-def _write_batch(batch: PlannedBatch, plant_id: int, admin: User) -> int:
+def _write_batch(
+    batch: PlannedBatch, plant_id: int, admin: User, latest: datetime
+) -> int:
     """Start, Count, the date Corrections (Intake first, F8), then the Close."""
     start = Start(
         location_code=LOCATION,
@@ -177,18 +191,23 @@ def _write_batch(batch: PlannedBatch, plant_id: int, admin: User) -> int:
     batch_id, intake_id = started.batch_ids[0], started.event_ids[0]
     # Only Corrections carry the V.2 dates: they are exempt from the 7-day rule.
     if batch.intake.day is not None:
-        correct(admin, intake_id, WRONG_DATE, occurred_at=_v2_time(batch.intake.day))
+        correct(
+            admin, intake_id, WRONG_DATE, occurred_at=_v2_time(batch.intake.day, latest)
+        )
     if batch.count is not None and batch.count.day is not None:
         entry = NewEvent(Action.COUNT, batch_id=batch_id, counted_qty=batch.count.qty)
         count_id = save_operation(uuid.uuid4(), admin, [entry]).event_ids[0]
-        correct(admin, count_id, WRONG_DATE, occurred_at=_v2_time(batch.count.day))
+        correct(
+            admin, count_id, WRONG_DATE, occurred_at=_v2_time(batch.count.day, latest)
+        )
     if batch.close:
         close(uuid.uuid4(), admin, batch_id)  # last: a Correction needs it open (Q2)
     return batch_id
 
 
-def _v2_time(day: date) -> datetime:
-    return datetime.combine(day, V2_HOUR, tzinfo=BANGKOK)
+def _v2_time(day: date, latest: datetime) -> datetime:
+    """Noon Bangkok of the V.2 day, but never later than `latest` (today's rows)."""
+    return min(datetime.combine(day, V2_HOUR, tzinfo=BANGKOK), latest)
 
 
 def _checked_totals(plan: Plan, batch_ids: dict[str, int]) -> tuple[SkuTotal, ...]:

@@ -6,6 +6,7 @@ them at once (AC1). A cell is refused, never skipped.
 
 import csv
 import hashlib
+import io
 import re
 import tomllib
 from collections.abc import Callable
@@ -43,6 +44,8 @@ FORMULA_START = ("=", "+", "-", "@")  # a spreadsheet formula, refused (§4.1)
 WHOLE_NUMBER = re.compile(r"[0-9]+")
 DAY_MONTH_YEAR = re.compile(r"([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})")
 GENUS_CODE = re.compile(r"[A-Z]{3}")
+# A Batch is written into the Intake note's repeat key, so it must read back (AC13).
+BATCH = re.compile(r"[A-Za-z0-9]+")
 
 
 @dataclass(frozen=True)
@@ -151,8 +154,14 @@ class _Reader:
     ) -> None:
         self.errors.append(ExportError(file, row, column, words))
 
-    def cell(self, file: str, row: int, cells: Cells, column: str) -> str | None:
-        """The tidied cell, or None after recording why it is refused."""
+    def cell(
+        self, file: str, row: int, cells: Cells, column: str, *, numeric: bool = False
+    ) -> str | None:
+        """The tidied cell, or None after recording why it is refused.
+
+        A number cell may start with `+` or `-`: `number` then refuses it as
+        not whole. Free text never may (a spreadsheet formula).
+        """
         raw = cells.get(column, "")
         where = f"{label_of(file)} row {row}, {column}"
         if has_hidden_character(raw.strip()):
@@ -161,7 +170,8 @@ class _Reader:
             )
             return None
         value = tidy_text(raw)
-        if value.startswith(FORMULA_START) and not WHOLE_NUMBER.fullmatch(value[1:]):
+        is_signed_number = numeric and WHOLE_NUMBER.fullmatch(value[1:])
+        if value.startswith(FORMULA_START) and not is_signed_number:
             self.refuse(
                 file,
                 row,
@@ -172,7 +182,7 @@ class _Reader:
         return value
 
     def number(self, file: str, row: int, cells: Cells, column: str) -> int | None:
-        value = self.cell(file, row, cells, column)
+        value = self.cell(file, row, cells, column, numeric=True)
         if value is None:
             return None
         if value == "" and column != "Updated Quantity":
@@ -222,7 +232,13 @@ def _read_bytes(folder: Path, name: str, reader: _Reader) -> bytes | None:
 
 def _table(name: str, data: bytes, reader: _Reader) -> list[tuple[int, Cells]] | None:
     """Each data row as (row number, cells by header), or None when refused."""
-    lines = list(csv.reader(data.decode("utf-8-sig").splitlines()))
+    try:
+        text = data.decode("utf-8-sig")
+        # newline="": only the CSV's own line ends split rows, not \x0b, \x85 ...
+        lines = list(csv.reader(io.StringIO(text, newline="")))
+    except (UnicodeDecodeError, csv.Error) as bad:
+        reader.refuse(name, None, None, f"{label_of(name)}: cannot be read ({bad}).")
+        return None
     is_header: Callable[[list[str]], bool] = (
         (lambda r: bool(r) and r[0].strip() == INVENTORY_HEADER_MARK)
         if name == INVENTORY
@@ -287,12 +303,16 @@ def _mapping(data: bytes, reader: _Reader) -> Mapping | None:
     try:
         toml = tomllib.loads(data.decode("utf-8-sig"))
         limits, defaults = toml.get("limits", {}), toml.get("defaults", {})
+        genus_names = {str(k): str(v) for k, v in toml.get("genus_names", {}).items()}
+        renames = {str(k): str(v) for k, v in toml.get("renames", {}).items()}
+        if any(
+            has_hidden_character(v) for v in (*genus_names.values(), *renames.values())
+        ):
+            raise ValueError("a name has a hidden or control character")
         return Mapping(
             earliest_date=_iso(limits["earliest_date"]),
-            genus_names={
-                str(k): str(v) for k, v in toml.get("genus_names", {}).items()
-            },
-            renames={str(k): str(v) for k, v in toml.get("renames", {}).items()},
+            genus_names=genus_names,
+            renames=renames,
             date_fixes={int(k): _iso(v) for k, v in toml.get("date_fixes", {}).items()},
             merges=tuple(
                 Merge(
@@ -319,7 +339,8 @@ def _iso(value: object) -> date:
 
 
 def _genera(rows: list[tuple[int, Cells]], reader: _Reader) -> tuple[GenusRow, ...]:
-    found = []
+    found: list[GenusRow] = []
+    first: dict[str, int] = {}
     for n, cells in rows:
         code = reader.cell(GENERA, n, cells, "Genus_Code")
         name = reader.cell(GENERA, n, cells, "Genus")
@@ -327,7 +348,11 @@ def _genera(rows: list[tuple[int, Cells]], reader: _Reader) -> tuple[GenusRow, .
             reader.refuse(
                 GENERA, n, "Genus_Code", f'genus row {n}: "{code}" is not 3 capitals.'
             )
+        elif code is not None and code in first:
+            words = f'genus row {n}: "{code}" is also on row {first[code]}.'
+            reader.refuse(GENERA, n, "Genus_Code", words)
         elif code is not None and name is not None:
+            first[code] = n
             found.append(GenusRow(code, name))
     return tuple(found)
 
@@ -383,7 +408,9 @@ def _inventory(
 ) -> tuple[InventoryRow, ...]:
     found: dict[int, InventoryRow] = {}
     for position, cells in rows:
-        no_text = tidy_text(cells.get("No.", ""))
+        no_text = reader.cell(INVENTORY, position, cells, "No.")
+        if no_text is None:  # refused, and not echoed
+            continue
         if not WHOLE_NUMBER.fullmatch(no_text):
             words = f'Inventory: data line {position} has No. "{no_text}".'
             reader.refuse(INVENTORY, None, "No.", words)
@@ -421,6 +448,12 @@ def _inventory_row(
         c: reader.cell(INVENTORY, no, cells, c)
         for c in ("Batch", "Former Batch", "Media Current", "Staff")
     }
+    batch = texts["Batch"]
+    if batch is not None and not BATCH.fullmatch(batch):
+        words = (
+            f'Inventory row {no}, Batch: "{batch}" must be letters and numbers only.'
+        )
+        reader.refuse(INVENTORY, no, "Batch", words)
     numbers = {
         c: reader.number(INVENTORY, no, cells, c)
         for c in ("Initial Quantity", "Updated Quantity", "Contamination (Unit)")

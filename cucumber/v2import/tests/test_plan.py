@@ -12,7 +12,13 @@ import pytest
 
 from cucumber.core.tests.rows import make_user, run
 from cucumber.core.tests.trail import NO_LONGER_USED, as_system, named_in_sql
-from cucumber.v2import.plan import Plan, PlannedBatch, PlannedPlant, make_plan
+from cucumber.v2import.plan import (
+    Plan,
+    PlannedBatch,
+    PlannedPlant,
+    make_plan,
+    repeat_key,
+)
 from cucumber.v2import.tests.support import (
     HOYA,
     HOYA_ROWS,
@@ -389,7 +395,7 @@ def test_ac9_a_seed_lot_is_one_intake_at_the_final_count_with_no_date_or_count(
 
 def test_ac10_the_intake_note_starts_with_the_repeat_key_and_gene(plan: Plan) -> None:
     for key, batch in batches_of(plan).items():
-        assert batch.note.startswith(f"V2 {key} Gene"), batch.note
+        assert batch.note.startswith(f"V2 {key} Pim"), batch.note
 
 
 def test_ac10_middle_rows_contamination_and_former_batch_are_in_the_note(
@@ -426,3 +432,25 @@ def test_the_plan_reads_the_database_and_writes_nothing(tmp_path: Path) -> None:
         fetch_one("SELECT count(*) FROM plants")[0],
         fetch_one("SELECT count(*) FROM events")[0],
     ) == before
+
+
+# ------------------------------------------------------------- G4 findings
+
+
+@pytest.mark.parametrize(
+    ("note", "key"),
+    [
+        ("V2 PHL001/001/P2 Pim; V.2 rows 1, 2", "PHL001/001/P2"),
+        ("V2 PHL001/001/P2; V.2 rows 1, 2", "PHL001/001/P2"),  # no staff
+        ("V2 PHL001/001/P2", "PHL001/001/P2"),
+        ("V2 PGC002/001+002/P0 Pim Two; V.2 rows 16", "PGC002/001+002/P0"),
+        ("V2 is what we called it", None),  # a staff note that starts alike
+        ("PHL001/001/P2", None),
+    ],
+)
+def test_g4_the_repeat_key_reads_back_from_the_note(note: str, key: str | None) -> None:
+    assert repeat_key(note) == key
+
+
+def test_g4_every_planned_note_reads_back_as_its_own_key(plan: Plan) -> None:
+    assert {repeat_key(b.note) for b in plan.batches} == BATCH_KEYS

@@ -16,6 +16,7 @@ from cucumber.v2import.tests.support import (
     HOYA_ROWS,
     INVENTORY,
     INVENTORY_ROWS,
+    MAPPING,
     PLANT_ROWS,
     PLANTS,
     TODAY,
@@ -275,3 +276,100 @@ def test_ac1_every_error_is_reported_together_not_just_the_first(
         (INVENTORY, 13),
         (PLANTS, PLANT_ROWS + 1),
     }
+
+
+# ------------------------------------------------------------- G4 findings
+
+
+@pytest.mark.parametrize("batch", ["001 A", "", "00+1", "A/1", "0-1"])
+def test_g4_a_batch_that_cannot_be_a_repeat_key_is_refused(
+    tmp_path: Path, batch: str
+) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, INVENTORY, "12", "Batch", batch)
+
+    errors = errors_of(folder)
+
+    assert any(e[:3] == (INVENTORY, 12, "Batch") for e in errors)
+    assert any("letters and numbers" in e[3] for e in errors)
+
+
+def test_g4_a_batch_of_letters_and_numbers_is_read(tmp_path: Path) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, INVENTORY, "12", "Batch", "A7b")
+
+    assert {r.batch for r in read_ok(folder).inventory} >= {"A7b"}
+
+
+def test_g4_a_file_that_is_not_utf_8_is_an_error_not_a_traceback(
+    tmp_path: Path,
+) -> None:
+    folder = export_copy(tmp_path)
+    (folder / INVENTORY).write_bytes(b"No.,SKU\n1,PHL001\xff\xfe\n")
+
+    assert any(e[0] == INVENTORY and e[1] is None for e in errors_of(folder))
+
+
+def test_g4_a_nul_byte_is_an_error_not_a_traceback(tmp_path: Path) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, INVENTORY, "12", "Staff", "Ge\x00ne")
+
+    assert any(e[:3] == (INVENTORY, 12, "Staff") for e in errors_of(folder))
+
+
+def test_g4_a_field_over_the_csv_limit_is_an_error_not_a_traceback(
+    tmp_path: Path,
+) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, PLANTS, "PHL001", "Column 1", "x" * 200_000)
+
+    assert any(e[0] == PLANTS for e in errors_of(folder))
+
+
+def test_g4_a_genus_code_twice_is_refused_in_the_read(tmp_path: Path) -> None:
+    folder = export_copy(tmp_path)
+    append_row(folder, GENERA, ["Philodendron again", "PHL"])
+
+    errors = errors_of(folder)
+
+    assert any(e[0] == GENERA and "also on row" in e[3] for e in errors)
+
+
+def test_g4_a_line_break_character_inside_a_cell_does_not_shift_row_numbers(
+    tmp_path: Path,
+) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, PLANTS, "PHL001", "Column 1", "a\x0bb\x0cc\x85d")
+    set_cell(folder, PLANTS, "PHL004", "Cultivar", "=bad")
+
+    rows = {e[1] for e in errors_of(folder) if e[0] == PLANTS}
+
+    assert rows == {1, 4}  # the hidden-character cell, and the formula, by position
+
+
+def test_g4_a_hidden_character_in_the_row_number_is_not_echoed(
+    tmp_path: Path,
+) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, INVENTORY, "12", "No.", "1\x072")
+
+    words = [e[3] for e in errors_of(folder) if e[0] == INVENTORY]
+
+    assert words and all("\x07" not in w for w in words)
+
+
+@pytest.mark.parametrize("value", ["+5", "-5", "@5", "=5"])
+def test_g4_a_formula_character_in_a_free_text_cell_is_refused(
+    tmp_path: Path, value: str
+) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, PLANTS, "PHL001", "Cultivar", value)
+
+    assert any(e[:3] == (PLANTS, 1, "Cultivar") for e in errors_of(folder))
+
+
+def test_g4_a_hidden_character_in_a_mapping_name_is_refused(tmp_path: Path) -> None:
+    folder = export_copy(tmp_path)
+    edit_mapping(folder, 'MON002 = "Obliqua"', 'MON002 = "Obli\\u202equa"')
+
+    assert any(e[0] == MAPPING for e in errors_of(folder))

@@ -4,6 +4,7 @@ Pure Python over the read rows, plus read-only lookups. It never writes, so
 the dry run can run it inside a read-only transaction (F7).
 """
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
@@ -11,6 +12,7 @@ from typing import Literal
 
 from django.contrib.auth.models import User
 
+from cucumber.batches.models import Batch
 from cucumber.batches.services import Start, check_start, check_start_reads
 from cucumber.core.audit import LONGEST_NOTE
 from cucumber.core.refusals import Refused
@@ -44,6 +46,13 @@ OWN_GROWN = PlantSource.PROPAGATED  # Q1 (DG-22)
 BOUGHT = PlantSource.PURCHASE  # AC5
 HOYA_SOURCE = PlantSource.UNKNOWN  # DG-13
 KEY_PREFIX = "V2 "  # the Intake note's repeat key starts so (AC13)
+# SKU/batches/stage; a Batch is letters and numbers (export.py), so the key ends
+# at the first space or ";" whatever the staff column holds.
+# A Collection plant keeps its V.2 SKU at the start of its notes (`_finish_plant`).
+V2_SKU_NOTE = re.compile(r"V\.2 SKU ([A-Z]{3}[0-9]+)(?=;|$)")
+REPEAT_KEY = re.compile(
+    rf"{KEY_PREFIX}([A-Z]{{3}}[0-9]+/[A-Za-z0-9]+(?:\+[A-Za-z0-9]+)*/P[012])(?=[ ;]|$)"
+)
 NOTE_JOIN = "; "
 # checked_name reads the person only to let them keep the genus word, which
 # the import never does, so nobody's standing is read.
@@ -101,6 +110,10 @@ class Loaded:
     plants: dict[str, int] = field(default_factory=dict)  # V.2 SKU in skus -> plant
     batches: dict[str, int] = field(default_factory=dict)  # key -> import's last qty
     names: dict[tuple[str, str], int] = field(default_factory=dict)  # (genus, key)
+    # Plants the import did not make (staff's, or app-issued SKUs): never matched,
+    # and a V.2 plant that collides with one is refused (G4, design §17).
+    foreign_names: frozenset[tuple[str, str]] = frozenset()
+    foreign_skus: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -132,34 +145,68 @@ def name_key(name: str) -> str:
 # ------------------------------------------------------------- the database
 
 
+def repeat_key(note: str) -> str | None:
+    """The repeat key an Intake note starts with; None for any other note."""
+    found = REPEAT_KEY.match(note)
+    return None if found is None else found.group(1)
+
+
 def what_is_loaded() -> Loaded:
     """Read-only, by keys the Admin cannot change in the app (design §4.3).
 
-    A Portfolio plant by its V.2 SKU in `skus`; a Collection plant by genus +
-    name key; a batch by its Intake note's repeat key, with the quantity of the
-    import's own last event (its first Count, else the Intake), not `live_count`.
+    An imported plant is one with an imported batch (a Portfolio plant, by its V.2
+    SKU in `skus`) or with `V.2 SKU …` at the start of its notes (a Collection
+    plant). Only those are matched, by SKU or by genus + name key; any other plant
+    is `foreign_*`. A batch by its Intake note's repeat key, with the quantity of the
+    import's own last event (its first Count in the import's own transaction,
+    else the Intake), not `live_count`.
     """
-    plants = dict(Sku.objects.values_list("sku", "plant_id"))
-    names = {
-        (genus, name_key(name)): pk
+    intakes = [
+        (batch, key, qty_in, at)
+        for batch, note, qty_in, at in Event.objects.filter(
+            action=Action.INTAKE, note__startswith=KEY_PREFIX
+        ).values_list("batch_id", "note", "qty_in", "recorded_at")
+        if (key := repeat_key(note)) is not None
+    ]
+    imported_at = {batch: at for batch, _, _, at in intakes}
+    first_counts: dict[int, int] = {}
+    counts = Event.objects.filter(
+        action=Action.COUNT, batch_id__in=list(imported_at)
+    ).order_by("-id")
+    for batch, at, qty in counts.values_list("batch_id", "recorded_at", "counted_qty"):
+        if at == imported_at[batch]:  # the import's own, not a staff Count after
+            first_counts[batch] = qty or 0  # newest first, so the oldest is kept
+    batches = {
+        key: first_counts.get(batch, qty_in) for batch, key, qty_in, _ in intakes
+    }
+    imported = set(
+        Batch.objects.filter(pk__in=list(imported_at)).values_list(
+            "plant_id", flat=True
+        )
+    )
+    noted = {
+        found.group(1): pk
+        for pk, note in Plant.objects.filter(notes__startswith="V.2 SKU ").values_list(
+            "id", "notes"
+        )
+        if (found := V2_SKU_NOTE.match(note))
+    }
+    imported |= set(noted.values())
+    skus = list(Sku.objects.values_list("sku", "plant_id"))
+    plants = {sku: pk for sku, pk in skus if pk in imported} | noted
+    plant_names = [
+        ((genus, name_key(name)), pk)
         for pk, genus, name in Plant.objects.exclude(
             status=PlantStatus.VOIDED
         ).values_list("id", "genus_id", "full_name")
-    }
-    intakes = Event.objects.filter(
-        action=Action.INTAKE, note__startswith=KEY_PREFIX
-    ).values_list("batch_id", "note", "qty_in")
-    first_counts: dict[int, int] = {}
-    counts = Event.objects.filter(
-        action=Action.COUNT, batch_id__in=[batch for batch, _, _ in intakes]
-    ).order_by("-id")
-    for batch, qty in counts.values_list("batch_id", "counted_qty"):
-        first_counts[batch] = qty or 0  # newest first, so the oldest is kept
-    batches = {
-        note.split()[1]: first_counts.get(batch, qty_in)
-        for batch, note, qty_in in intakes
-    }
-    return Loaded(plants=plants, batches=batches, names=names)
+    ]
+    return Loaded(
+        plants=plants,
+        batches=batches,
+        names={k: pk for k, pk in plant_names if pk in imported},
+        foreign_names=frozenset(k for k, pk in plant_names if pk not in imported),
+        foreign_skus=frozenset(sku for sku, pk in skus if pk not in imported),
+    )
 
 
 # ------------------------------------------------------------------ the plan
@@ -238,8 +285,15 @@ def _plant_names(
         if key in holders:
             outcomes[(file, row)] = Outcome("merged", f"same name as {holders[key]}")
             continue
-        holders[key] = sku
         existing = loaded.plants.get(sku) or loaded.names.get(key)
+        if existing is None and (
+            key in loaded.foreign_names or sku in loaded.foreign_skus
+        ):
+            outcomes[(file, row)] = Outcome(
+                "rejected", f"{where}: {_foreign(sku, name)}"
+            )
+            continue
+        holders[key] = sku
         outcomes[(file, row)] = Outcome(
             "imported" if existing is None else "already_imported", name
         )
@@ -248,6 +302,13 @@ def _plant_names(
             file, row, sku, code, name, renamed_from, kept, file == HOYA, existing
         )
     return named
+
+
+def _foreign(sku: str, name: str) -> str:
+    return (
+        f'Cucumber already has a plant named "{name}" or with the SKU {sku} that was'
+        " not imported. The Owner decides."
+    )
 
 
 def _genus_for(code: str, in_db: dict[str, Genus], export: Export) -> Genus:

@@ -4,6 +4,7 @@ The report is the Owner's proof, so its numbers, its header and its every-row
 list are checked in the text; the file rules are checked on their own.
 """
 
+import stat
 from dataclasses import replace
 from pathlib import Path
 
@@ -11,12 +12,13 @@ import pytest
 from django.conf import settings
 
 from cucumber.core.dates import bangkok_today
-from cucumber.v2import.export import read_export
+from cucumber.v2import.export import GenusRow, read_export
 from cucumber.v2import.load import ImportRefused, Result, SkuTotal, run_import
 from cucumber.v2import.report import (
     RunFacts,
     check_report_path,
     render,
+    reserve_report,
     write_report,
 )
 from cucumber.v2import.tests.support import (
@@ -103,10 +105,8 @@ def test_ac16_an_unexplained_difference_is_shown_and_the_result_does_not_match(
     folder: Path,
 ) -> None:
     _, result = report_for(folder, commit=False)
-    wrong = Result(
-        plan=result.plan,
-        committed=True,
-        totals=(*result.totals, SkuTotal("PHL001", 10, 9)),
+    wrong = replace(
+        result, committed=True, totals=(*result.totals, SkuTotal("PHL001", 10, 9))
     )
 
     text = render(wrong, read_export(folder, TODAY), FACTS)
@@ -201,9 +201,50 @@ def test_an_existing_report_file_is_refused(tmp_path: Path) -> None:
 
 def test_a_report_is_never_overwritten(tmp_path: Path) -> None:
     path = tmp_path / "r.md"
+    reserve_report(path)
     write_report(path, "first")
 
-    with pytest.raises(FileExistsError):
-        write_report(path, "second")
+    with pytest.raises(ImportRefused):
+        reserve_report(path)  # the file is made exclusively, before the load
 
     assert path.read_text() == "first"
+
+
+def test_g4_a_reserved_report_is_private_and_a_missing_folder_is_refused(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "r.md"
+
+    reserve_report(path)
+
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    with pytest.raises(ImportRefused, match="--report"):
+        reserve_report(tmp_path / "missing" / "r.md")
+
+
+def test_g4_a_refused_commit_is_not_called_a_dry_run(folder: Path) -> None:
+    set_cell(folder, "Inventory.csv", "6", "Initial Quantity", "9")  # totals differ
+    admin = import_admin()
+    result = run_import(folder, admin, bangkok_today(), commit=True)
+
+    text = render(result, read_export(folder, TODAY), FACTS)
+
+    assert result.committed is False
+    assert "Real run: refused, nothing written" in text
+    assert "Dry run" not in text
+
+
+def test_g4_markdown_characters_in_a_name_are_escaped(folder: Path) -> None:
+    _, result = report_for(folder, commit=False)
+    export = read_export(folder, TODAY)
+    plan = replace(
+        result.plan,
+        genera_to_add=(GenusRow("ZZZ", "<b>x</b> [a](http://x) ![i] & !"),),
+    )
+
+    text = render(replace(result, plan=plan), export, FACTS)
+
+    line = next(ln for ln in text.splitlines() if "ZZZ" in ln)
+    for raw in "<>&[]!":
+        assert f"\\{raw}" in line
+        assert f" {raw}" not in line.replace(f"\\{raw}", "")
