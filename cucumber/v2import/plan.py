@@ -483,7 +483,8 @@ def _plan_group(
     is_seed = group.sku[:3] in mapping.seed_genera
     intake, count = _points(group, latest, is_seed)
     first = group.rows[0]
-    media = first.media or mapping.blank_media or None
+    code = first.media or mapping.blank_media
+    media = mapping.media_fixes.get(code, code) or None
     _check_start(group, is_seed, intake.qty, media)
     note = _note(group, is_seed)
     return PlannedBatch(
@@ -511,7 +512,7 @@ def _points(group: _Group, latest: int, is_seed: bool) -> tuple[Point, Point | N
     if qty == 0:
         raise _Rejected(f"{group.label}: the first row has no quantity to start with.")
     intake = Point(qty, rows[0].updated_date, rows[0].no)
-    if len(rows) == 1:
+    if len(rows) == 1 and latest == qty:  # a row that grew: Intake, then Count
         return intake, None
     return intake, Point(latest, rows[-1].updated_date, rows[-1].no)
 

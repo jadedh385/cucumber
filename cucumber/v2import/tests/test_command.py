@@ -27,6 +27,7 @@ from cucumber.v2import.tests.support import (
     LOADED_BATCHES,
     count_of,
     export_copy,
+    make_totals_differ,
     ready_database,
     set_cell,
 )
@@ -262,9 +263,9 @@ def test_g4_a_report_that_cannot_be_written_after_the_commit_is_printed(
 
 
 def test_g4_a_refused_commit_says_so_in_the_report_and_the_summary(
-    folder: Path, tmp_path: Path
+    folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    set_cell(folder, INVENTORY, "6", "Initial Quantity", "9")  # totals will not match
+    make_totals_differ(monkeypatch)
     report = tmp_path / "r.md"
     out = StringIO()
 

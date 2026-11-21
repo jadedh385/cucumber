@@ -28,6 +28,7 @@ from cucumber.v2import.tests.support import (
     TODAY,
     export_copy,
     import_admin,
+    make_totals_differ,
     ready_database,
     set_cell,
 )
@@ -222,8 +223,10 @@ def test_g4_a_reserved_report_is_private_and_a_missing_folder_is_refused(
         reserve_report(tmp_path / "missing" / "r.md")
 
 
-def test_g4_a_refused_commit_is_not_called_a_dry_run(folder: Path) -> None:
-    set_cell(folder, "Inventory.csv", "6", "Initial Quantity", "9")  # totals differ
+def test_g4_a_refused_commit_is_not_called_a_dry_run(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_totals_differ(monkeypatch)
     admin = import_admin()
     result = run_import(folder, admin, bangkok_today(), commit=True)
 

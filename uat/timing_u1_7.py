@@ -46,7 +46,10 @@ def main() -> None:
         accounts = login.load(login_scale)
         cursor.execute(f"SET statement_timeout = '{t.STATEMENT_LIMIT_SECONDS}s'")
     admin = accounts[0]
-    ids = base.column("SELECT id FROM batches ORDER BY id")
+    ids = base.column(
+        "SELECT b.id FROM batches b JOIN plants p ON p.id = b.plant_id"
+        " WHERE p.full_name LIKE 'Timing plant %%' ORDER BY b.id"
+    )  # the loader's own, not any imported (some are closed)
     # Each run counts its own 100 batches, so a run never repeats a number.
     groups = [ids[n * SHEET_BATCHES : (n + 1) * SHEET_BATCHES] for n in range(RUNS * 2)]
 

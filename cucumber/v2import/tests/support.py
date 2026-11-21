@@ -6,15 +6,20 @@ refusal, so a test says exactly what it breaks.
 """
 
 import csv
+import dataclasses
 import shutil
 from datetime import date
 from pathlib import Path
+from typing import Any
 
+import pytest
 from django.contrib.auth.models import User
 
 from cucumber.core.tests.rows import as_system, fetch_one, run
 from cucumber.core.tests.stock import make_staff, restore_reference_rows
+from cucumber.v2import import load
 from cucumber.v2import.export import Export, ExportRefused, read_export
+from cucumber.v2import.plan import Plan
 
 FIXTURE = Path(__file__).parent / "fixtures" / "export"
 TODAY = date(2026, 11, 19)
@@ -144,3 +149,20 @@ def count_of(table: str) -> int:
     value = fetch_one(f"SELECT count(*) FROM {table}")[0]  # noqa: S608 (test names)
     assert isinstance(value, int)
     return value
+
+
+def make_totals_differ(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Plan one batch with one more V.2 plant than it will load (a totals mismatch).
+
+    No export row does this since the Intake-then-Count rule: the check is a
+    safety net, so the tests reach it by changing the plan.
+    """
+    real = load.make_plan
+
+    def plan_with_a_gap(*args: Any, **kwargs: Any) -> Plan:
+        plan = real(*args, **kwargs)
+        first, *rest = plan.batches
+        bumped = dataclasses.replace(first, v2_latest=first.v2_latest + 1)
+        return dataclasses.replace(plan, batches=(bumped, *rest))
+
+    monkeypatch.setattr(load, "make_plan", plan_with_a_gap)

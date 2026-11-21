@@ -122,6 +122,7 @@ class Mapping:
     merges: tuple[Merge, ...]
     seed_genera: frozenset[str]
     blank_media: str
+    media_fixes: dict[str, str]  # V.2 medium -> a code on the app's list
     bought: frozenset[str]
 
 
@@ -303,6 +304,7 @@ def _mapping(data: bytes, reader: _Reader) -> Mapping | None:
     try:
         toml = tomllib.loads(data.decode("utf-8-sig"))
         limits, defaults = toml.get("limits", {}), toml.get("defaults", {})
+        fixes = toml.get("media_fixes", {})
         genus_names = {str(k): str(v) for k, v in toml.get("genus_names", {}).items()}
         renames = {str(k): str(v) for k, v in toml.get("renames", {}).items()}
         if any(
@@ -322,6 +324,7 @@ def _mapping(data: bytes, reader: _Reader) -> Mapping | None:
             ),
             seed_genera=frozenset(toml.get("seed_genera", {}).get("codes", [])),
             blank_media=str(defaults.get("blank_media", "")),
+            media_fixes={str(k): str(v) for k, v in fixes.items()},
             bought=frozenset(defaults.get("bought", [])),
         )
     except KeyError as missing:

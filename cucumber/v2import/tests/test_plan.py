@@ -308,6 +308,21 @@ def test_ac8_a_one_row_group_gets_an_intake_and_no_count(plan: Plan) -> None:
     assert (batch.intake.qty, batch.intake.day) == (6, date(2026, 9, 5))
 
 
+def test_ac8_a_one_row_group_that_grew_gets_an_intake_then_a_count_the_same_day(
+    tmp_path: Path,
+) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, INVENTORY, "6", "Initial Quantity", "4")  # started 4, now 6
+
+    batch = batches_of(planned(folder))["PHL003/001/P1"]
+
+    assert (batch.intake.qty, batch.intake.day) == (4, date(2026, 9, 5))
+    assert batch.count is not None
+    assert (batch.count.qty, batch.count.day, batch.count.row) == (
+        6, date(2026, 9, 5), 6,
+    )  # fmt: skip
+
+
 def test_ac8_a_row_typed_month_first_uses_the_mapping_date(plan: Plan) -> None:
     batch = batches_of(plan)["ALC002/001/P1"]
 
@@ -339,6 +354,21 @@ def test_a_blank_medium_with_no_default_is_rejected_with_words(
     rejected = plan.rejected[(INVENTORY, 6)]  # PHL003: the row with no medium
     assert "medium" in rejected.detail.lower()
     assert "PHL003/001/P1" not in batches_of(plan)
+
+
+def test_a_medium_not_on_the_list_is_rejected_until_the_mapping_fixes_it(
+    tmp_path: Path,
+) -> None:
+    folder = export_copy(tmp_path)
+    set_cell(folder, INVENTORY, "1", "Media Current", "G999")  # PHL001, not listed
+
+    assert (INVENTORY, 1) in planned(folder).rejected
+
+    edit_mapping(folder, "[defaults]", '[media_fixes]\nG999 = "G001"\n\n[defaults]')
+    fixed = planned(folder)
+
+    assert (INVENTORY, 1) not in fixed.rejected
+    assert batches_of(fixed)["PHL001/001/P2"].media == "G001"
 
 
 def test_a_date_after_the_run_day_is_rejected_by_the_plan(

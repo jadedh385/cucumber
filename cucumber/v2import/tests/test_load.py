@@ -33,6 +33,7 @@ from cucumber.v2import.tests.support import (
     count_of,
     export_copy,
     import_admin,
+    make_totals_differ,
     ready_database,
     set_cell,
 )
@@ -577,10 +578,10 @@ def test_g4_a_blank_staff_still_reads_back_as_the_same_repeat_key(
     }  # fmt: skip
 
 
-def test_g4_a_single_row_with_initial_not_equal_to_updated_is_not_committed(
-    folder: Path, admin: User
+def test_g4_totals_that_do_not_match_are_not_committed(
+    folder: Path, admin: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    set_cell(folder, INVENTORY, "6", "Initial Quantity", "9")  # Updated is 6
+    make_totals_differ(monkeypatch)
     before = counts()
 
     result = commit(folder, admin)
