@@ -186,7 +186,7 @@ def test_ac8_a_genus_change_while_retired_is_skipped(admin: User, user: int) -> 
 def test_s4_4_without_history_it_comes_back_by_its_source(
     admin: User, user: int, source: str | None, back_to: str
 ) -> None:
-    """An imported Retired plant (U1.10) has no history row."""
+    """An imported Retired plant (U1.10a) has no history row."""
     plant = plant_in("retired", user, source=source)
 
     assert bring_back(admin, plant) == back_to

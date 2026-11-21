@@ -19,7 +19,7 @@ subculture) — depth features follow in Phase 2.
   included; `PLT-` ID assigned; unidentified plants are valid but need a
   human-readable name, no `???` (U0.2 Q6). Naming rules come from D-19.
 - **Production rule (U0.8 design Q2, Owner 2026-10-23):** no plant is added
-  on production until the V.2 import (U1.10) is done, so the import can keep
+  on production until the V.2 import (U1.10b) is done, so the import can keep
   the `PLT-` numbers already in use. U1.1 can ship, with adding plants
   switched off on production by a flag until then. If the Owner decides
   there will be no import, the rule falls away.
@@ -136,13 +136,14 @@ vendors or references for today's plants, so there is nothing to link at R1.
 Until then purchased plants are accepted and listed as "Zoho link missing" but stay
 `Collection` (U1.2 Q6; the database refuses a `Portfolio` purchase without both).
 
-### U1.10 · V.2 data migration
+### U1.10a / U1.10b · V.2 data migration
 - **Size:** L · **Deps:** U1.1–U1.8 · **Decisions:** T-1, T-5
+- **Split (DG-18):** U1.10a is the importer, dry run and report, proved on a copy (G0–G5); U1.10b is the production load, sign-off and sheets read-only (its own G5/G6).
 - **Source:** SOP §1 "Why V.3", §9 migration prerequisite, §10 sources
 - **Bought plants (U1.9 moved to Phase 3):** import with source `Purchase`, no vendor, no
   Zoho reference, and status `Collection` (never `Portfolio`); they show on the
   "Zoho link missing" list until U1.9. V.2 has no vendor or reference data to carry.
-- **Scope:** import Product Acquisition, Product Plants, Plant Inventory V.2;
+- **Scope:** import Product Plants and Plant Inventory V.2 (Product Acquisition is not imported, Owner 2026-11-19);
   map statuses; rebuild batches; generate opening `Intake` events; old land and
   nursery stock (≈ 47 Hoya) included. Map V.2 locations per D-14:
   `Nursery` → `Lab`, `Land` → `Nursery`. Plants named with `???` (e.g.

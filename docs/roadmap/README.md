@@ -42,7 +42,7 @@ Every unit's G1 design is checked against these:
 | Phase | Theme | Units | Deck section | Release gate |
 |---|---|---|---|---|
 | [0](phase-0-foundations.md) | Foundations | U0.1–U0.11 | 05 (part), 03 audit | R0 Platform ready |
-| [1](phase-1-core-inventory.md) | Core inventory **MVP** | U1.1–U1.8, U1.10 | 01 (part) + SOP-1…7 | R1 Go-live, Sheets retired |
+| [1](phase-1-core-inventory.md) | Core inventory **MVP** | U1.1–U1.8, U1.10a | 01 (part) + SOP-1…7 | R1 Go-live, Sheets retired |
 | [2](phase-2-lab-depth.md) | Lab depth | U2.1–U2.6 | 01 | R2 |
 | [3](phase-3-media-materials.md) | Media, materials & locations | U3.1–U3.5, U1.9 | 02 | R3 |
 | [4](phase-4-workflow.md) | Workflow & documentation | U4.1–U4.8 | 03 | R4 |
@@ -63,7 +63,7 @@ flowchart LR
     P6 -. "if public without<br/>access gate (D-10):<br/>U6.1, U6.6 before R1" .-> R1
 ```
 
-- **Critical path to MVP:** U0.1 → U0.2a → U0.2b → U0.7 → U1.1 → U1.3 → U1.4 → U1.5 / U1.6 → U1.10 → R1.
+- **Critical path to MVP:** U0.1 → U0.2a → U0.2b → U0.7 → U1.1 → U1.3 → U1.4 → U1.5 / U1.6 → U1.10a → R1.
 - **Parallel after R1:** Phases 2, 3 and 5 can run side by side. Phase 4 needs
   U2.2, U2.4, U3.3 and U3.4 first.
 - **Phase 6** units can start any time after R0; U6.3 and U6.5 wait for the data units.
@@ -125,4 +125,4 @@ A phase passes its release gate when **all its units are at G6** *and*:
 | SOP-8 Zoho link | U1.9 (Phase 3, with U3.2) |
 | SOP-11 Record a loss | U1.4 |
 | §8 Availability & metrics | U5.1, U5.2, U5.7 |
-| Migration from V.2 | U1.10 |
+| Migration from V.2 | U1.10a |

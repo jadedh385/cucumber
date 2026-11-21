@@ -1,0 +1,25 @@
+# Made-up mapping for the tests: same shape as the Owner's, none of its names.
+[genus_names]          # the genus list wins over product_plants' Genus column
+MON = "Monstera Deliciosa"
+
+[renames]              # SKU -> name, for a name that is empty, "?" or the genus
+MON002 = "Obliqua"
+PGC003 = "Moranensis"
+
+[limits]
+earliest_date = "2026-08-01"
+
+[date_fixes]           # Inventory No. -> ISO date, for the rows typed m/d/y
+9 = "2026-09-20"
+
+[[merges]]
+sku = "PGC002"
+batches = ["001", "002"]
+stage = "P0"
+
+[seed_genera]
+codes = ["ANT", "WWS"]
+
+[defaults]
+blank_media = "G001"
+bought = []

@@ -107,6 +107,7 @@ INSTALLED_APPS = [
     "cucumber.plants",
     "cucumber.batches",
     "cucumber.events",
+    "cucumber.v2import",  # one-time import (U1.10a); removed after U1.10b
     # Django's widget templates, for the kit's renderer; after Cucumber's
     # apps, so theirs win (U0.10a §7.1).
     "django.forms",

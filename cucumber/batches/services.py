@@ -15,6 +15,7 @@ from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.refusals import refuse
 from cucumber.events.models import Action, Event
 from cucumber.events.services import NewBatch, NewEvent, Saved, save_operation
+from cucumber.events.writing import checked_free_note
 from cucumber.ids.issuing import lock_plants
 from cucumber.plants.models import Plant, PlantStatus
 from cucumber.references.fixed import SEED_STAGE, CountUnit
@@ -37,6 +38,7 @@ class Start:
     plants_per_vessel: int | None = None
     occurred_at: datetime | None = None
     media_code: str | None = None  # needed in the Lab before P4 (U1.7 AC17)
+    note: str = ""  # the V.2 import's repeat key and history; no page sets it (U1.10a)
 
 
 def check_start(start: Start) -> None:
@@ -69,6 +71,7 @@ def start_batch(
 ) -> Saved:
     """A new `intake` batch for the plant, with its opening Intake (§4.1)."""
     check_start(start)
+    note = checked_free_note(start.note)
     batch = NewBatch(
         plant_id=plant_id,
         origin=BatchOrigin.INTAKE,
@@ -94,6 +97,7 @@ def start_batch(
                 media_code=start.media_code if is_lab else None,  # F10
                 occurred_at=start.occurred_at,
                 staff_id=staff_id,
+                note=note,
             )
         ]
 

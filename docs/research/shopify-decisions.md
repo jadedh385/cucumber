@@ -10,7 +10,7 @@ change if they aren't settled first?
 **Short answer:**
 
 - Put Shopify in a **new phase after R1** ("Phase 7 · Sales channels").
-- **Five decisions (Part 1) shape Phase 1 units** (U1.3, U1.4, U1.10). Settle
+- **Five decisions (Part 1) shape Phase 1 units** (U1.3, U1.4, U1.10a). Settle
   them, even provisionally, **before U1.3 G0**. These are what would make
   Shopify a breaking change later.
 - **Six decisions (Part 2) can wait** for the Shopify phase's G0/G1.
@@ -42,7 +42,7 @@ with no deadline. Shopify gives it one.
   whose contents can't be counted) and **cuttings, pieces or seed by weight**.
 - **Why now:** D-22 is due at U1.3 G0 and D-23 at U5.2 G0. But the sellable
   number pushed to Shopify can only be worked out if every sellable batch
-  counts in a unit that converts to what is sold. U1.10 loads all the V.2 data
+  counts in a unit that converts to what is sold. U1.10a loads all the V.2 data
   in whatever unit gets chosen. Changing it afterwards means reinterpreting
   migrated history.
 
@@ -56,7 +56,7 @@ with no deadline. Shopify gives it one.
 The rest of this section spells out the recommended option as a **counting
 convention**. It is a starting point for D-22 and D-23, not a settled design.
 Cucumber's designs can still change. The parts that are costly to change once
-U1.10 has loaded data are the three count units (1a) and the rule that a unit
+U1.10a has loaded data are the three count units (1a) and the rule that a unit
 only changes when stock moves into a new batch (1c).
 
 #### 1a · What a count refers to
@@ -197,7 +197,7 @@ SOP and the decisions log.
 | Seed by weight, `DRS001-W1000` | `mg` | for example 1,000 | ⚠️ Needs a scale and whole-milligram entry. Seed sold by count instead would be `plant`. |
 | Cuttings or pieces | `plant`, in a cuttings batch | 1 or *n* | ⚠️ Taking cuttings doesn't reduce the mother, so stock exists only once cuttings are logged as a new batch (1c). Cuttings taken to order need a decision. |
 | Purchased potted plant at **Lab P4** | `plant` | 1 | ⚠️ The location gap below |
-| V.2 counts, for example `PHL001` 5 → 55 | Unknown | n/a | ⚠️ V.2 doesn't say if 55 means jars or plantlets. U1.10 must give every migrated batch a `count_unit`. |
+| V.2 counts, for example `PHL001` 5 → 55 | Unknown | n/a | ⚠️ V.2 doesn't say if 55 means jars or plantlets. U1.10a must give every migrated batch a `count_unit`. |
 
 **Location (also decide here):** only the Nursery ships (assumption A3 in the
 research), but U5.2's rule doesn't filter by location. Purchased potted plants
@@ -220,7 +220,7 @@ this convention:
 
 | # | Question |
 |---|---|
-| 1.1 | For each V.2 batch, what did the number count? Jars or plantlets? (Needed at U1.10.) |
+| 1.1 | For each V.2 batch, what did the number count? Jars or plantlets? (Needed at U1.10a.) |
 | 1.2 | Which stages and locations may sell flasks? Is there a promised minimum of plantlets per flask? |
 | 1.3 | Cuttings: are they always logged as a batch before sale, or cut to order? |
 | 1.4 | Seed: sold by weight, by count, or as a packet of a fixed size? |

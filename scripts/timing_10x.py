@@ -233,7 +233,8 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
            SELECT (n - 1) / %(plants)s + 1, 'intake', md5('b' || n)::uuid, %(live)s,
                   %(tech)s, 'nursery', p.id, 'plant', 'jar'
            FROM generate_series(%(first)s, %(last)s) AS n
-           JOIN (SELECT id, row_number() OVER (ORDER BY id) AS rank FROM plants) AS p
+           JOIN (SELECT id, row_number() OVER (ORDER BY id) AS rank FROM plants
+                 WHERE full_name LIKE 'Timing plant %%') AS p
              ON p.rank = (n - 1) %% %(plants)s + 1""",
         params,
     )
@@ -262,7 +263,9 @@ def mark_reviewed_but_backlog(scale: Scale, supervisor: User) -> None:
     """Every entry reviewed except the newest `backlog`."""
     run_sql(
         """INSERT INTO event_reviews (event_id, reviewer_id)
-           SELECT id, %(sup)s FROM events ORDER BY id DESC OFFSET %(backlog)s""",
+           SELECT id, %(sup)s FROM events e
+              WHERE NOT EXISTS (SELECT 1 FROM event_reviews r WHERE r.event_id = e.id)
+              ORDER BY id DESC OFFSET %(backlog)s""",
         {"sup": supervisor.pk, "backlog": scale.backlog},
     )
 

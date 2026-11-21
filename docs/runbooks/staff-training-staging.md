@@ -12,7 +12,7 @@ Cucumber is the plant-lab inventory app; the SOPs are the exercises.
 | Register plants, start batches, log events on staging | Run commands on a server (no SSH) |
 | Report in the weekly note | Edit reference lists, promote plants (Admin-only) |
 
-The developer's Phase 1 migration (the V.2 import, U1.10) runs on **local and
+The developer's Phase 1 migration (the V.2 import, U1.10a) runs on **local and
 production**. Staging holds practice data only (Asus runbook, Rules), so the
 two never share data. If staging is down or reset, the trainee waits; the
 developer's work is not touched.
