@@ -23,7 +23,6 @@ from django.utils.html import escape
 from cucumber.accounts.tests.helpers import HOME, Response, text
 from cucumber.core.tests.rows import give_sku, issue_sku, make_plant
 from cucumber.ids.formats import plant_id
-from cucumber.plants.tests.conftest import set_plants_add
 
 pytestmark = pytest.mark.django_db
 
@@ -196,18 +195,14 @@ def test_the_search_text_is_shown_escaped(tech_client: Client) -> None:
 
 
 # ------------------------------------------------------- nothing found (AC4)
-def test_ac4_nothing_found_offers_register_with_the_name(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_ac4_nothing_found_offers_register_with_the_name(tech_client: Client) -> None:
     html = text(tech_client.get(PLANTS, {"q": "kerrii"}))
 
     assert "No plant matches" in html and "kerrii" in html
     assert 'href="/plants/new/?name=kerrii"' in html
 
 
-def test_ac4_a_genus_in_front_is_carried_as_the_genus(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_ac4_a_genus_in_front_is_carried_as_the_genus(tech_client: Client) -> None:
     html = text(tech_client.get(PLANTS, {"q": "hoya kerrii"}))
 
     link = re.search(r'href="(/plants/new/\?[^"]*)"', html)
@@ -215,31 +210,11 @@ def test_ac4_a_genus_in_front_is_carried_as_the_genus(
     assert "name=kerrii" in link.group(1) and "genus=HYA" in link.group(1)
 
 
-def test_ac4_read_only_is_not_offered_register(
-    read_only: User, adding_on: None
-) -> None:
+def test_ac4_read_only_is_not_offered_register(read_only: User) -> None:
     html = text(client_of(read_only).get(PLANTS, {"q": "kerrii"}))
 
     assert "No plant matches" in html
     assert "/plants/new/" not in html
-
-
-def test_ac12_with_adding_off_register_is_not_offered(
-    tech_client: Client, adding_off: None
-) -> None:
-    html = text(tech_client.get(PLANTS, {"q": "kerrii"}))
-
-    assert "/plants/new/" not in html
-
-
-def test_ac12_the_register_button_follows_the_flag(tech_client: Client) -> None:
-    set_plants_add(True)
-    shown = text(tech_client.get(PLANTS))
-    set_plants_add(False)
-    hidden = text(tech_client.get(PLANTS))
-
-    assert 'href="/plants/new/"' in shown
-    assert 'href="/plants/new/"' not in hidden
 
 
 # -------------------------------------------------- the search box (Q1 a, AC1)

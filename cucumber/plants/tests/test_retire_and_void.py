@@ -240,7 +240,7 @@ def test_ac10_void_from_every_status_but_voided_keeps_number_and_sku(
 
 
 def test_ac10_a_voided_plant_s_name_is_free_again(
-    admin: User, tech: User, user: int, adding_on: None
+    admin: User, tech: User, user: int
 ) -> None:
     name = "erubescens 'Pink Princess'"
     plant = plant_in("collection", user, full_name=name)

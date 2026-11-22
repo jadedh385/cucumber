@@ -22,7 +22,7 @@ from cucumber.plants.services import (
     correct_plant,
     register_plant,
 )
-from cucumber.plants.tests.conftest import a_plant, set_plants_add
+from cucumber.plants.tests.conftest import a_plant
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -32,7 +32,6 @@ NAME_KEY = "erubescens pink princess"
 @pytest.fixture
 def ready() -> None:
     restore_reference_rows()
-    set_plants_add(True)
 
 
 def plants_named(name_key: str) -> int:

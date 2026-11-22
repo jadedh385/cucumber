@@ -68,7 +68,6 @@ MESSAGES: dict[str, str] = {
     "plant_note_chars": gettext_noop(
         "This name has a hidden or control character. Remove it and try again."
     ),
-    "plants_add_off": gettext_noop("Adding plants is switched off here for now."),
     "plant_fix_too_late": gettext_noop(
         "The 10 minutes to change this have passed. Ask the Admin."
     ),

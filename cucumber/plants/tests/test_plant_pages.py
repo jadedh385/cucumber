@@ -3,7 +3,7 @@
 The U0.10b answers: saved is 302 (plain) or 204 + `HX-Redirect` (HTMX) with
 the message in the session; a refusal or the duplicates panel is 200 with
 the page (plain) or 422 with the form's fragment (HTMX), answers kept,
-nothing saved. Register is a 404 while `plants_add` is off (AC12).
+nothing saved.
 
 Contracts G2 fixed: the form fields are `genus`, `full_name`, `held`
 (`yes` / `no`), `source`, `source_note`, `notes`, plus the hidden `checked`
@@ -73,17 +73,9 @@ def tech_client(tech: User) -> Client:
 
 
 # --------------------------------------------------------- Register: who (AC5)
-def test_ac12_with_adding_off_register_is_a_404(
-    tech_client: Client, adding_off: None
-) -> None:
-    assert tech_client.get(NEW).status_code == 404
-    assert tech_client.post(NEW, FORM).status_code == 404
-    assert not Plant.objects.filter(full_name="gloriosum").exists()
-
-
 @pytest.mark.parametrize("person", ["read_only", "no_role"])
 def test_ac5_read_only_and_no_role_get_the_no_access_page(
-    person: str, adding_on: None, request: pytest.FixtureRequest
+    person: str, request: pytest.FixtureRequest
 ) -> None:
     client = client_of(request.getfixturevalue(person))
 
@@ -91,9 +83,7 @@ def test_ac5_read_only_and_no_role_get_the_no_access_page(
     assert client.post(NEW, FORM).status_code == 403
 
 
-def test_ac5_the_form_asks_the_designs_fields_in_order(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_ac5_the_form_asks_the_designs_fields_in_order(tech_client: Client) -> None:
     response = tech_client.get(NEW)
     html = text(response)
 
@@ -104,7 +94,7 @@ def test_ac5_the_form_asks_the_designs_fields_in_order(
     assert escape("Don't type the genus: it is shown in front.") in html
 
 
-def test_ac5_held_now_has_no_default(tech_client: Client, adding_on: None) -> None:
+def test_ac5_held_now_has_no_default(tech_client: Client) -> None:
     radios = re.findall(r'<input[^>]*name="held"[^>]*>', text(tech_client.get(NEW)))
 
     assert len(radios) == 2
@@ -112,7 +102,7 @@ def test_ac5_held_now_has_no_default(tech_client: Client, adding_on: None) -> No
 
 
 def test_ac11_a_switched_off_genus_is_not_offered(
-    tech_client: Client, adding_on: None, switched_off_genus: str
+    tech_client: Client, switched_off_genus: str
 ) -> None:
     html = text(tech_client.get(NEW))
 
@@ -120,9 +110,7 @@ def test_ac11_a_switched_off_genus_is_not_offered(
     assert f'value="{switched_off_genus}"' not in html
 
 
-def test_ac4_the_name_and_genus_are_carried_over(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_ac4_the_name_and_genus_are_carried_over(tech_client: Client) -> None:
     html = text(tech_client.get(NEW, {"name": "kerrii", "genus": "HYA"}))
 
     assert re.search(r'<input[^>]*name="full_name"[^>]*value="kerrii"', html)
@@ -131,7 +119,7 @@ def test_ac4_the_name_and_genus_are_carried_over(
 
 # -------------------------------------------------------- Register: saved (AC9)
 def test_ac9_a_plain_save_lands_on_the_plant_with_its_number(
-    tech_client: Client, adding_on: None
+    tech_client: Client,
 ) -> None:
     response = tech_client.post(NEW, FORM)
 
@@ -142,9 +130,7 @@ def test_ac9_a_plain_save_lands_on_the_plant_with_its_number(
     assert f"{plant_id(plant.pk)} registered." in text(landed)
 
 
-def test_ac9_an_htmx_save_is_a_204_with_hx_redirect(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_ac9_an_htmx_save_is_a_204_with_hx_redirect(tech_client: Client) -> None:
     response = tech_client.post(NEW, FORM, headers=HTMX)
 
     plant = Plant.objects.get(full_name="gloriosum")
@@ -152,9 +138,7 @@ def test_ac9_an_htmx_save_is_a_204_with_hx_redirect(
     assert response["HX-Redirect"] == page_of(plant.pk)
 
 
-def test_q4_a_second_save_lands_on_the_plant(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_q4_a_second_save_lands_on_the_plant(tech_client: Client) -> None:
     tech_client.post(NEW, FORM)
 
     again = tech_client.post(NEW, FORM, follow=True)
@@ -164,9 +148,7 @@ def test_q4_a_second_save_lands_on_the_plant(
     assert f"{plant_id(plant.pk)} was already registered." in text(again)
 
 
-def test_ac5_a_wanted_plant_needs_no_source(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_ac5_a_wanted_plant_needs_no_source(tech_client: Client) -> None:
     tech_client.post(NEW, {**FORM, "held": "no", "source": ""})
 
     assert Plant.objects.get(full_name="gloriosum").status == "candidate"
@@ -179,7 +161,7 @@ def pink_princess(user: int) -> int:
 
 
 def test_ac6_likely_duplicates_are_shown_before_saving(
-    tech_client: Client, adding_on: None, pink_princess: int
+    tech_client: Client, pink_princess: int
 ) -> None:
     before = plant_count()
 
@@ -194,7 +176,7 @@ def test_ac6_likely_duplicates_are_shown_before_saving(
 
 
 def test_ac6_the_htmx_panel_is_a_422_fragment(
-    tech_client: Client, adding_on: None, pink_princess: int
+    tech_client: Client, pink_princess: int
 ) -> None:
     response = tech_client.post(
         NEW, {**FORM, "full_name": "pink princes"}, headers=HTMX
@@ -205,9 +187,7 @@ def test_ac6_the_htmx_panel_is_a_422_fragment(
     assert "<html" not in text(response)
 
 
-def test_ac6_none_of_these_saves(
-    tech_client: Client, adding_on: None, pink_princess: int
-) -> None:
+def test_ac6_none_of_these_saves(tech_client: Client, pink_princess: int) -> None:
     form = {**FORM, "full_name": "pink princes"}
     shown = tech_client.post(NEW, form)
 
@@ -218,7 +198,7 @@ def test_ac6_none_of_these_saves(
 
 
 def test_ac6_changing_the_name_shows_the_list_again(
-    tech_client: Client, adding_on: None, pink_princess: int
+    tech_client: Client, pink_princess: int
 ) -> None:
     shown = tech_client.post(NEW, {**FORM, "full_name": "pink princes"})
 
@@ -232,7 +212,7 @@ def test_ac6_changing_the_name_shows_the_list_again(
 
 
 def test_ac6_changing_the_genus_shows_the_list_again(
-    tech_client: Client, adding_on: None, pink_princess: int
+    tech_client: Client, pink_princess: int
 ) -> None:
     shown = tech_client.post(NEW, {**FORM, "full_name": "pink princes"})
 
@@ -249,7 +229,7 @@ def test_ac6_changing_the_genus_shows_the_list_again(
     assert "Check these first" in text(again)
 
 
-def test_ac6_no_duplicates_saves_at_once(tech_client: Client, adding_on: None) -> None:
+def test_ac6_no_duplicates_saves_at_once(tech_client: Client) -> None:
     assert tech_client.post(NEW, {**FORM, "full_name": "kerrii"}).status_code == 302
 
 
@@ -264,7 +244,7 @@ def test_ac6_no_duplicates_saves_at_once(tech_client: Client, adding_on: None) -
     ],
 )
 def test_section9_a_refusal_shows_its_words_and_keeps_the_answers(
-    tech_client: Client, adding_on: None, change: dict[str, str], words: str
+    tech_client: Client, change: dict[str, str], words: str
 ) -> None:
     before = plant_count()
 
@@ -277,9 +257,7 @@ def test_section9_a_refusal_shows_its_words_and_keeps_the_answers(
     assert plant_count() == before
 
 
-def test_ac8_the_genus_word_offers_the_fix_as_a_button(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_ac8_the_genus_word_offers_the_fix_as_a_button(tech_client: Client) -> None:
     html = text(tech_client.post(NEW, {**FORM, "full_name": "Philodendron gloriosum"}))
 
     assert "The genus is shown in front of the name already." in html
@@ -292,7 +270,7 @@ def test_ac8_the_genus_word_offers_the_fix_as_a_button(
     assert "Keep as typed" not in html
 
 
-def test_ac8_the_admin_also_sees_keep_as_typed(admin: User, adding_on: None) -> None:
+def test_ac8_the_admin_also_sees_keep_as_typed(admin: User) -> None:
     html = text(
         client_of(admin).post(NEW, {**FORM, "full_name": "Philodendron gloriosum"})
     )
@@ -300,7 +278,7 @@ def test_ac8_the_admin_also_sees_keep_as_typed(admin: User, adding_on: None) -> 
     assert "Keep as typed" in html
 
 
-def test_ac8_keep_as_typed_saves_for_the_admin(admin: User, adding_on: None) -> None:
+def test_ac8_keep_as_typed_saves_for_the_admin(admin: User) -> None:
     typed = "Philodendron gloriosum"
 
     response = client_of(admin).post(
@@ -311,9 +289,7 @@ def test_ac8_keep_as_typed_saves_for_the_admin(admin: User, adding_on: None) -> 
     assert Plant.objects.filter(full_name=typed).exists()
 
 
-def test_f5_a_forged_keep_from_a_tech_is_a_403(
-    tech_client: Client, adding_on: None
-) -> None:
+def test_f5_a_forged_keep_from_a_tech_is_a_403(tech_client: Client) -> None:
     response = tech_client.post(
         NEW, {**FORM, "full_name": "Philodendron gloriosum", "keep_genus_word": "on"}
     )
@@ -322,7 +298,7 @@ def test_f5_a_forged_keep_from_a_tech_is_a_403(
 
 
 def test_ac7_the_same_name_links_the_plant_that_has_it(
-    tech_client: Client, adding_on: None, user: int
+    tech_client: Client, user: int
 ) -> None:
     """The exact name is a likely duplicate too; after "None of these" the
     service refuses it, and the page links the plant (F13)."""

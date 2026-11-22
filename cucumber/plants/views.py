@@ -11,7 +11,7 @@ from typing import Any
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -150,8 +150,6 @@ def duplicates_step(request: HttpRequest, form: RegisterForm) -> HttpResponse | 
 def plant_new(request: HttpRequest) -> HttpResponse:
     """`/plants/new/`: Register a plant, with the likely duplicates first (AC5–AC12)."""
     user = signed_in_user(request)
-    if not may_add_plants(user):
-        raise Http404
     if request.method != "POST":
         initial = {
             "full_name": request.GET.get("name", ""),

@@ -50,10 +50,6 @@ KIND = {
 ORIGIN = "the batch origin, its own list (U0.2a); it matches the action that made it"
 URL_NAME = "the plant page's URL name (U1.1), not a count unit"
 FIELD = "the `plant` field of a model, not a count unit"
-V2_STAGE = (
-    "a stage name as the V.2 sheet spells it, read to refuse any other (U1.10a);"
-    " it is the export's vocabulary, not the stages list"
-)
 # (path relative to cucumber/, literal) → (how many times, why that file may
 # use it) (design §8). The count stops a new use hiding behind an old one,
 # e.g. a `count_unit="plant"` in batches/models.py at U1.3.
@@ -101,7 +97,6 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         "the plant move Void (U1.2 §3), not the action",
     ),
     ("events/services.py", "out"): (1, "an event's direction, not the action"),
-    **{("v2import/export.py", stage): (1, V2_STAGE) for stage in ("P0", "P1", "P2")},
 }
 
 TEMPLATE_TAG = re.compile(r"\{%.*?%\}|\{\{.*?\}\}", re.DOTALL)

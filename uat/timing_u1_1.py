@@ -12,7 +12,6 @@ other: the worst case for the trigram look-up, not a typical one.
 import sys
 
 import timing_u0_10a as t  # noqa: E402
-from django.core.management import call_command  # noqa: E402
 from django.db import connection  # noqa: E402
 from django.urls import reverse  # noqa: E402
 
@@ -39,7 +38,6 @@ def main() -> None:
         base.load(scale)
         accounts = login.load(login_scale)
         cursor.execute(f"SET statement_timeout = '{t.STATEMENT_LIMIT_SECONDS}s'")
-    call_command("cucumber_flag", "plants_add", "on")  # off until switched on
     genus = Plant.objects.values_list("genus_id", flat=True)[0]
     slowest = t.Slowest()
     page_rows = ["| Page, as | Queries | Median | p95 |", "|---|--:|--:|--:|"]

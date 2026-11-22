@@ -14,7 +14,6 @@ from playwright.sync_api import Page, expect
 from cucumber.accounts.permissions import Role
 from cucumber.core.tests.rows import make_plant
 from cucumber.core.tests.stock import make_staff, restore_reference_rows
-from cucumber.plants.tests.conftest import set_plants_add
 from e2e.pages import fits_the_phone, is_staging, sign_in_as, small_targets, tap
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -25,7 +24,6 @@ def as_tech(site_url: str, page: Page, account: tuple[str, str]) -> Page:
     if is_staging(site_url):
         pytest.skip("adds plants: runs against the local live server only")
     restore_reference_rows()
-    set_plants_add(True)
     sign_in_as(Role.TECH, page, site_url, account)
     return page
 

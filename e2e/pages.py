@@ -32,6 +32,7 @@ ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {"/admin/", "/staff/", "/lists/"}
 
 EMPTY_LIST = {"/batches/empty/"}
 COUNT_SHEET = {"/batches/count/"}  # U1.7 Q1 a: a Home tile for Tech and above
+REGISTER_PLANT = {"/plants/new/"}  # the Register button on the plants list (U1.1)
 REVIEW_QUEUE = {"/review/"}  # U1.8 Q3 a: a Home tile for the reviewers
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
@@ -81,11 +82,13 @@ def log_out(page: Page) -> None:
 def pages_for(role: Role | None) -> set[str]:
     # U1.3: the empty-but-open list is a tile on the reviewers' Home or Admin page.
     if role is Role.ADMIN:
-        return ADMIN_S_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE
+        return ADMIN_S_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | REGISTER_PLANT
     if role is Role.SUPERVISOR:
-        return WITH_A_ROLE_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE
+        return (
+            WITH_A_ROLE_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | REGISTER_PLANT
+        )
     if role is Role.TECH:
-        return WITH_A_ROLE_PAGES | COUNT_SHEET
+        return WITH_A_ROLE_PAGES | COUNT_SHEET | REGISTER_PLANT
     return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES
 
 

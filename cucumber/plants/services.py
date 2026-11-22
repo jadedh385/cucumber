@@ -7,7 +7,6 @@ from enum import StrEnum
 from django.contrib.auth.models import User
 from django.db import connection
 from django.db.models import Q, QuerySet, Value
-from waffle.models import Flag
 
 from cucumber.accounts.permissions import (
     NotAllowed,
@@ -42,7 +41,6 @@ from cucumber.references.models import Genus
 from cucumber.references.reading import check_active
 
 GENUS_RECLASSIFIED = "genus reclassified"
-PLANTS_ADD_FLAG = "plants_add"
 
 
 def zoho_link_missing() -> QuerySet[Plant]:
@@ -155,12 +153,9 @@ class NoteRefused(Refused):
 
 
 def may_add_plants(user: User) -> bool:
-    """The flag is on for this account and its role may register (AC12)."""
+    """This account is active and its role may register a plant (AC12)."""
     current = standing(user)
-    if not current.is_active or not may(current.role, Permission.LOG_WORK):
-        return False
-    flag = Flag.objects.filter(name=PLANTS_ADD_FLAG).first()
-    return flag is not None and bool(flag.is_active_for_user(user))  # missing is off
+    return current.is_active and may(current.role, Permission.LOG_WORK)
 
 
 def tidy_text(text: str) -> str:
@@ -254,17 +249,6 @@ def saved_a_moment_ago(by: User, genus_code: str, name: str) -> bool:
 
 def register_plant(by: User, form: NewPlant) -> tuple[Plant, bool]:
     """Save a new plant, or land on the one a second tap already saved."""
-    require(by, Permission.LOG_WORK)
-    if not may_add_plants(by):
-        raise refuse("plants_add_off")
-    return insert_plant(by, form)
-
-
-def insert_plant(by: User, form: NewPlant) -> tuple[Plant, bool]:
-    """`register_plant` without its `plants_add` flag check (U1.10a §4.5).
-
-    Every other rule stays here, so the importer cannot skip one (F12).
-    """
     require(by, Permission.LOG_WORK)
     check_active(ListName.GENERA, form.genus_code)
     genus = Genus.objects.get(pk=form.genus_code)

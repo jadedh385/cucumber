@@ -51,6 +51,8 @@ from cucumber.plants.models import Plant, name_key_of
 BEFORE_U11 = "0003_sku_grows"
 PLANTS_0004 = "0004_trigram"
 PLANTS_0005 = "0005_plants_add_flag"
+PLANTS_0006 = "0006_source_rule"
+PLANTS_0007 = "0007_remove_plants_add_flag"
 
 
 def migration(name: str) -> ModuleType:
@@ -132,9 +134,11 @@ def test_the_guard_reports_a_missing_pg_trgm() -> None:
 
 
 # -------------------------------------------------------- 0005 (plants_add)
-@pytest.mark.django_db
+@pytest.mark.usefixtures("forward_again")
 def test_0005_the_flag_is_there_and_off_for_everyone() -> None:
     migration(PLANTS_0005)
+    migrate(PLANTS_0004)  # a flushed database has no flag: 0005 adds it again
+    migrate(PLANTS_0005)
     flag = Flag.objects.get(name="plants_add")
 
     assert flag.everyone is False
@@ -227,6 +231,56 @@ def test_0005_without_the_system_account_stops_naming_it() -> None:
         step.add_flag(apps, None)
 
     assert audit_rows_since(mark) == []
+
+
+# --------------------------------------------- 0007 (the flag is removed)
+def switch_on_plants_add() -> None:
+    with as_system():
+        flag = Flag.objects.get(name="plants_add")
+        Flag.objects.filter(pk=flag.pk).update(everyone=True)
+        flag.groups.add(Group.objects.get_or_create(name="owner")[0])
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0007_removes_the_flag_even_when_it_is_on_and_audits_it_as_system() -> None:
+    migration(PLANTS_0007)
+    migrate(PLANTS_0004)
+    migrate(PLANTS_0006)  # 0005 adds the flag on the way
+    switch_on_plants_add()
+    mark = audit_mark()
+
+    migrate(PLANTS_0007)
+
+    removed = audit_rows_since(mark, "waffle_flag")
+    assert not Flag.objects.filter(name="plants_add").exists()
+    assert [(row.action, row.actor_id, row.via) for row in removed] == [
+        ("delete", system_id(), "migration")
+    ]
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0007_with_no_flag_there_changes_nothing() -> None:
+    migration(PLANTS_0007)
+    migrate(PLANTS_0006)
+    with as_system():
+        Flag.objects.filter(name="plants_add").delete()
+    mark = audit_mark()
+
+    migrate(PLANTS_0007)
+
+    assert audit_rows_since(mark, "waffle_flag") == []
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0007_undo_writes_nothing_and_0005_undo_still_runs() -> None:
+    migration(PLANTS_0007)
+    migrate(PLANTS_0007)
+    mark = audit_mark()
+
+    migrate(PLANTS_0004)
+
+    assert audit_rows_since(mark, "waffle_flag") == []
+    assert not Flag.objects.filter(name="plants_add").exists()
 
 
 # ------------------------------------------------ the name_key_of refactor (§7)

@@ -1,21 +1,17 @@
 """U1.1 G2: what the plant registry tests share (design §13); U1.2 G2 adds
 the status-move helpers (U1.2 design §11).
 
-The `plants_add` flag is off everywhere by migration (design §8); local and
-the test suite switch it on in their fixtures, so most tests ask for
-`adding_on`. Genera: the U0.2a seeds (HYA Hoya, PHL Philodendron, ALC
+Genera: the U0.2a seeds (HYA Hoya, PHL Philodendron, ALC
 Alocasia), plus a two-word genus and a switched-off one added here.
 """
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
-from django.contrib.auth.models import Group, User
-from waffle.models import Flag
+from django.contrib.auth.models import User
 
 from cucumber.core.audit import Reason
-from cucumber.core.management.commands.cucumber_flag import ALWAYS_OFF
 from cucumber.core.refusals import Refused
 from cucumber.core.tests.rows import (
     db_now,
@@ -38,29 +34,9 @@ from cucumber.plants.lifecycle import Move, StatusChange
 from cucumber.plants.models import Plant, PlantStatus, PlantStatusChange
 from cucumber.plants.services import NewPlant
 
-PLANTS_ADD = "plants_add"
 TWO_WORD_GENUS = ("DIO", "Dionaea Muscipula")  # a two-word genus name (§3 step 3)
 SWITCHED_OFF_GENUS = ("ANT", "Anthurium")
 OUTSIDE_THE_WINDOW = timedelta(minutes=11)  # FIX_WINDOW is 10 minutes
-
-
-def set_plants_add(everyone: bool | None, groups: Iterable[Group] = ()) -> None:
-    """The flag as `cucumber_flag` leaves it: every other switch off."""
-    with as_system():
-        flag, _ = Flag.objects.update_or_create(
-            name=PLANTS_ADD, defaults={**ALWAYS_OFF, "everyone": everyone}
-        )
-        flag.groups.set(groups)
-
-
-@pytest.fixture
-def adding_on(db: None) -> None:
-    set_plants_add(True)
-
-
-@pytest.fixture
-def adding_off(db: None) -> None:
-    set_plants_add(False)
 
 
 @pytest.fixture
