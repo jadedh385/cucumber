@@ -415,7 +415,9 @@ every table's rows, and ends with `Restore checked: …`. If it says `Deploy
 
 ## The V.2 history import (U1.10a, one time, Admin only)
 
-Rehearsed on staging 2026-11-21 ([G5 note](../roadmap/units/u1.10a-g5-verify.md)); the production run is U1.10b. Run on the server with the app **stopped** for the real run. Staging first.
+Rehearsed on staging 2026-11-21 ([G5 note](../roadmap/units/u1.10a-g5-verify.md)); the production run is U1.10b ([order of the day](../roadmap/units/u1.10b-design.md#4-the-order-of-the-day)). Run on the server with the app **stopped** for the real run. Staging first.
+
+**Production:** use `ssh -t cucumber-server`, `cd ~/cucumber/production/src`, and in `dc` and `run` below replace `cucumber-staging` with `cucumber-production` (both the `IMAGE_NAME` and the `-p`). `ADMIN_USERNAME` is the Owner's admin account. The dry run is safe with the app up; the real run is not.
 
 The export folder holds the four CSVs (`Inventory.csv`, `product_plants.csv`, `genus.csv`, `consolidated_hoya_list.csv`) and `mapping.toml`. The mapping needs: renames, the two month/day date fixes, the merge, and `[media_fixes]` (V.2 media codes production's list lacks, e.g. one code to another). The importer refuses without it. Reports and the export hold business data: keep them outside the repo and never paste from them.
 
@@ -435,9 +437,14 @@ run() {  # run NAME [extra importer args]
     --report "/report/v2-import-report-$(date +%F-%H%M)-$name.md" "$@" </dev/null
 }
 run dry                                   # writes nothing; read the report
-dc stop app                               # then take a copy; its name goes in --backup
-run real --commit --backup BACKUP_NAME
+dc stop app                               # then take the copy below; its name goes in --backup
+BACKUP_NAME="$(TZ=Asia/Bangkok date +%F-%H%M)-preimport-$(cat ../current).dump"
+(umask 077; dc exec -T db pg_dump -U postgres -Fc cucumber > "../backups/$BACKUP_NAME")   # private, like the deploy's copies
+dc exec -T db pg_restore --list < "../backups/$BACKUP_NAME" | grep -c "TABLE DATA"   # a number above 0, no error
+run real --commit --backup "$BACKUP_NAME"
 ```
+
+The copy is named `-preimport-`, not `-before-`: the deploy keeps only the last five `*-before-*.dump`, so this one is never pruned. Stop if the file is empty, `pg_restore --list` errors, or the count is 0: the copy is the only way back.
 
 - **`-e LOGNAME`** is required: the container's uid has no name in the image and the importer records who ran it. **`--user`** makes the report yours to read. **`</dev/null`** matters when the commands arrive on stdin (`ssh ... bash -s`).
 - Exit 0 means no rejected row and the totals match; anything else wrote nothing.
