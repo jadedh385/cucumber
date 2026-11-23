@@ -52,22 +52,28 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
   can't exceed stock; no cost fields.
 - **Gate focus:** G2 expiry and stock-guard tests.
 
-### U3.4 · Media formulation templates
-- **Size:** M · **Deps:** U0.9, U3.3
+### U3.4a · Media formulation: recipes and versions
+- **Size:** M · **Deps:** U0.6, U0.7, U0.9 · **Decisions:** D-35, D-36, D-37, D-38, D-39
 - **Source:** deck 02 "Media Formulations" (tier 1)
-- **Scope:** versioned templates for each media code: basal, PGRs, vitamins, other
-  components with amounts; target pH. Editing creates a new version.
-- **Acceptance:** existing codes `M001–M004, G001, G002, R001` each get a template;
-  old versions stay readable.
-- **Gate focus:** G5 Owner enters the real recipes.
+- **Scope:** each media code gets a recipe: a list of components, each with an amount
+  and unit; base medium; optional target pH; a free note. Editing writes a new version
+  with an in-use-from date; old versions stay readable. Tech, Supervisor and Admin edit
+  recipes and add components and units (lists start empty); Admin alone switches
+  codes off. No starting data is loaded.
+- **Acceptance:** no existing code, label or on/off state changes; every change is audited.
+- **Gate focus:** G2 version and permission tests (Read only refused).
 - **Unit files:** [spec (G0 signed off 2026-11-23)](units/u3.4-spec.md)
-- **Widened 2026-11-23 (Jade, D-35):** the team builds and improves media together: change
-  history, comments, results per medium from batch data, and Tech, Supervisor and Admin may
-  edit. Open at G0: D-36 to D-41 (D-38 may drop the U3.3 dependency). Likely size L, so G0
-  may split it (recipes, versions and permission first; comments and results second).
+
+### U3.4b · Media formulation: comments and results
+- **Size:** M · **Deps:** U3.4a · **Decisions:** D-40, D-41; D-24 (U5.1) for multiplication
+- **Scope:** append-only comments on a medium, tied to the version current when posted.
+  Contamination % per recipe version over its life, shown only from 5 batches, with stage
+  as a filter. Multiplication waits for U5.1.
+- **Gate focus:** G2 append-only tests; every figure traceable to its batches.
+- **Unit files:** [spec (G0 signed off 2026-11-23)](units/u3.4-spec.md)
 
 ### U3.5 · Media batch preparation
-- **Size:** L · **Deps:** U3.3, U3.4, U1.4 · **Decisions:** D-12
+- **Size:** L · **Deps:** U3.3, U3.4a, U1.4 · **Decisions:** D-12
 - **Source:** deck 02 "batch preparation logs" (tier 2)
 - **Scope:** prep log from a template: volume, lots consumed, measured pH, date,
   staff. Creates a prepared-media lot that subculture events can reference.
