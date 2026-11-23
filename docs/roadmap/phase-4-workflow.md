@@ -23,7 +23,7 @@
 - **Gate focus:** G2 idempotency test.
 
 ### U4.3 · Protocol definitions
-- **Size:** M · **Deps:** U0.9, U3.4 · **Decisions:** D-08
+- **Size:** M · **Deps:** U0.9, U3.4a · **Decisions:** D-08
 - **Source:** deck 03; Cucumber's own design (the *Protocol Tracking System
   Plan V.1* is shelved, D-08)
 - **Scope:** versioned protocols: ordered steps, data fields per step, wait

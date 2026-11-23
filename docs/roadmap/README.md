@@ -65,7 +65,7 @@ flowchart LR
 
 - **Critical path to MVP:** U0.1 → U0.2a → U0.2b → U0.7 → U1.1 → U1.3 → U1.4 → U1.5 / U1.6 → U1.10a → R1.
 - **Parallel after R1:** Phases 2, 3 and 5 can run side by side. Phase 4 needs
-  U2.2, U2.4, U3.3 and U3.4 first.
+  U2.2, U2.4, U3.3 and U3.4a first.
 - **Phase 6** units can start any time after R0; U6.3 and U6.5 wait for the data units.
 
 Release notes and version numbers: see [release-process.md](release-process.md).
@@ -93,7 +93,7 @@ A phase passes its release gate when **all its units are at G6** *and*:
 | Lineage Trees | U2.3 |
 | Subculture & Branching | U1.5 |
 | Acclimatization | U2.5 |
-| Media Formulations | U3.4, U3.5 |
+| Media Formulations | U3.4a, U3.4b, U3.5 |
 | Materials & Inventory | U3.3 |
 | Storage Locations | U0.9, U3.1 |
 | Supplier Contacts | U3.2 |
