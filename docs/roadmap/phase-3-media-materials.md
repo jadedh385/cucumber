@@ -60,6 +60,10 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 - **Acceptance:** existing codes `M001–M004, G001, G002, R001` each get a template;
   old versions stay readable.
 - **Gate focus:** G5 Owner enters the real recipes.
+- **Widened 2026-11-23 (Jade, D-35):** the team builds and improves media together: change
+  history, comments, results per medium from batch data, and Tech, Supervisor and Admin may
+  edit. Open at G0: D-36 to D-41 (D-38 may drop the U3.3 dependency). Likely size L, so G0
+  may split it (recipes, versions and permission first; comments and results second).
 
 ### U3.5 · Media batch preparation
 - **Size:** L · **Deps:** U3.3, U3.4, U1.4 · **Decisions:** D-12
