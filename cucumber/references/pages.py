@@ -18,7 +18,7 @@ from cucumber.references.reading import FIXED, Item, all_items
 # Every list, in the page's order (design §3): the enum's order.
 TITLES: dict[ListName, Promise] = {
     ListName.STAGES: gettext_lazy("Stages"),
-    ListName.MEDIA_CODES: gettext_lazy("Media codes"),
+    ListName.MEDIA_CODES: gettext_lazy("Media"),
     ListName.LOCATIONS: gettext_lazy("Locations"),
     ListName.GENERA: gettext_lazy("Genera"),
     ListName.CONTAINER_TYPES: gettext_lazy("Container types"),
@@ -87,7 +87,7 @@ def section(name: ListName) -> Section:
 
 
 def item_detail(name: ListName, found: Item) -> Detail:
-    """An item's page: its label, then `M001 · Media codes`, then the facts."""
+    """An item's page: its label, then `M001 · Media`, then the facts."""
     title = str(TITLES[name])
     return Detail(
         title=found.label,

@@ -216,8 +216,8 @@ def test_the_owner_may_switch_a_location_off_with_a_reason() -> None:
 
 # ------------------------------------------------- code formats (design §2.1)
 # Not yet on the lists, so each can be added.
-NEW_MEDIA_CODES = ["M01", "MS2", "ABCDEFGHIJ"]
-BAD_MEDIA_CODES = [
+VALID_MEDIA_CODES = ["M01", "MS2", "ABCDEFGHIJ"]
+INVALID_MEDIA_CODES = [
     "m001",  # a small letter
     "M0",  # one too few
     "M0000000001",  # 11 characters
@@ -247,20 +247,20 @@ def new_row(code: str) -> dict[str, object]:
 def test_python_and_the_samples_agree() -> None:
     """Python's `re.fullmatch` gives the same split the database is tried on."""
     for good, bad, pattern in [
-        (NEW_MEDIA_CODES, BAD_MEDIA_CODES, MEDIA_CODE_PATTERN),
+        (VALID_MEDIA_CODES, INVALID_MEDIA_CODES, MEDIA_CODE_PATTERN),
         (NEW_CONTAINER_CODES, BAD_CONTAINER_CODES, CONTAINER_TYPE_PATTERN),
     ]:
         assert [code for code in good if not re.fullmatch(pattern, code)] == []
         assert [code for code in bad if re.fullmatch(pattern, code)] == []
 
 
-@pytest.mark.parametrize("code", BAD_MEDIA_CODES)
+@pytest.mark.parametrize("code", INVALID_MEDIA_CODES)
 def test_a_media_code_that_doesnt_fit_is_refused_by_name(code: str) -> None:
     with refused_by("media_codes_code_format"), as_system():
         insert("media_codes", new_row(code), returning="code")
 
 
-@pytest.mark.parametrize("code", NEW_MEDIA_CODES)
+@pytest.mark.parametrize("code", VALID_MEDIA_CODES)
 def test_a_media_code_that_fits_is_accepted(code: str) -> None:
     with as_system():
         insert("media_codes", new_row(code), returning="code")

@@ -25,7 +25,7 @@ from cucumber.references.tests.support import switched_off
 pytestmark = pytest.mark.django_db
 
 STAGE_ORDER = ["S0", "P0", "P1", "P2", "A1", "P4"]
-MEDIA_ORDER = ["G001", "G002", "M001", "M002", "M003", "M004", "R001"]
+MEDIA_CODES_ORDER = ["G001", "G002", "M001", "M002", "M003", "M004", "R001"]
 CONTAINER_LABEL_ORDER = [
     "flask_250ml",  # 250 ml flask
     "pot_4in",  # 4-inch pot
@@ -60,7 +60,7 @@ def test_a1_sits_between_p2_and_p4() -> None:
 
 
 def test_media_codes_are_read_by_code() -> None:
-    assert codes(ListName.MEDIA_CODES) == MEDIA_ORDER
+    assert codes(ListName.MEDIA_CODES) == MEDIA_CODES_ORDER
 
 
 def test_genera_are_read_by_code() -> None:
