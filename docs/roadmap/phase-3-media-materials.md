@@ -56,8 +56,8 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 - **Size:** M · **Deps:** U0.6, U0.7, U0.9 · **Decisions:** D-35, D-36, D-37, D-38, D-39
 - **Source:** deck 02 "Media Formulations" (tier 1)
 - **Scope:** each media code gets a recipe: a list of components, each with an amount
-  and unit; base medium; optional target pH; a free note. Editing writes a new version
-  with an in-use-from date; old versions stay readable. Tech, Supervisor and Admin edit
+  and unit; base medium; optional target pH; a free note. Editing writes a new numbered
+  version; old versions stay readable and can be compared. Tech, Supervisor and Admin edit
   recipes and add components and units (lists start empty); Admin alone switches
   codes off. No starting data is loaded.
 - **Acceptance:** no existing code, label or on/off state changes; every change is audited.
@@ -66,7 +66,8 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 
 ### U3.4b · Media formulation: comments and results
 - **Size:** M · **Deps:** U3.4a · **Decisions:** D-40, D-41; D-24 (U5.1) for multiplication
-- **Scope:** append-only comments on a medium, tied to the version current when posted.
+- **Scope:** an "in use from" date on every version (AC19; a code's first version takes
+  its save date). Append-only comments on a medium, tied to the version current when posted.
   Contamination % per recipe version over its life, shown only from 5 batches, with stage
   as a filter. Multiplication waits for U5.1.
 - **Gate focus:** G2 append-only tests; every figure traceable to its batches.
