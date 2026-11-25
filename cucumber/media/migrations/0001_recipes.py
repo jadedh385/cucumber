@@ -37,7 +37,10 @@ RULES = [
 
 
 def refuse_while_rows(apps, schema_editor):  # noqa: ARG001 (Django's signature)
-    """Undo: a recipe is the history of a medium, and dropping it is no undo."""
+    """Undo: a recipe is the history of a medium, and dropping it is no undo.
+    Locked first, so a recipe being saved is waited for, then seen."""
+    with schema_editor.connection.cursor() as cursor:
+        cursor.execute(f"LOCK TABLE {VERSIONS}, {LINES} IN ACCESS EXCLUSIVE MODE")
     for table in (VERSIONS, LINES):
         with schema_editor.connection.cursor() as cursor:
             cursor.execute(f"SELECT EXISTS (SELECT 1 FROM {table})")  # noqa: S608

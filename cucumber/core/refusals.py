@@ -341,8 +341,14 @@ MESSAGES: dict[str, str] = {
         " letter, e.g. shopify."
     ),
     # U3.4a: a media item's key is made from its name (F7); this is the safety net.
+    "media_components_label_off": gettext_noop(
+        "That name is on the list but switched off. Ask an Admin to switch it on."
+    ),
     "media_components_code_format": gettext_noop(
         "A media item code is small letters, digits and _, starting with a letter."
+    ),
+    "media_units_label_off": gettext_noop(
+        "That name is on the list but switched off. Ask an Admin to switch it on."
     ),
     "media_units_code_format": gettext_noop(
         "A media item code is small letters, digits and _, starting with a letter."
@@ -426,14 +432,22 @@ class Refused(Exception):
 
     `rule` is the §7.1 name. `event_ids` lists the events the refusal is
     about, when there are any (e.g. the later events that block a void).
+    `row` is the index of the recipe row it is about, when it is about one.
     """
 
-    def __init__(self, rule: str, message: str, event_ids: Sequence[int] = ()) -> None:
+    def __init__(
+        self,
+        rule: str,
+        message: str,
+        event_ids: Sequence[int] = (),
+        row: int | None = None,
+    ) -> None:
         # Only the message: a printed refusal never shows the rule name.
         super().__init__(message)
         self.rule = rule
         self.message = message
         self.event_ids = tuple(event_ids)
+        self.row = row
 
 
 class PageRefused(PermissionDenied):

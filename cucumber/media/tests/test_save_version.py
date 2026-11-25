@@ -6,14 +6,16 @@ stub and the media tables don't exist.
 """
 
 import threading
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from django.contrib.auth.models import User
-from django.db import connection
+from django.db import connection, transaction
 
 from cucumber.accounts import permissions
 from cucumber.core import audit
@@ -26,6 +28,7 @@ from cucumber.core.tests.stock import (
 )
 from cucumber.core.tests.trail import audit_mark, audit_rows_since, only_row
 from cucumber.media import services
+from cucumber.media.models import NOTE_MAX
 from cucumber.media.services import RECIPE_MAX_LINES, Line, VersionSaved, save_version
 from cucumber.media.tests.support import (
     COMPONENTS,
@@ -47,6 +50,7 @@ from cucumber.media.tests.support import (
     switch_item_off,
     version_numbers,
 )
+from cucumber.references import labels
 from cucumber.references.lists import ListName
 from cucumber.references.tests.support import switched_off
 
@@ -615,3 +619,93 @@ def test_f1_two_first_saves_at_once_keep_one() -> None:
     assert 1 in answers
     assert "recipe_changed_meanwhile" in answers
     assert version_numbers(CODE) == [1]
+
+
+# ------------------------------------------------------------ G4 review fixes
+
+
+def test_g4_a_browser_s_line_breaks_are_stored_as_newlines(tech: User) -> None:
+    """A plain textarea post sends CRLF; it counts once against the limit."""
+    note = "a\r\nb" + "c" * (NOTE_MAX - 3)
+
+    first_version(tech, made=recipe(base="MS", note=note))
+
+    assert version_row(CODE, 1)[2] == note.replace("\r\n", "\n")
+
+
+@pytest.mark.parametrize(
+    ("field", "rule"),
+    [
+        ("base", "recipe_base_too_long"),
+        ("note", "recipe_note_too_long"),
+        ("reason", "recipe_reason_too_long"),
+    ],
+)
+def test_g4_a_huge_text_is_refused_before_it_is_normalised(
+    tech: User, monkeypatch: pytest.MonkeyPatch, field: str, rule: str
+) -> None:
+    """Normalising a long run of accent marks takes quadratic time."""
+
+    def short_only(form: str, text: str) -> str:
+        assert len(text) <= NOTE_MAX, "normalised before the length check"
+        return text
+
+    # The module's own name only: pytest itself normalises text.
+    monkeypatch.setattr(labels, "unicodedata", SimpleNamespace(normalize=short_only))
+    huge = "a" + "\u0301\u0316" * 20_000
+    parts = {"base": "", "note": "", "reason": "Why"} | {field: huge}
+    made = recipe(line("cmp_ba", "1"), base=parts["base"], note=parts["note"])
+
+    with nothing_written(), refused(rule):
+        save_version(tech, CODE, made, reason=parts["reason"], based_on=None)
+
+
+@pytest.mark.parametrize(
+    ("lines", "row"),
+    [
+        ((line("cmp_ba", "1"), line("cmp_naa", "")), 1),
+        ((line("cmp_ba", "1"), line("cmp_naa", "0")), 1),
+        ((line("cmp_ba", "1"), line("cmp_naa", "1"), line("cmp_ba", "2")), 2),
+        ((line("cmp_ba", "1"), line("cmp_nope", "1")), 1),
+    ],
+    ids=["incomplete", "amount", "repeated", "unknown"],
+)
+def test_g4_a_row_refusal_names_the_row(
+    tech: User, lines: tuple[services.Line, ...], row: int
+) -> None:
+    with pytest.raises(Refused) as caught:
+        first_version(tech, made=recipe(*lines))
+
+    assert caught.value.row == row
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("table", "code"), [(COMPONENTS, "cmp_ba"), (UNITS, MG_L)], ids=["part", "unit"]
+)
+def test_g4_an_item_switched_off_during_a_save_is_not_used(
+    table: str, code: str
+) -> None:
+    restore_media_rows()
+    tech = make_staff("tech_a", "tech")
+    off_but_open = threading.Event()
+
+    def switch_off_slowly() -> None:
+        try:
+            with transaction.atomic():
+                switch_item_off(table, code)
+                off_but_open.set()
+                time.sleep(1)
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=switch_off_slowly)
+    thread.start()
+    try:
+        assert off_but_open.wait(5)
+        with refused("recipe_item_off"):
+            first_version(tech, made=recipe(line("cmp_ba", "1")))
+    finally:
+        thread.join()
+
+    assert version_numbers(CODE) == []

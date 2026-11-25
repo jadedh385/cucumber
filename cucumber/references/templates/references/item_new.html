@@ -7,6 +7,6 @@
 {% block content %}
 <p class="mb-2"><a class="link" href="{% url 'lists' %}#{{ name }}">← {% translate "Lists" %}</a></p>
 <h1 class="text-2xl font-semibold">{% translate "Add" %} · {{ title }}</h1>
-<p class="mb-4 text-base-content/70">{% translate "A code is never changed or deleted." %}</p>
+{% if not key_made %}<p class="mb-4 text-base-content/70">{% translate "A code is never changed or deleted." %}</p>{% endif %}
 {% include "references/_add_form.html" %}
 {% endblock %}

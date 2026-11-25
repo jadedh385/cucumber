@@ -10,11 +10,14 @@ Constraint names (design §3.1, named at G2, see §13):
 `…_component_unique`, `…_position_unique`.
 """
 
+import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from django.core.management import call_command
+from django.db import connection, transaction
 
 from cucumber.core import expected
 from cucumber.core.tests.rows import (
@@ -421,3 +424,90 @@ def test_the_app_user_cannot_change_a_version_either(app_db: AppConnection) -> N
 
     refused_for_app(app_db, f"UPDATE {VERSIONS} SET reason = 'x'")  # noqa: S608
     refused_for_app(app_db, f"DELETE FROM {LINES}")  # noqa: S608
+
+
+# ------------------------------------------------------------ G4 review fixes
+
+
+@pytest.mark.django_db
+def test_g4_the_database_sets_a_version_s_save_time(author: int) -> None:
+    version = a_version(author, created_at="2020-01-01T00:00:00Z")
+
+    assert fetch_one(
+        f"SELECT created_at = now() FROM {VERSIONS} WHERE id = %s",  # noqa: S608
+        [version],
+    ) == (True,)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_g4_a_version_save_lets_an_event_reference_the_medium() -> None:
+    """`FOR NO KEY UPDATE`: a foreign-key check (`KEY SHARE`) is not held up."""
+    restore_media_rows()
+    by = make_staff("mali", "tech").pk
+    answers: list[object] = []
+
+    def key_share() -> None:
+        try:
+            with transaction.atomic():
+                run("SET LOCAL lock_timeout = '1s'")
+                answers.extend(
+                    fetch_all(
+                        "SELECT code FROM media_codes WHERE code = %s FOR KEY SHARE",
+                        [CODE],
+                    )
+                )
+        finally:
+            connection.close()
+
+    with transaction.atomic():
+        a_version(by)
+        thread = threading.Thread(target=key_share)
+        thread.start()
+        thread.join()
+
+    assert answers == [(CODE,)]
+
+
+@committing
+@pytest.mark.usefixtures("forward_again")
+def test_g4_media_undo_waits_for_a_recipe_being_saved() -> None:
+    restore_media_rows()
+    by = make_staff("mali", "tech").pk
+    written = threading.Event()
+
+    def save_slowly() -> None:
+        try:
+            with transaction.atomic():
+                a_version(by)
+                written.set()
+                time.sleep(1)
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=save_slowly)
+    thread.start()
+    try:
+        assert written.wait(5)
+        with pytest.raises(RuntimeError):
+            call_command("migrate", "media", "zero", verbosity=0)
+    finally:
+        thread.join()
+
+    assert count(VERSIONS) == 1
+
+
+@committing
+@pytest.mark.usefixtures("forward_again")
+def test_g4_a_refused_references_undo_keeps_the_lists_protected() -> None:
+    add_stock_items()
+    guards = (
+        "SELECT t.tgname FROM pg_trigger t WHERE t.tgrelid = %s::regclass"
+        " AND NOT t.tgisinternal ORDER BY 1"
+    )
+    before = fetch_all(guards, [COMPONENTS])
+
+    with pytest.raises(RuntimeError):
+        call_command("migrate", "references", "0012", verbosity=0)
+
+    assert before
+    assert fetch_all(guards, [COMPONENTS]) == before

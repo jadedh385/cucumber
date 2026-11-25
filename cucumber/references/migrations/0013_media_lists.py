@@ -24,7 +24,12 @@ HIDDEN_CLASS = importlib.import_module(
 
 
 def refuse_while_rows(apps, schema_editor):  # noqa: ARG001 (Django's signature)
-    """Undo: the lists hold items, and dropping them is no undo."""
+    """Undo: the lists hold items, and dropping them is no undo. Locked first,
+    so an add in progress is waited for, then seen."""
+    with schema_editor.connection.cursor() as cursor:
+        cursor.execute(
+            "LOCK TABLE media_components, media_units IN ACCESS EXCLUSIVE MODE"
+        )
     for table in ("media_components", "media_units"):
         with schema_editor.connection.cursor() as cursor:
             cursor.execute(f"SELECT EXISTS (SELECT 1 FROM {table})")  # noqa: S608

@@ -8,8 +8,9 @@ Steps, in order, nothing written before step 5:
 4. `database_refusals()` and `audited(by)`;
 5. lock the media code, check it is on and that `based_on` is still the
    latest version (F1);
-6. each row's component and unit active or carried over (F5); a save that
-   changes nothing is refused (F11);
+6. each row's component and unit active or carried over (F5), their rows
+   locked so none is switched off before the commit; a save that changes
+   nothing is refused (F11);
 7. insert the version, then its lines.
 
 `require` and `audited` are imported by name, so a test can replace them and
@@ -17,6 +18,8 @@ see that order (AC20).
 """
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -24,7 +27,7 @@ from django.contrib.auth.models import User
 
 from cucumber.accounts.permissions import Permission, require
 from cucumber.core.audit import audited
-from cucumber.core.refusals import database_refusals, refuse
+from cucumber.core.refusals import Refused, database_refusals, refuse
 from cucumber.media.models import (
     AMOUNT_MAX,
     BASE_MEDIUM_MAX,
@@ -137,7 +140,7 @@ def tidied(recipe: Recipe, reason: str) -> Tidied:
     )
     if not why:
         raise refuse("recipe_reason_missing")
-    rows = tuple(checked_row(line) for line in recipe.lines)
+    rows = tuple(checked_row(index, line) for index, line in enumerate(recipe.lines))
     check_rows(base, rows, recipe.lines)
     return Tidied(base, checked_ph(recipe.target_ph), note, why, rows)
 
@@ -148,16 +151,29 @@ def check_rows(base: str, rows: tuple[Row, ...], lines: tuple[Line, ...]) -> Non
         raise refuse("recipe_empty")
     if len(lines) > RECIPE_MAX_LINES:
         raise refuse("recipe_too_many_lines")
-    components = [component for component, _, _ in rows]
-    if len(set(components)) != len(components):
-        raise refuse("recipe_component_repeated")
+    seen: set[str] = set()
+    for index, (component, _, _) in enumerate(rows):
+        if component in seen:
+            with at_row(index):
+                raise refuse("recipe_component_repeated")
+        seen.add(component)
 
 
-def checked_row(line: Line) -> Row:
+@contextmanager
+def at_row(index: int) -> Iterator[None]:
+    """A refusal inside is about the recipe's row `index`."""
+    try:
+        yield
+    except Refused as refusal:
+        raise Refused(refusal.rule, refusal.message, row=index) from None
+
+
+def checked_row(index: int, line: Line) -> Row:
     """One row: all three parts, the amount as an exact decimal above 0."""
-    if not (line.component and line.amount and line.unit):
-        raise refuse("recipe_line_incomplete")
-    return (line.component, checked_amount(line.amount), line.unit)
+    with at_row(index):
+        if not (line.component and line.amount and line.unit):
+            raise refuse("recipe_line_incomplete")
+        return (line.component, checked_amount(line.amount), line.unit)
 
 
 def checked_amount(text: str) -> Decimal:
@@ -233,20 +249,27 @@ def posted_version(based_on: str | int | None) -> int | None:
 def check_items(rows: tuple[Row, ...], latest_rows: frozenset[Row]) -> None:
     """F5: a new row's component and unit are on their lists and switched on.
     A row carried over unchanged from the latest version is not checked again."""
-    fresh = [row for row in rows if row not in latest_rows]
+    fresh = [(index, row) for index, row in enumerate(rows) if row not in latest_rows]
     if not fresh:
         return
-    components = active_by_key(MediaComponent, {row[0] for row in fresh})
-    units = active_by_key(MediaUnit, {row[2] for row in fresh})
-    for component, _, unit in fresh:
-        check_item(components, component)
-        check_item(units, unit)
+    components = active_by_key(MediaComponent, {row[0] for _, row in fresh})
+    units = active_by_key(MediaUnit, {row[2] for _, row in fresh})
+    for index, (component, _, unit) in fresh:
+        with at_row(index):
+            check_item(components, component)
+            check_item(units, unit)
 
 
 def active_by_key(
     model: type[MediaComponent] | type[MediaUnit], keys: set[str]
 ) -> dict[str, bool]:
-    found = model.objects.filter(code__in={key for key in keys if storable(key)})
+    """Each key's state, its row locked until commit: a switch-off waits, or
+    this waits for it. Locked in key order, so two saves can't deadlock."""
+    found = (
+        model.objects.select_for_update(no_key=True)
+        .filter(code__in={key for key in keys if storable(key)})
+        .order_by("code")
+    )
     return dict(found.values_list("code", "active"))
 
 

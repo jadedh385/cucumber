@@ -618,3 +618,103 @@ def test_the_overview_reads_the_same_whatever_the_recipes(
         first_version(tech, code=code, made=MS_WITH_BA)
 
     assert queries_for(reader, MEDIA) == once
+
+
+# ------------------------------------------------------------ G4 review fixes
+
+
+def test_g4_a_plain_post_saves_a_note_of_two_lines(tech_client: Client) -> None:
+    response = post(tech_client, a_form(note="One\r\nTwo"))
+
+    assert response.status_code == 302
+    assert fetch_all("SELECT note FROM media_recipe_versions") == [("One\nTwo",)]
+
+
+def test_g4_a_switched_off_name_is_not_silently_added(tech_client: Client) -> None:
+    switched_off(ListName(COMPONENTS), "cmp_kinetin")
+    form = a_form(button="add_component", new_component="kinetin")
+
+    response = post(tech_client, form, htmx=True)
+
+    assert response.status_code == 422
+    assert "on the list but switched off" in words(response)
+    assert input_value(response, "new_component") == "kinetin"
+
+
+def test_g4_a_row_error_names_the_row_as_numbered_on_the_page(
+    tech_client: Client,
+) -> None:
+    """Row 2 is left blank, so the bad row is the third on the page."""
+    form = a_form(
+        row_1_component="",
+        row_1_amount="",
+        row_1_unit="",
+        row_2_component="cmp_naa",
+        row_2_amount="0",
+        row_2_unit=MG_L,
+    )
+
+    plain = post(tech_client, form)
+    htmx = post(tech_client, form, htmx=True)
+
+    for response in (plain, htmx):
+        assert "Row 3: The amount must be a number above 0" in words(response)
+        assert "Row 1" in words(response)  # the rows are numbered
+    assert htmx.get("HX-Reswap") == "outerHTML show:top"
+
+
+def test_g4_only_an_error_on_top_scrolls_the_page(tech_client: Client) -> None:
+    by_field = post(tech_client, a_form(reason=""), htmx=True)
+    more = post(tech_client, a_form(button="more_rows"), htmx=True)
+
+    assert by_field.get("HX-Reswap") is None
+    assert more.get("HX-Reswap") is None
+
+
+def test_g4_a_switched_off_item_kept_on_a_row_says_off_and_saves(
+    tech_client: Client, tech: User
+) -> None:
+    first_version(tech)
+    switched_off(ListName(COMPONENTS), "cmp_sugar")
+
+    page = tech_client.get(EDIT)
+    response = post(tech_client, a_form(based_on=1, target_ph="5.7"))
+
+    assert "Sugar (off)" in words(page)
+    assert selected(page, "row_1_component") == "cmp_sugar"
+    assert response.status_code == 302
+    assert version_numbers(CODE) == [1, 2]
+
+
+def test_g4_compare_shows_the_old_and_new_details(reader: Client, tech: User) -> None:
+    first_version(tech)  # base MS, pH 5.8, no note
+    save_next(
+        tech,
+        recipe(*MS_WITH_BA.lines, base="Half MS", ph="5.2", note="Autoclave"),
+        based_on=1,
+    )
+
+    shown = words(reader.get(f"{MEDIUM}compare/", {"a": "1", "b": "2"}))
+
+    assert "Base medium MS Half MS" in shown
+    assert "Target pH 5.8 5.2" in shown
+    assert "Note — Autoclave" in shown
+    assert "Nothing changed" not in shown
+
+
+@pytest.mark.parametrize("address", [MEDIUM, f"{MEDIUM}v/1/"])
+def test_g4_a_target_ph_of_zero_shows(reader: Client, tech: User, address: str) -> None:
+    first_version(tech, made=recipe(line("cmp_ba", "1"), ph="0"))
+
+    assert "Target pH 0.0" in words(reader.get(address))
+
+
+def test_g4_the_edit_page_reads_the_same_whatever_is_switched_off(
+    tech_client: Client, tech: User
+) -> None:
+    first_version(tech)
+    once = queries_for(tech_client, EDIT)
+    for key in ("cmp_ba", "cmp_sugar"):
+        switched_off(ListName(COMPONENTS), key)
+
+    assert queries_for(tech_client, EDIT) == once

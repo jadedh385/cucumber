@@ -52,6 +52,12 @@ class Posted:
         filled = tuple(row for row in self.rows if is_filled(row))
         return Recipe(self.base_medium, self.target_ph, self.note, filled)
 
+    def row_number(self, index: int) -> int:
+        """The number the page shows for the recipe's row `index`: the blank
+        rows left out of the recipe are counted here."""
+        filled = [at for at, row in enumerate(self.rows) if is_filled(row)]
+        return filled[index] + 1
+
 
 def read(post: Mapping[str, str]) -> Posted:
     """The page's post, as typed; a missing field is blank."""

@@ -527,12 +527,14 @@ U34_RECIPE_TABLES = (U34_VERSIONS, U34_LINES)
 U34_VERSION_AUDIT = Audited(U34_VERSIONS, "id")
 
 # BEFORE INSERT on the versions: the code's row is locked here too, so two
-# saves queue, and the number must be the code's highest + 1 (F1, F3).
+# saves queue (an event's foreign-key check doesn't wait), the number must be
+# the code's highest + 1 (F1, F3), and the save time is the database's.
 U34_IN_ORDER_BODY = """
 DECLARE
   latest integer;
 BEGIN
-  PERFORM 1 FROM public.media_codes WHERE code = NEW.media_code FOR UPDATE;
+  PERFORM 1 FROM public.media_codes
+    WHERE code = NEW.media_code FOR NO KEY UPDATE;
   SELECT coalesce(max(version_no), 0) INTO latest
     FROM public.media_recipe_versions WHERE media_code = NEW.media_code;
   IF NEW.version_no IS DISTINCT FROM latest + 1 THEN
@@ -541,6 +543,7 @@ BEGIN
       USING ERRCODE = 'restrict_violation',
             CONSTRAINT = 'media_recipe_versions_in_order';
   END IF;
+  NEW.created_at := now();
   RETURN NEW;
 END
 """

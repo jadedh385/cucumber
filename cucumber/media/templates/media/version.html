@@ -13,7 +13,7 @@
 <section class="card mt-6 bg-base-100 p-4 shadow-sm">
   <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
     <dt class="font-medium">{% translate "Base medium" %}</dt><dd>{{ version.base_medium|default:"—" }}</dd>
-    <dt class="font-medium">{% translate "Target pH" %}</dt><dd>{{ version.target_ph|default:"—" }}</dd>
+    <dt class="font-medium">{% translate "Target pH" %}</dt><dd>{{ version.target_ph|default_if_none:"—" }}</dd>
     {% if version.note %}<dt class="font-medium">{% translate "Note" %}</dt><dd class="whitespace-pre-line">{{ version.note }}</dd>{% endif %}
   </dl>
   {% if rows %}

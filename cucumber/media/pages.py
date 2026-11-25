@@ -9,6 +9,7 @@ from datetime import datetime
 
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from cucumber.core.dates import BANGKOK
 from cucumber.media.forms import Posted, plain
@@ -21,7 +22,7 @@ from cucumber.media.reading import (
     Version,
 )
 from cucumber.references.lists import ListName
-from cucumber.references.reading import Item, active_items, item
+from cucumber.references.reading import Item, all_items
 
 
 def saved_text(moment: datetime | None) -> str:
@@ -86,10 +87,34 @@ class ChangeRow:
 
 
 KIND_WORDS = {
-    LineChangeKind.ADDED: _("Added"),
-    LineChangeKind.REMOVED: _("Removed"),
-    LineChangeKind.CHANGED: _("Changed"),
+    LineChangeKind.ADDED: gettext_lazy("Added"),
+    LineChangeKind.REMOVED: gettext_lazy("Removed"),
+    LineChangeKind.CHANGED: gettext_lazy("Changed"),
 }
+
+
+@dataclass(frozen=True)
+class DetailRow:
+    name: str
+    before: str  # "" when there was none
+    after: str
+
+
+def detail_rows(old: Version, new: Version, found: Comparison) -> tuple[DetailRow, ...]:
+    """The base medium, target pH and note that changed, before and after."""
+
+    def ph(version: Version) -> str:
+        return "" if version.target_ph is None else str(version.target_ph)
+
+    details = (
+        (
+            found.base_medium_changed,
+            DetailRow(_("Base medium"), old.base_medium, new.base_medium),
+        ),
+        (found.target_ph_changed, DetailRow(_("Target pH"), ph(old), ph(new))),
+        (found.note_changed, DetailRow(_("Note"), old.note, new.note)),
+    )
+    return tuple(row for changed, row in details if changed)
 
 
 def change_rows(found: Comparison) -> tuple[ChangeRow, ...]:
@@ -117,38 +142,41 @@ class OptionRow:
 @dataclass(frozen=True)
 class EditRow:
     index: int
+    number: int  # as shown, and as a row error names it
     component_options: tuple[OptionRow, ...]
     amount: str
     unit_options: tuple[OptionRow, ...]
 
 
-def choices(
-    name: ListName, active: tuple[Item, ...], chosen: str
-) -> tuple[OptionRow, ...]:
-    """The active items of a media list, with the chosen one kept even when it
-    is switched off, so an old row still reads as it was (§5)."""
+def choices(items: dict[str, Item], chosen: str) -> tuple[OptionRow, ...]:
+    """The active items of a media list, with the chosen one kept and marked
+    when it is switched off, so an old row still reads as it was (§5)."""
     options = [OptionRow("", "", selected=chosen == "")]
     options += [
-        OptionRow(found.code, found.label, found.code == chosen) for found in active
+        OptionRow(found.code, found.label, found.code == chosen)
+        for found in items.values()
+        if found.active
     ]
-    if chosen and chosen not in {found.code for found in active}:
-        kept = item(name, chosen)
-        options.append(OptionRow(chosen, kept.label if kept else chosen, True))
+    kept = items.get(chosen)
+    if kept and not kept.active:
+        label = _("%(label)s (off)") % {"label": kept.label}
+        options.append(OptionRow(chosen, label, True))
+    elif chosen and not kept:
+        options.append(OptionRow(chosen, chosen, True))
     return tuple(options)
 
 
 def edit_rows(posted: Posted) -> tuple[EditRow, ...]:
     """The rows with their dropdowns; each list is read once, not once a row."""
-    components = active_items(ListName.MEDIA_COMPONENTS)
-    units = active_items(ListName.MEDIA_UNITS)
+    components = all_items(ListName.MEDIA_COMPONENTS)
+    units = all_items(ListName.MEDIA_UNITS)
     return tuple(
         EditRow(
             index=index,
-            component_options=choices(
-                ListName.MEDIA_COMPONENTS, components, row.component
-            ),
+            number=index + 1,
+            component_options=choices(components, row.component),
             amount=row.amount,
-            unit_options=choices(ListName.MEDIA_UNITS, units, row.unit),
+            unit_options=choices(units, row.unit),
         )
         for index, row in enumerate(posted.rows)
     )

@@ -22,7 +22,7 @@ from cucumber.core.refusals import MESSAGES
 from cucumber.core.tests.stock import make_staff
 from cucumber.core.tests.trail import NO_LONGER_USED
 from cucumber.references.forms import AddItemForm, LabelForm
-from cucumber.references.lists import ListName
+from cucumber.references.lists import LIST_RULES, ListName
 from cucumber.references.reading import item
 from cucumber.references.tests.support import (
     ADDABLE,
@@ -172,7 +172,9 @@ def test_an_add_page_is_no_store(owner: Client, name: ListName) -> None:
 
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
-    assert 'name="code"' in text(response) and 'name="label"' in text(response)
+    assert 'name="label"' in text(response)
+    # U3.4a G4: a list that makes its keys asks for the label alone.
+    assert ('name="code"' in text(response)) is not LIST_RULES[name].key_made
 
 
 def test_a_container_type_coded_new_has_its_own_page(owner: Client) -> None:

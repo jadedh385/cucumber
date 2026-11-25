@@ -167,7 +167,7 @@ def medium_compare(request: HttpRequest, code: str) -> HttpResponse:
     new = recipe_of(code, version_number(request.GET.get("b", "")))
     if old is None or new is None:
         raise Http404
-    found_changes = compare(old, new)
+    changes = compare(old, new)
     return render(
         request,
         COMPARE_PAGE,
@@ -175,16 +175,8 @@ def medium_compare(request: HttpRequest, code: str) -> HttpResponse:
             "medium": found,
             "old": old,
             "new": new,
-            "changes": pages.change_rows(found_changes),
-            "text_changed": [
-                label
-                for label, changed in (
-                    (_("Base medium"), found_changes.base_medium_changed),
-                    (_("Target pH"), found_changes.target_ph_changed),
-                    (_("Note"), found_changes.note_changed),
-                )
-                if changed
-            ],
+            "changes": pages.change_rows(changes),
+            "details": pages.detail_rows(old, new, changes),
         },
     )
 
@@ -226,12 +218,22 @@ def save_or_refuse(
             found,
             posted,
             errors={field: refusal.message} if field else {},
-            top=() if field else (refusal.message,),
+            top=() if field else (top_message(posted, refusal),),
             newest=refusal.rule == "recipe_changed_meanwhile",
             failed=True,
         )
     messages.success(request, _("Saved."))
     return redirect_to(request, reverse("medium", args=[found.code]))
+
+
+def top_message(posted: forms.Posted, refusal: Refused) -> str:
+    """The message shown on top, naming the row it is about."""
+    if refusal.row is None:
+        return refusal.message
+    return _("Row %(n)s: %(message)s") % {
+        "n": posted.row_number(refusal.row),
+        "message": refusal.message,
+    }
 
 
 def add_or_refuse(
@@ -288,6 +290,9 @@ def render_edit(
         "base_url": reverse("medium", args=[found.code]),
     }
     status = 422 if failed and is_htmx(request) else 200
-    if is_htmx(request):
-        return render(request, EDIT_FORM, context, status=status)
-    return render(request, EDIT_PAGE, context, status=status)
+    if not is_htmx(request):
+        return render(request, EDIT_PAGE, context, status=status)
+    response = render(request, EDIT_FORM, context, status=status)
+    if top:  # the message may be off screen, above the Save button
+        response["HX-Reswap"] = "outerHTML show:top"
+    return response

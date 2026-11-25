@@ -23,7 +23,7 @@ LABEL_RULES = {
     rule
     for name in map(ListName, EDITABLE_TABLES)
     for rule in (label_rule(name), unique_rule(name), f"{name.value}_label_chars")
-}
+} | {f"{name}_label_off" for name, rules in LIST_RULES.items() if rules.key_made}
 CODE_RULES = {
     *(rule for rules in LIST_RULES.values() for rule in rules.code_rules),
     *(f"{table}_pkey" for table in EDITABLE_TABLES),
@@ -33,8 +33,6 @@ CODE_HINTS = {
     ListName.GENERA: _("3 capital letters, e.g. PHL"),
     ListName.CONTAINER_TYPES: _("Small letters, digits and _, e.g. jiffy_pot"),
     ListName.SALE_CHANNELS: _("Small letters, digits and _, e.g. market_stall"),
-    ListName.MEDIA_COMPONENTS: _("Small letters, digits and _, e.g. cmp_ba"),
-    ListName.MEDIA_UNITS: _("Small letters, digits and _, e.g. unit_mg_l"),
 }
 
 
@@ -44,7 +42,8 @@ def label_field(name: ListName) -> forms.CharField:
 
 
 class AddItemForm(forms.Form):
-    """A new item's code and label (AC28)."""
+    """A new item's code and label (AC28); the label alone on a list that makes
+    its keys (U3.4a F7)."""
 
     REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
         **dict.fromkeys(CODE_RULES, "code"),
@@ -53,9 +52,10 @@ class AddItemForm(forms.Form):
 
     def __init__(self, name: ListName, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["code"] = forms.CharField(
-            label=_("Code"), required=False, strip=False, help_text=CODE_HINTS[name]
-        )
+        if not LIST_RULES[name].key_made:
+            self.fields["code"] = forms.CharField(
+                label=_("Code"), required=False, strip=False, help_text=CODE_HINTS[name]
+            )
         self.fields["label"] = label_field(name)
 
 

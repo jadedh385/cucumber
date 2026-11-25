@@ -13,6 +13,7 @@ Red until G3: `ListName` has no media lists, `add_named` is a stub,
 import hashlib
 import re
 import unicodedata
+from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth.models import User
@@ -23,6 +24,7 @@ from cucumber.core.audit import Reason
 from cucumber.core.tests.rows import fetch_one
 from cucumber.core.tests.stock import not_allowed, refused
 from cucumber.core.tests.trail import NO_LONGER_USED
+from cucumber.references import services
 from cucumber.references.lists import (
     EDITABLE_TABLES,
     LIST_RULES,
@@ -277,8 +279,8 @@ def test_an_add_never_switches_a_switched_off_item_back_on(
     code = add_named(tech, listed(name), "Kinetin").code
     switch_off(admin, listed(name), code, Reason(NO_LONGER_USED))
 
-    with refused(f"{name}_label_unique"):
-        add_named(tech, listed(name), "Kinetin")
+    with refused(f"{name}_label_off"):
+        add_named(tech, listed(name), "kinetin")
 
     assert active_of(name, code) is False
 
@@ -350,3 +352,60 @@ def test_f7_the_key_is_never_shown(admin: User, tech: User) -> None:
 def test_the_list_pages_stay_admin_only(tech: User) -> None:
     """§4.3: workers add from the recipe page; `/lists/` is still the Admin's."""
     assert client_of(tech).get(f"/lists/{COMPONENTS}/new-item/").status_code == 403
+
+
+# ------------------------------------------------------------ G4 review fixes
+
+
+@pytest.mark.parametrize("name", MEDIA_LISTS)
+def test_g4_a_name_freed_by_a_relabel_can_be_added_again(
+    admin: User, tech: User, name: str
+) -> None:
+    first = add_named(tech, listed(name), "Kinetin").code
+    edit_label(admin, listed(name), first, "Kinetin (old)")
+
+    again = add_named(tech, listed(name), "Kinetin").code
+
+    assert again != first
+    assert re.fullmatch(CODE_PATTERN, again)
+
+
+@pytest.mark.parametrize("name", MEDIA_LISTS)
+def test_g4_two_names_the_hash_cannot_tell_apart_both_fit(
+    tech: User, name: str
+) -> None:
+    """`casefold` merges these; the database's `lower()` keeps them apart."""
+    first = add_named(tech, listed(name), "Straße").code
+
+    assert add_named(tech, listed(name), "STRASSE").code != first
+
+
+@pytest.mark.parametrize("name", MEDIA_LISTS)
+def test_g4_a_huge_name_is_refused_before_it_is_normalised(
+    tech: User, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    def never(*args: object) -> str:
+        raise AssertionError("normalised before the length check")
+
+    # The module's own name only: pytest itself normalises text.
+    monkeypatch.setattr(services, "unicodedata", SimpleNamespace(normalize=never))
+
+    with refused(f"{name}_label_valid"):
+        add_named(tech, listed(name), "a" + "\u0301\u0316" * 20_000)
+
+
+@pytest.mark.parametrize("name", MEDIA_LISTS)
+def test_g4_the_admin_adds_by_name_alone(admin: User, name: str) -> None:
+    client = client_of(admin)
+    address = f"/lists/{name}/new-item/"
+
+    page = client.get(address).content.decode()
+    response = client.post(address, {"label": "Kinetin", "code": "typed_key"})
+
+    assert 'name="code"' not in page
+    assert "A code is never changed" not in page
+    code = str(
+        fetch_one(f"SELECT code FROM {name} WHERE label = 'Kinetin'")[0]  # noqa: S608
+    )
+    assert code == f"{PREFIX[name]}kinetin_{hash_of('Kinetin')}"
+    assert response["Location"] == f"/lists/{name}/{code}/"

@@ -294,7 +294,7 @@ FUNCTIONS: dict[str, tuple[Function, str]] = {
         BATCHES_0003,
     ),
     "cucumber_recipe_version_in_order": (
-        Function("51a9a806533bdc44aaee94cf1d03cb09", FIXED_SEARCH_PATH),
+        Function("819163b05daad6bbc215e9a475304cfc", FIXED_SEARCH_PATH),
         MEDIA_0001,
     ),
     "cucumber_recipe_line_with_version": (
