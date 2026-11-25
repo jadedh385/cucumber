@@ -64,6 +64,11 @@ def add_item(
     return Item(new_code, new_label, True)
 
 
+def add_named(by: User, name: ListName, label: str, *, via: str | None = None) -> Item:
+    """Add a media component or unit by its name; the key is made (U3.4a F7)."""
+    raise NotImplementedError("U3.4a G3")
+
+
 def edit_label(
     by: User, name: ListName, code: str, label: str, *, via: str | None = None
 ) -> Item:

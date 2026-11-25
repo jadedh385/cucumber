@@ -51,6 +51,10 @@ class ListRules:
     order: str  # "sort_order", "code", "label" or "fixed"
     # A dropdown reads `code · label` where staff use the code (U0.10a Q2).
     shows_code: bool = False
+    # U3.4a §4.3: a change checked by another matrix row, by its name (this
+    # module imports nothing from the apps); a change not named here needs
+    # `edit_reference_lists`. A tuple, so the rules stay hashable.
+    changed_by: tuple[tuple[Change, str], ...] = ()
 
 
 ALL_CHANGES = frozenset(Change)

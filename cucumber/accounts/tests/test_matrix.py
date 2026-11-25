@@ -43,6 +43,9 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.FIX_OWN_PLANT, {A, S, T}, Built.SERVICES),
     (Permission.ZOHO_LINK, {A}, Built.LATER),
     (Permission.EDIT_REFERENCE_LISTS, {A}, Built.SERVICES),
+    # U3.4a design §7: recipes, and adding to the three media lists.
+    (Permission.EDIT_MEDIA, {A, S, T}, Built.BOTH),
+    (Permission.VIEW_MEDIA, {A, S, T, R}, Built.PAGES),
     (Permission.SEE_ZOHO_REFS, {A}, Built.PAGES),  # U1.1: the plant page
     (Permission.SEE_EMPTY_BATCHES, {A, S}, Built.PAGES),  # U1.3 design §9
     (Permission.VIEW_DASHBOARDS, {A, S, T, R}, Built.LATER),
@@ -139,6 +142,7 @@ def test_no_role_may_only_use_its_own_account() -> None:
 def test_read_only_may_change_nothing() -> None:
     assert {row.permission for row in MATRIX if may(R, row.permission)} == {
         Permission.VIEW_PLANTS,  # U1.1: viewing, not changing
+        Permission.VIEW_MEDIA,  # U3.4a: reading recipes, not changing them
         Permission.VIEW_DASHBOARDS,
         Permission.OWN_ACCOUNT,
     }

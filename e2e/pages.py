@@ -33,6 +33,10 @@ ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {"/admin/", "/staff/", "/lists/"}
 EMPTY_LIST = {"/batches/empty/"}
 COUNT_SHEET = {"/batches/count/"}  # U1.7 Q1 a: a Home tile for Tech and above
 REVIEW_QUEUE = {"/review/"}  # U1.8 Q3 a: a Home tile for the reviewers
+# U3.4a G2 (Owner 2026-11-25): Media is a Home tile for every role, not a
+# menu item; a medium's page is the second tap, and Add a medium for workers.
+MEDIA = {"/media/", "/media/<code>/"}
+ADD_A_MEDIUM = {"/media/new/"}
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
 CHECKED = "Checked. Nothing was saved (practice page)."
@@ -80,13 +84,14 @@ def log_out(page: Page) -> None:
 
 def pages_for(role: Role | None) -> set[str]:
     # U1.3: the empty-but-open list is a tile on the reviewers' Home or Admin page.
+    worker = MEDIA | ADD_A_MEDIUM
     if role is Role.ADMIN:
-        return ADMIN_S_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE
+        return ADMIN_S_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | worker
     if role is Role.SUPERVISOR:
-        return WITH_A_ROLE_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE
+        return WITH_A_ROLE_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | worker
     if role is Role.TECH:
-        return WITH_A_ROLE_PAGES | COUNT_SHEET
-    return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES
+        return WITH_A_ROLE_PAGES | COUNT_SHEET | worker
+    return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES | MEDIA
 
 
 def is_staging(site_url: str) -> bool:
@@ -114,6 +119,7 @@ def page_kind(path: str) -> str:
     """One name for every person's, plant's and list item's page."""
     path = re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
     path = re.sub(r"^/plants/\d+/$", "/plants/<id>/", path)
+    path = re.sub(r"^/media/(?!new/)[^/]+/$", "/media/<code>/", path)
     path = re.sub(r"^/lists/[a-z_]+/new-item/$", "/lists/<list>/new-item/", path)
     return re.sub(
         r"^/lists/[a-z_]+/(?!new-item/)[^/]+/$", "/lists/<list>/<code>/", path

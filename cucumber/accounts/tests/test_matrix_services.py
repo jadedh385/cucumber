@@ -39,6 +39,7 @@ from cucumber.events.models import Event
 from cucumber.events.reviews import review
 from cucumber.events.services import close, correct, split, void
 from cucumber.ids.issuing import issue_next_sku
+from cucumber.media.services import Recipe, save_version
 from cucumber.plants.lifecycle import Move, change_status
 from cucumber.plants.services import (
     NewPlant,
@@ -49,7 +50,13 @@ from cucumber.plants.services import (
 )
 from cucumber.plants.tests.conftest import FROM_FOR, a_change
 from cucumber.references.lists import ListName
-from cucumber.references.services import add_item, edit_label, switch_off, switch_on
+from cucumber.references.services import (
+    add_item,
+    add_named,
+    edit_label,
+    switch_off,
+    switch_on,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -189,6 +196,12 @@ PROBES: dict[Permission, Probe] = {
     Permission.EDIT_REFERENCE_LISTS: Probe(
         lambda who, s, _: edit_label(who, ListName.MEDIA_CODES, "M001", "Half MS")
     ),
+    # U3.4a design §7: a first recipe needs no component, only a base medium.
+    Permission.EDIT_MEDIA: Probe(
+        lambda who, s, _: save_version(
+            who, "M001", Recipe("MS", "", "", ()), reason="First", based_on=None
+        )
+    ),
 }
 
 WRITTEN_TABLES = [
@@ -322,6 +335,17 @@ OTHER_WAYS_IN: dict[str, tuple[Permission, Probe]] = {
     "add_item": (
         Permission.EDIT_REFERENCE_LISTS,
         Probe(lambda who, s, _: add_item(who, ListName.GENERA, "XYZ", "Xyzia")),
+    ),
+    # U3.4a design §4.3: a worker adds to the three media lists.
+    "add_item media code": (
+        Permission.EDIT_MEDIA,
+        Probe(lambda who, s, _: add_item(who, ListName.MEDIA_CODES, "M777", "New")),
+    ),
+    "add_named component": (
+        Permission.EDIT_MEDIA,
+        Probe(
+            lambda who, s, _: add_named(who, ListName("media_components"), "Kinetin")
+        ),
     ),
     "switch_off": (
         Permission.EDIT_REFERENCE_LISTS,
