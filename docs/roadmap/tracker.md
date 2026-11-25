@@ -64,7 +64,7 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | U3.1 | Storage location hierarchy | M | | · | · | · | · | · | · | · |
 | U3.2 | Zoho vendor copy (read-only) | S | D-30, D-31 | · | · | · | · | · | · | · |
 | U3.3 | Materials & chemical lots | L | | · | · | · | · | · | · | · |
-| U3.4a | Media formulation templates: recipes, versions, permission | M | | 11-23 | · | · | · | · | · | · |
+| U3.4a | Media formulation templates: recipes, versions, permission | M | | 11-23 | 11-25 | · | · | · | · | · |
 | U3.4b | Media formulation templates: comments, results | M | U3.4a (D-24 for multiplication) | 11-23 | · | · | · | · | · | · |
 | U3.5 | Media batch preparation | L | D-12 | · | · | · | · | · | · | · |
 | **R3** | **Media & materials** | | | | | | | | | · |
