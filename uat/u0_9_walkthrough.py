@@ -434,7 +434,7 @@ def projections_ok() -> str:
     return "ok"
 
 
-def media_m004(admin: User, tech: User) -> None:
+def medium_m004(admin: User, tech: User) -> None:
     step("3 · Switch M004 off: new saves refused, old records and fixes go on")
     before = old_events()
     changes(
@@ -534,7 +534,7 @@ def main() -> None:
     start = audit_mark()
     writers(admin)
     refusals(admin, tech, switched_off)
-    media_m004(admin, tech)
+    medium_m004(admin, tech)
     genus_off(admin)
     tidy(admin)
     leftovers(start)
