@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from cucumber.core.audit import Reason
-from cucumber.core.tests.rows import as_system, fetch_all, update
+from cucumber.core.tests.rows import as_system, fetch_all, insert, update
 from cucumber.core.tests.trail import NO_LONGER_USED, audit_mark, audit_rows_since
 from cucumber.references.lists import EDITABLE_TABLES, ListName
 
@@ -23,6 +23,17 @@ SEEDED: dict[ListName, str] = {
     ListName.GENERA: "HYA",
     ListName.CONTAINER_TYPES: "magenta_box",
     ListName.SALE_CHANNELS: "shopify",  # U1.4a
+    # U3.4a: no media row is loaded by a migration (AC6); `seed_media_lists`
+    # makes these two of each before a test that needs them.
+    ListName.MEDIA_COMPONENTS: "cmp_seed",
+    ListName.MEDIA_UNITS: "unit_seed",
+}
+MEDIA_SEED_ROWS: dict[ListName, tuple[tuple[str, str], ...]] = {
+    ListName.MEDIA_COMPONENTS: (
+        ("cmp_seed", "Seed component"),
+        ("cmp_seed2", "Seed component two"),
+    ),
+    ListName.MEDIA_UNITS: (("unit_seed", "Seed unit"), ("unit_seed2", "Seed unit two")),
 }
 
 # The label column is `name` on genera only.
@@ -36,6 +47,8 @@ LABEL_RULE = {
     ListName.GENERA: "genera_name_valid",
     ListName.CONTAINER_TYPES: "container_types_label_valid",
     ListName.SALE_CHANNELS: "sale_channels_label_valid",
+    ListName.MEDIA_COMPONENTS: "media_components_label_valid",  # U3.4a
+    ListName.MEDIA_UNITS: "media_units_label_valid",  # U3.4a
 }
 
 # The lists that take a new code (design §3.1), with a code that fits each.
@@ -44,6 +57,8 @@ ADDABLE: dict[ListName, str] = {
     ListName.GENERA: "XYZ",
     ListName.CONTAINER_TYPES: "jiffy_pot",
     ListName.SALE_CHANNELS: "market_stall",
+    ListName.MEDIA_COMPONENTS: "cmp_new",  # U3.4a: an Admin's add by code
+    ListName.MEDIA_UNITS: "unit_new",  # U3.4a
 }
 
 # Lists whose items go off and on (stages, media, genera, container types).
@@ -53,10 +68,20 @@ SWITCHABLE = [
     ListName.GENERA,
     ListName.CONTAINER_TYPES,
     ListName.SALE_CHANNELS,
+    ListName.MEDIA_COMPONENTS,  # U3.4a
+    ListName.MEDIA_UNITS,  # U3.4a
 ]
 
 # The fixed lists, with a value from each.
 FIXED: dict[ListName, str] = {ListName.ACTIONS: "intake", ListName.COUNT_UNITS: "plant"}
+
+
+def seed_media_lists() -> None:
+    """Two items on each media list, written as System (U3.4a G3)."""
+    with as_system():
+        for name, rows in MEDIA_SEED_ROWS.items():
+            for code, label in rows:
+                insert(name.value, {"code": code, "label": label}, "code")
 
 
 def label_column(name: ListName) -> str:

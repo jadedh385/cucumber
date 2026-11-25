@@ -6,6 +6,9 @@ so a past migration never changes with this file.
 
 import unicodedata
 
+from cucumber.core.refusals import refuse
+from cucumber.references.lists import storable
+
 # Control, format (zero-width, direction marks), line and paragraph separators.
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})
 
@@ -24,3 +27,18 @@ def has_hidden_character(text: str) -> bool:
         char in BLANK_CHARACTERS or unicodedata.category(char) in HIDDEN_CATEGORIES
         for char in text
     )
+
+
+def checked_text(
+    text: str, *, max_length: int, too_long: str, hidden: str, newlines: bool = False
+) -> str:
+    """Free text as stored: NFC, trimmed, at most `max_length` characters, and no
+    hidden or control character (U3.4a §4.1). A newline is kept only when
+    `newlines` is set. Refused by rule name, with nothing written."""
+    cleaned = unicodedata.normalize("NFC", text).strip()
+    if len(cleaned) > max_length:
+        raise refuse(too_long)
+    kept = cleaned.replace("\n", "") if newlines else cleaned
+    if not storable(kept) or has_hidden_character(kept):
+        raise refuse(hidden)
+    return cleaned

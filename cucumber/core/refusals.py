@@ -340,6 +340,52 @@ MESSAGES: dict[str, str] = {
         "A sale channel code is small letters, digits and _, starting with a"
         " letter, e.g. shopify."
     ),
+    # U3.4a: a media item's key is made from its name (F7); this is the safety net.
+    "media_components_code_format": gettext_noop(
+        "A media item code is small letters, digits and _, starting with a letter."
+    ),
+    "media_units_code_format": gettext_noop(
+        "A media item code is small letters, digits and _, starting with a letter."
+    ),
+    # U3.4a design §6: the recipe rules.
+    "recipe_reason_missing": gettext_noop("Say why you are changing the recipe."),
+    "recipe_reason_too_long": gettext_noop(
+        "The reason is too long (500 characters at most)."
+    ),
+    "recipe_note_too_long": gettext_noop(
+        "The note is too long (1000 characters at most)."
+    ),
+    "recipe_base_too_long": gettext_noop(
+        "The base medium is too long (100 characters at most)."
+    ),
+    "recipe_text_chars": gettext_noop("That text has a character that can't be saved."),
+    "recipe_empty": gettext_noop("Add a base medium or at least one component."),
+    "recipe_too_many_lines": gettext_noop("A recipe can have 30 rows at most."),
+    "recipe_line_incomplete": gettext_noop(
+        "Each row needs a component, an amount and a unit."
+    ),
+    "recipe_amount_invalid": gettext_noop(
+        "The amount must be a number above 0 and up to 999,999, with up to 4 decimals."
+    ),
+    "recipe_component_repeated": gettext_noop(
+        "That component is listed twice. Use one row."
+    ),
+    "recipe_ph_invalid": gettext_noop(
+        "Target pH must be between 0 and 14, with one decimal."
+    ),
+    "recipe_item_off": gettext_noop(
+        "That component or unit is switched off. Pick another, or ask an Admin."
+    ),
+    "recipe_nothing_changed": gettext_noop(
+        "Nothing has changed from the current recipe. Nothing was saved."
+    ),
+    "recipe_changed_meanwhile": gettext_noop(
+        "Someone saved a new version while you were editing. Nothing was saved."
+        " Look at the new version, then change it again."
+    ),
+    "media_code_off": gettext_noop(
+        "That medium is switched off. Ask an Admin to switch it on first."
+    ),
     "genera_name_unique": gettext_noop("Another genus already has that name."),
     "list_item_unknown": gettext_noop("That choice isn't on the list. Choose another."),
     "list_item_inactive": gettext_noop("That choice is switched off. Choose another."),

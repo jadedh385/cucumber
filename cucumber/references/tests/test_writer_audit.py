@@ -403,18 +403,31 @@ def test_u34a_a_tech_adding_to_any_other_list_meets_the_admin_row_first(
 
 
 @pytest.mark.parametrize(
-    ("call", "rule"),
+    ("call", "rule", "row"),
     [
-        (lambda who: edit_label(who, ListName.ACTIONS, "intake", "X"), "list_fixed"),
-        (lambda who: add_item(who, M, "m777", "X"), "media_codes_code_format"),
-        (lambda who: switch_off(who, M, "M001", None), "reason_required"),
+        (
+            lambda who: edit_label(who, ListName.ACTIONS, "intake", "X"),
+            "list_fixed",
+            "edit_reference_lists",
+        ),
+        # U3.4a §4.3: a worker may add a media code, so its row is `edit_media`.
+        (
+            lambda who: add_item(who, M, "m777", "X"),
+            "media_codes_code_format",
+            "edit_media",
+        ),
+        (
+            lambda who: switch_off(who, M, "M001", None),
+            "reason_required",
+            "edit_reference_lists",
+        ),
     ],
 )
 def test_a_rule_checked_before_the_save_never_gets_as_far_as_audited(
-    admin: User, order: list[str], call: Callable[[User], object], rule: str
+    admin: User, order: list[str], call: Callable[[User], object], rule: str, row: str
 ) -> None:
     with pytest.raises(Refused) as refused:
         call(admin)
 
     assert refused.value.rule == rule
-    assert order == ["require edit_reference_lists"]
+    assert order == [f"require {row}"]

@@ -64,7 +64,7 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | U3.1 | Storage location hierarchy | M | | · | · | · | · | · | · | · |
 | U3.2 | Zoho vendor copy (read-only) | S | D-30, D-31 | · | · | · | · | · | · | · |
 | U3.3 | Materials & chemical lots | L | | · | · | · | · | · | · | · |
-| U3.4a | Media formulation templates: recipes, versions, permission | M | | 11-23 | 11-25 | · | · | · | · | · |
+| U3.4a | Media formulation templates: recipes, versions, permission | M | | 11-23 | 11-25 | 11-25 | · | · | · | · |
 | U3.4b | Media formulation templates: comments, results | M | U3.4a (D-24 for multiplication) | 11-23 | · | · | · | · | · | · |
 | U3.5 | Media batch preparation | L | D-12 | · | · | · | · | · | · | · |
 | **R3** | **Media & materials** | | | | | | | | | · |
@@ -394,3 +394,5 @@ Record every failed gate and every sign-off with notes.
 | 2026-11-23 | U3.4 / G0 | Passed, signed off by the Owner (2026-11-23) | [Spec](units/u3.4-spec.md): S1–S6, AC1–AC18. D-36 to D-41 resolved (workers add codes and components, Admin switches off; recipe versions by in-use-from date; component and unit lists staff-managed and empty; clean start, no data loaded; append-only comments, author-only anonymisation; contamination only, multiplication waits for U5.1). Split into U3.4a (recipes, versions, permission) and U3.4b (comments, results), size M each. Literature sources noted as an idea only. |
 | 2026-11-25 | U3.4 / G0 | Re-signed by the Owner (2026-11-25) | [Spec](units/u3.4-spec.md) Q10: the "in use from" date and its rules (old AC4) move from U3.4a to U3.4b as AC19; U3.4a keeps numbered, append-only versions. Each code's first version takes its save date; events before it show "no recipe yet". U3.5 and U4.3 are unaffected. |
 | 2026-11-25 | U3.4a / G1 | Passed, signed off by the Owner (2026-11-25) | [Design note](units/u3.4a-design.md). Architect, database and security reviews run and folded in. Open for U3.4b G1: how the date column is back-filled on an append-only table. |
+| 2026-11-25 | U3.4a / G2 | Passed, signed off by the Owner (2026-11-25) | [Tests](units/u3.4a-design.md#13-contracts-settled-at-g2-2026-11-25), written first in commit a0eb987: `media/tests` (save, readers, tables, pages), `references/tests/test_media_lists.py`, matrix and Home tile rows, and the e2e media journey. The contracts in §13 are the spec for G3. Next: G3 build to the same tests (GREEN) | Jade; Claude |
+| 2026-11-25 | U3.4a / G3 | In progress | Built to the G2 tests ([build notes](units/u3.4a-design.md#14-build-notes-g3-2026-11-25)): `media` app, `references` 0013–0014 and `media` 0001, two media lists, Media pages and Home tile. Local run on a scratch database: 7304 passed (unit and e2e), coverage 97.65 %, ruff, format and mypy clean. A few shared and e2e tests were changed, listed in the notes and for G4. Left: commit, push, green CI run, then G3 sign-off | Claude |

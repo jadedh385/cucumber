@@ -9,8 +9,10 @@ against the local live server only.
 Red until G3: no `/media/` pages.
 """
 
+import re
+
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from cucumber.accounts.permissions import Role
 from cucumber.media.tests.support import restore_media_rows
@@ -39,6 +41,10 @@ def field(name: str) -> str:
     return f"main [name={name}]"
 
 
+def option(page: Page, name: str, label: str) -> Locator:
+    return page.locator(f"main [name={name}] option", has_text=label)
+
+
 def button(page: Page, value: str) -> None:
     tap(page, page.locator(f"main button[name=button][value={value}]"))
 
@@ -49,21 +55,25 @@ def test_a_tech_writes_a_recipe_changes_it_and_compares(
     page = as_tech
     page.goto(f"{site_url}/")
     tap(page, page.locator("main").get_by_role("link", name="Media"))  # Home tile
+    expect(page).to_have_url(f"{site_url}/media/")  # then read its layout
     fits_one_hand(page)
 
     tap(page, page.get_by_role("link", name=CODE))
     expect(page.get_by_text("No recipe yet")).to_be_visible()
     fits_one_hand(page)
     tap(page, page.get_by_role("link", name="Change recipe"))
+    expect(page).to_have_url(re.compile(rf"/media/{CODE}/edit/$"))
     fits_one_hand(page)
 
     page.locator(field("base_medium")).fill("MS")
     page.locator(field("target_ph")).fill("5.8")
     page.locator(field("new_component")).fill("Zeatin")
     button(page, "add_component")
+    expect(option(page, "row_0_component", "Zeatin")).to_have_count(1)  # swapped in
     expect(page.locator(field("base_medium"))).to_have_value("MS")
     page.locator(field("new_unit")).fill("µmol/L")
     button(page, "add_unit")
+    expect(option(page, "row_0_unit", "µmol/L")).to_have_count(1)
     expect(page.locator(field("target_ph"))).to_have_value("5.8")
 
     page.locator(field("row_0_component")).select_option(label="Zeatin")
@@ -71,6 +81,7 @@ def test_a_tech_writes_a_recipe_changes_it_and_compares(
     page.locator(field("row_0_unit")).select_option(label="µmol/L")
     page.locator(field("reason")).fill("First recipe")
     page.locator(field("reason")).press("Enter")  # Enter never saves (F9)
+    expect(page.locator(field("row_5_component"))).to_have_count(1)  # 3 more rows
     expect(page.get_by_text("Current recipe")).to_have_count(0)
     button(page, "save")
 

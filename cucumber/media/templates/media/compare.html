@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  What changed between two versions (U3.4a AC3): each changed row marked in
+  words (Added, Removed, Changed), and the base medium, pH and note if they
+  changed. Never cached.
+{% endcomment %}
+{% block title %}{{ medium.code }} · {% translate "Compare" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'medium' medium.code %}">← {{ medium.code }} · {{ medium.label }}</a></p>
+<h1 class="text-2xl font-semibold">{% translate "Compare" %}</h1>
+<p class="mt-1 text-base-content/70">{% blocktranslate with a=old.version_no b=new.version_no %}Version {{ a }} and version {{ b }}{% endblocktranslate %}</p>
+{% if text_changed %}<p class="mt-3">{% translate "Also changed:" %} {{ text_changed|join:", " }}.</p>{% endif %}
+{% if changes %}
+<table class="table mt-4">
+  <thead><tr><th scope="col">{% translate "Component" %}</th><th scope="col">{% translate "Change" %}</th><th scope="col">{% translate "Before" %}</th><th scope="col">{% translate "After" %}</th></tr></thead>
+  <tbody>{% for row in changes %}<tr><td>{{ row.component }}</td><td>{{ row.change }}</td><td>{{ row.before|default:"—" }}</td><td>{{ row.after|default:"—" }}</td></tr>{% endfor %}</tbody>
+</table>
+{% elif not text_changed %}
+<p class="mt-4">{% translate "Nothing changed in the recipe." %}</p>
+{% endif %}
+{% endblock %}

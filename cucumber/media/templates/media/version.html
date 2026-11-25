@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  One old version, read only (U3.4a AC3): its recipe as it was saved, with a
+  link to compare it with the current version. Never cached.
+{% endcomment %}
+{% block title %}{{ medium.code }} · {% blocktranslate with n=version.version_no %}Version {{ n }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'medium' medium.code %}">← {{ medium.code }} · {{ medium.label }}</a></p>
+<h1 class="text-2xl font-semibold">{% blocktranslate with n=version.version_no %}Version {{ n }}{% endblocktranslate %}</h1>
+<p class="mt-1 text-sm text-base-content/70">{{ saved }} · {{ version.saved_by }}</p>
+<p class="mt-2">{{ version.reason }}</p>
+
+<section class="card mt-6 bg-base-100 p-4 shadow-sm">
+  <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
+    <dt class="font-medium">{% translate "Base medium" %}</dt><dd>{{ version.base_medium|default:"—" }}</dd>
+    <dt class="font-medium">{% translate "Target pH" %}</dt><dd>{{ version.target_ph|default:"—" }}</dd>
+    {% if version.note %}<dt class="font-medium">{% translate "Note" %}</dt><dd class="whitespace-pre-line">{{ version.note }}</dd>{% endif %}
+  </dl>
+  {% if rows %}
+  <table class="table mt-3">
+    <thead><tr><th scope="col">{% translate "Component" %}</th><th scope="col">{% translate "Amount" %}</th><th scope="col">{% translate "Unit" %}</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><td>{{ row.component }}</td><td>{{ row.amount }}</td><td>{{ row.unit }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</section>
+<p class="mt-4"><a class="link" href="{{ compare_href }}">{% translate "Compare with current" %}</a></p>
+{% endblock %}

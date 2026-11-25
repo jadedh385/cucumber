@@ -40,7 +40,7 @@ HTMX = {"HX-Request": "true"}
 SAVED = "Saved."
 SECTIONS = [
     "stages", "media_codes", "locations", "genera", "container_types",
-    "sale_channels",
+    "sale_channels", "media_components", "media_units",
 ]  # fmt: skip
 FIXED_SECTIONS = ["actions", "count_units"]
 NOT_ADDABLE = ["stages", "locations", "actions", "count_units", "nonsense"]

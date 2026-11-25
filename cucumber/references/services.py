@@ -16,6 +16,7 @@ see that order (AC20). A call that changes nothing saves nothing, so the audit
 trigger writes no row, and the item comes back as it is.
 """
 
+import hashlib
 import re
 import unicodedata
 from collections.abc import Callable
@@ -34,6 +35,9 @@ from cucumber.references.labels import has_hidden_character
 from cucumber.references.lists import (
     LABEL_MAX_LENGTH,
     LIST_RULES,
+    MEDIA_KEY_HASH,
+    MEDIA_KEY_LETTERS,
+    MEDIA_KEY_PREFIX,
     Change,
     ListName,
     ListRules,
@@ -66,7 +70,33 @@ def add_item(
 
 def add_named(by: User, name: ListName, label: str, *, via: str | None = None) -> Item:
     """Add a media component or unit by its name; the key is made (U3.4a F7)."""
-    raise NotImplementedError("U3.4a G3")
+    allowed(by, name, Change.ADD)
+    new_label = checked_label(name, label)
+    new_code = made_key(name, new_label)
+    with database_refusals(), audited(by, via=via):
+        # No row has the empty key, so the check excludes nothing: a made key
+        # equal to a taken label's key is refused as taken (`…_label_unique`).
+        check_label_free(name, "", new_label)
+        if manager(name).filter(code=new_code).exists():
+            raise refuse(f"{name.value}_pkey")
+        manager(name).create(code=new_code, **{label_column(name): new_label})
+    return Item(new_code, new_label, True)
+
+
+def made_key(name: ListName, label: str) -> str:
+    """The key of a media item named `label` (F7).
+
+    Readable letters come from the NFKC, case-folded name; a hash of the
+    NFC, case-folded name keeps two names that read alike apart (`2,4-D`,
+    `2-4-D`). Not secret: it only has to be unique and fit the code check.
+    """
+    folded = unicodedata.normalize("NFKC", label).casefold()
+    readable = re.sub(r"[^a-z0-9]+", "_", folded).strip("_")
+    letters = readable[:MEDIA_KEY_LETTERS].rstrip("_")
+    digest = hashlib.sha256(unicodedata.normalize("NFC", label).casefold().encode())
+    return (
+        f"{MEDIA_KEY_PREFIX[name.value]}{letters}_{digest.hexdigest()[:MEDIA_KEY_HASH]}"
+    )
 
 
 def edit_label(
@@ -134,9 +164,11 @@ def switched(
 
 
 def allowed(by: User, name: ListName, change: Change) -> ListRules:
-    """Steps 1 and 2: the Admin, then a change this list takes."""
-    require(by, Permission.EDIT_REFERENCE_LISTS)
+    """Steps 1 and 2: the matrix row for this change, then a change this list
+    takes. A change not named in `changed_by` needs the Admin (U3.4a §4.3)."""
     rules = LIST_RULES[name]
+    row = dict(rules.changed_by).get(change, Permission.EDIT_REFERENCE_LISTS)
+    require(by, Permission(row))
     if change not in rules.allowed:
         raise refuse(rules.refused_as)
     return rules
