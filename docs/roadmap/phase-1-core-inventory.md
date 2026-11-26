@@ -161,3 +161,14 @@ Until then purchased plants are accepted and listed as "Zoho link missing" but s
   import at a time; take `LOCK TABLE plants, batches, events IN SHARE ROW
   EXCLUSIVE MODE` at the start of the import's transaction (the app's lock
   order) so it waits instead of deadlocking ([U0.8 design §16](units/u0.8-design.md#16-g4-review-2026-10-24)).
+
+---
+
+### U1.11 · Correct a batch's container
+- **Size:** S · **Deps:** U1.3, U0.7, U0.9 · **Status:** parked (listed 2026-11-26), not started
+- **Source:** Owner, 2026-11-26: a batch was created with the wrong container and had history before it was seen
+- **Scope:** change a batch's container type to fix a mistake, keeping its entries; record old, new,
+  who, when and why. Supervisor, Admin, and the worker who created it within 10 minutes;
+  required free-text reason. Real repotting is out of scope.
+- **Acceptance:** draft in the [spec notes](units/u1.11-spec.md), with open questions Q4–Q8.
+- **Gate focus:** G2 permission and 10-minute tests, audit row with a note and no reason code.
