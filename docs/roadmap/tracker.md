@@ -41,6 +41,7 @@ Mark each cell with the sign-off date (e.g. `10-14`) when the gate passes.
 | U1.9 | Zoho reference link (moved to Phase 3, with U3.2) | S | T-4 | · | · | · | · | · | · | · |
 | U1.10a | V.2 data migration: importer and dry run | L | T-1, T-5 | 11-19 | 11-19 | 11-19 | 11-20 | 11-20 | 11-22 | 11-22 |
 | U1.10b | V.2 data migration: production load | S | U1.10a | 11-22 | 11-22 | 11-22 | 11-22 | 11-22 | 11-22 | 11-22 |
+| U1.11 | Correct a batch's container (parked) | S | | · | · | · | · | · | · | · |
 | **R1** | **MVP go-live** | | D-10 | | | | | | | · |
 
 ## Phase 2 — Lab depth
@@ -394,3 +395,4 @@ Record every failed gate and every sign-off with notes.
 | 2026-11-23 | U3.4 / G0 | Passed, signed off by the Owner (2026-11-23) | [Spec](units/u3.4-spec.md): S1–S6, AC1–AC18. D-36 to D-41 resolved (workers add codes and components, Admin switches off; recipe versions by in-use-from date; component and unit lists staff-managed and empty; clean start, no data loaded; append-only comments, author-only anonymisation; contamination only, multiplication waits for U5.1). Split into U3.4a (recipes, versions, permission) and U3.4b (comments, results), size M each. Literature sources noted as an idea only. |
 | 2026-11-25 | U3.4 / G0 | Re-signed by the Owner (2026-11-25) | [Spec](units/u3.4-spec.md) Q10: the "in use from" date and its rules (old AC4) move from U3.4a to U3.4b as AC19; U3.4a keeps numbered, append-only versions. Each code's first version takes its save date; events before it show "no recipe yet". U3.5 and U4.3 are unaffected. |
 | 2026-11-25 | U3.4a / G1 | Passed, signed off by the Owner (2026-11-25) | [Design note](units/u3.4a-design.md). Architect, database and security reviews run and folded in. Open for U3.4b G1: how the date column is back-filled on an append-only table. |
+| 2026-11-26 | U1.11 / G0 | Listed | New unit, parked for later: a batch created with the wrong container cannot be fixed without voiding and re-entering its history. Owner decided: mistake fixes only; Supervisor, Admin, and the worker who created it within 10 minutes; required free-text reason. [Spec notes](units/u1.11-spec.md) hold the code findings, draft AC1–AC7 and open questions Q4–Q8. G0 not started for sign-off; no code written | Jade; Claude |
