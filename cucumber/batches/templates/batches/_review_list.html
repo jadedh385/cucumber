@@ -26,7 +26,7 @@
     {% endfor %}
   </ul>
   {% for row in rows %}<input type="hidden" name="all_on_page" value="{{ row.operation_id }}">{% endfor %}
-  {% if page_links %}<nav class="mt-4 flex flex-wrap items-center gap-2" aria-label="{% translate 'Pages' %}">{% for number, url in page_links %}<a class="btn btn-outline min-h-11" href="{{ url }}">{{ number }}</a>{% endfor %}</nav>{% endif %}
+  {% if page_links %}<nav class="mt-4 flex flex-wrap items-center gap-2" aria-label="{% translate 'Pages' %}">{% for number, url in page_links %}<a class="btn btn-outline min-h-11 min-w-11" href="{{ url }}">{{ number }}</a>{% endfor %}</nav>{% endif %}
   <div class="sticky bottom-0 mt-4 flex flex-wrap gap-2 bg-base-100 py-2">
     <button type="submit" name="mark" value="ticked" class="btn btn-primary min-h-11">{% translate "Mark ticked checked" %}</button>
     <button type="submit" name="mark" value="all" class="btn btn-outline min-h-11" hx-confirm="{% blocktranslate count n=rows|length %}Mark all {{ n }} entry on this page checked?{% plural %}Mark all {{ n }} entries on this page checked?{% endblocktranslate %}">{% blocktranslate with n=rows|length %}Mark all on this page checked ({{ n }}){% endblocktranslate %}</button>

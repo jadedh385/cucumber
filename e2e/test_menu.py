@@ -15,6 +15,7 @@ from cucumber.media.tests.support import restore_media_rows
 from e2e.conftest import E2E_PASSWORD
 from e2e.pages import (
     DESKTOP,
+    ONLY_WITH_DATA,
     ROLES,
     pages_for,
     pages_within_two_taps,
@@ -68,7 +69,10 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     if role is Role.ADMIN and site_url.startswith("https://"):
         # staging has plants_add on (U1.1 G5) and real plants to open
         expected = expected | {"/plants/new/", "/plants/<id>/"}
-    assert set(pages_within_two_taps(page, site_url)) == expected
+    reached = set(pages_within_two_taps(page, site_url))
+    if site_url.startswith("https://"):  # only the Admin runs there
+        reached -= ONLY_WITH_DATA  # staging may or may not have them
+    assert reached == expected
 
 
 def test_a_desktop_has_a_side_menu_and_no_bottom_bar(
