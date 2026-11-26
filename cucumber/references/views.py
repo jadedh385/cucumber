@@ -35,10 +35,16 @@ from cucumber.references.forms import (
     SwitchOffForm,
     SwitchOnForm,
 )
-from cucumber.references.lists import Change, ListName
+from cucumber.references.lists import LIST_RULES, Change, ListName
 from cucumber.references.pages import can, item_url
 from cucumber.references.reading import TABLES, Item, item
-from cucumber.references.services import add_item, edit_label, switch_off, switch_on
+from cucumber.references.services import (
+    add_item,
+    add_named,
+    edit_label,
+    switch_off,
+    switch_on,
+)
 
 EDIT = Permission.EDIT_REFERENCE_LISTS
 ITEM_PAGE = "references/item.html"
@@ -62,8 +68,10 @@ def item_of(list_name: str, code: str) -> tuple[ListName, Item]:
 
 
 def refused_on(form: ListForm, refusal: Refused) -> None:
-    """Under its field (escaped), or on top of the form."""
-    form.add_error(form.REFUSAL_FIELDS.get(refusal.rule), refusal.message)
+    """Under its field (escaped), or on top of the form: a rule with no field,
+    or a field this form leaves out (a made key has no Code box)."""
+    field = form.REFUSAL_FIELDS.get(refusal.rule)
+    form.add_error(field if field in form.fields else None, refusal.message)
 
 
 # ------------------------------------------------------------- the Lists page
@@ -83,21 +91,27 @@ def lists(request: HttpRequest) -> HttpResponse:
 @never_cache
 @require_http_methods(["GET", "POST"])
 def list_item_new(request: HttpRequest, list_name: str) -> HttpResponse:
-    """Add a media code, genus or container type (AC28)."""
+    """Add an item to a list (AC28)."""
     name = editable(list_name)
     if not can(name, Change.ADD):
         raise Http404
     form = AddItemForm(name, request.POST if request.method == "POST" else None)
-    context = {"name": name, "title": pages.TITLES[name], "form": form}
+    key_made = LIST_RULES[name].key_made
+    context = {
+        "name": name,
+        "title": pages.TITLES[name],
+        "form": form,
+        "key_made": key_made,
+    }
     if request.method != "POST":
         return render(request, ADD_PAGE, context)
     if form.is_valid():
         try:
-            added = add_item(
-                signed_in_user(request),
-                name,
-                form.cleaned_data["code"],
-                form.cleaned_data["label"],
+            by, label = signed_in_user(request), form.cleaned_data["label"]
+            added = (
+                add_named(by, name, label)
+                if key_made
+                else add_item(by, name, form.cleaned_data["code"], label)
             )
         except Refused as refusal:
             refused_on(form, refusal)

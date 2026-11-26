@@ -16,24 +16,29 @@ see that order (AC20). A call that changes nothing saves nothing, so the audit
 trigger writes no row, and the item comes back as it is.
 """
 
+import hashlib
 import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import replace
+from itertools import count
 from typing import Any
 
 from django.contrib.auth.models import User
-from django.db.models import Value
+from django.db.models import Model, QuerySet, Value
 from django.db.models.functions import Lower
 
 from cucumber.accounts.permissions import Permission, require
 from cucumber.core.audit import Reason, audited, require_reason
 from cucumber.core.refusals import database_refusals, refuse
 from cucumber.ids.reading import ID_KINDS
-from cucumber.references.labels import has_hidden_character
+from cucumber.references.labels import far_too_long, has_hidden_character
 from cucumber.references.lists import (
     LABEL_MAX_LENGTH,
     LIST_RULES,
+    MEDIA_KEY_HASH,
+    MEDIA_KEY_LETTERS,
+    MEDIA_KEY_PREFIX,
     Change,
     ListName,
     ListRules,
@@ -62,6 +67,46 @@ def add_item(
         check_label_free(name, new_code, new_label)
         manager(name).create(code=new_code, **{label_column(name): new_label})
     return Item(new_code, new_label, True)
+
+
+def add_named(by: User, name: ListName, label: str, *, via: str | None = None) -> Item:
+    """Add a media component or unit by its name; the key is made (U3.4a F7)."""
+    allowed(by, name, Change.ADD)
+    new_label = checked_label(name, label)
+    with database_refusals(), audited(by, via=via):
+        check_name_not_off(name, new_label)
+        # No row has the empty key, so the check excludes nothing.
+        check_label_free(name, "", new_label)
+        new_code = free_key(name, new_label)
+        manager(name).create(code=new_code, **{label_column(name): new_label})
+    return Item(new_code, new_label, True)
+
+
+def free_key(name: ListName, label: str) -> str:
+    """The first made key no item holds. A relabelled item keeps its key, and
+    case folding merges some names the label index keeps apart."""
+    keys = (made_key(name, label, attempt) for attempt in count())
+    return next(key for key in keys if not manager(name).filter(code=key).exists())
+
+
+def made_key(name: ListName, label: str, attempt: int = 0) -> str:
+    """The key of a media item named `label` (F7).
+
+    Readable letters come from the NFKC, case-folded name; a hash of the
+    NFC, case-folded name keeps two names that read alike apart (`2,4-D`,
+    `2-4-D`). `attempt` above 0 changes the hash, for a key already held. Not
+    secret: it only has to be unique and fit the code check.
+    """
+    folded = unicodedata.normalize("NFKC", label).casefold()
+    readable = re.sub(r"[^a-z0-9]+", "_", folded).strip("_")
+    letters = readable[:MEDIA_KEY_LETTERS].rstrip("_")
+    hashed = unicodedata.normalize("NFC", label).casefold()
+    if attempt:
+        hashed = f"{hashed}\n{attempt}"  # no label holds a newline
+    digest = hashlib.sha256(hashed.encode())
+    return (
+        f"{MEDIA_KEY_PREFIX[name.value]}{letters}_{digest.hexdigest()[:MEDIA_KEY_HASH]}"
+    )
 
 
 def edit_label(
@@ -129,9 +174,11 @@ def switched(
 
 
 def allowed(by: User, name: ListName, change: Change) -> ListRules:
-    """Steps 1 and 2: the Admin, then a change this list takes."""
-    require(by, Permission.EDIT_REFERENCE_LISTS)
+    """Steps 1 and 2: the matrix row for this change, then a change this list
+    takes. A change not named in `changed_by` needs the Admin (U3.4a §4.3)."""
     rules = LIST_RULES[name]
+    row = dict(rules.changed_by).get(change, Permission.EDIT_REFERENCE_LISTS)
+    require(by, Permission(row))
     if change not in rules.allowed:
         raise refuse(rules.refused_as)
     return rules
@@ -155,6 +202,8 @@ def checked_code(rules: ListRules, code: str) -> str:
 def checked_label(name: ListName, label: str) -> str:
     """Step 3: the label in NFC, trimmed, is not blank, at most 100 characters
     as stored, and holds no hidden or control character (U0.10b AC33)."""
+    if far_too_long(label, LABEL_MAX_LENGTH):
+        raise refuse(label_rule(name))
     text = unicodedata.normalize("NFC", label).strip()
     if not text or len(text) > LABEL_MAX_LENGTH or not storable(text):
         raise refuse(label_rule(name))
@@ -196,9 +245,21 @@ def check_label_free(name: ListName, code: str, label: str) -> None:
     not a full case fold (`Straße` and `STRASSE`, `σ` and `ς` stay apart);
     move to an ICU collation if lists hold such.
     """
-    folded = manager(name).annotate(folded=Lower(label_column(name)))
-    if folded.filter(folded=Lower(Value(label))).exclude(code=code).exists():
+    if labelled(name, label).exclude(code=code).exists():
         raise refuse(unique_rule(name))
+
+
+def check_name_not_off(name: ListName, label: str) -> None:
+    """A name held by a switched-off item says so: adding it would do nothing
+    the person can see (U3.4a G4)."""
+    if labelled(name, label).filter(active=False).exists():
+        raise refuse(f"{name.value}_label_off")
+
+
+def labelled(name: ListName, label: str) -> QuerySet[Model]:
+    """The items with this label in any letter case."""
+    folded = manager(name).annotate(folded=Lower(label_column(name)))
+    return folded.filter(folded=Lower(Value(label)))
 
 
 def save(name: ListName, code: str, changes: dict[str, Any]) -> None:

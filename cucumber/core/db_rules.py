@@ -512,6 +512,69 @@ U14_SWITCH_OFFS = tuple(
 )
 U14_TRUNCATE_NOTICED = U14_REFERENCE_LISTS
 
+# U3.4a design §3.1–§3.2: the two media lists (references 0013–0014) and the
+# recipe tables (media 0001). Kept apart from U09_* and U14_*, as 0011 does.
+U34_REFERENCE_LISTS = ("media_components", "media_units")
+U34_AUDITED = tuple(Audited(table, "code") for table in U34_REFERENCE_LISTS)
+U34_SWITCH_OFFS = tuple(
+    SwitchOff(table, "active", (("false", "archive"),)) for table in U34_REFERENCE_LISTS
+)
+U34_TRUNCATE_NOTICED = U34_REFERENCE_LISTS
+
+U34_VERSIONS = "media_recipe_versions"
+U34_LINES = "media_recipe_lines"
+U34_RECIPE_TABLES = (U34_VERSIONS, U34_LINES)
+U34_VERSION_AUDIT = Audited(U34_VERSIONS, "id")
+
+# BEFORE INSERT on the versions: the code's row is locked here too, so two
+# saves queue (an event's foreign-key check doesn't wait), the number must be
+# the code's highest + 1 (F1, F3), and the save time is the database's.
+U34_IN_ORDER_BODY = """
+DECLARE
+  latest integer;
+BEGIN
+  PERFORM 1 FROM public.media_codes
+    WHERE code = NEW.media_code FOR NO KEY UPDATE;
+  SELECT coalesce(max(version_no), 0) INTO latest
+    FROM public.media_recipe_versions WHERE media_code = NEW.media_code;
+  IF NEW.version_no IS DISTINCT FROM latest + 1 THEN
+    RAISE EXCEPTION 'version % of % must be %', NEW.version_no, NEW.media_code,
+      latest + 1
+      USING ERRCODE = 'restrict_violation',
+            CONSTRAINT = 'media_recipe_versions_in_order';
+  END IF;
+  NEW.created_at := now();
+  RETURN NEW;
+END
+"""
+
+# BEFORE INSERT on the lines: only into a version this transaction created,
+# so an old version never gains a row (AC2).
+U34_WITH_VERSION_BODY = """
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.media_recipe_versions v
+     WHERE v.id = NEW.version_id AND v.created_at = now()
+  ) THEN
+    RAISE EXCEPTION 'a line joins only the version saved in its own transaction'
+      USING ERRCODE = 'restrict_violation',
+            CONSTRAINT = 'media_recipe_lines_with_version';
+  END IF;
+  RETURN NEW;
+END
+"""
+
+U34_FUNCTIONS = {
+    "cucumber_recipe_version_in_order": U34_IN_ORDER_BODY,
+    "cucumber_recipe_line_with_version": U34_WITH_VERSION_BODY,
+}
+
+
+def recipe_insert_rule(table: str, rule: str, function: str) -> Sql:
+    """A BEFORE INSERT rule on a recipe table, named `<table>_<rule>` (U3.4a §3.1)."""
+    return _trigger(table, rule, "BEFORE INSERT", function)
+
+
 # BEFORE INSERT OR UPDATE; TG_ARGV[0] is the rule, the rest are the columns.
 OWNER_ONLY_BODY = """
 BEGIN

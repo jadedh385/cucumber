@@ -160,6 +160,13 @@ PAGE_ROWS = {
     "staff_new_password": Permission.MANAGE_USERS,
     "staff_role": Permission.MANAGE_USERS,
     "staff_unlock": Permission.MANAGE_USERS,
+    # U3.4a design §5: reading is for everyone, changing for workers.
+    "media": Permission.VIEW_MEDIA,
+    "medium": Permission.VIEW_MEDIA,
+    "medium_version": Permission.VIEW_MEDIA,
+    "medium_compare": Permission.VIEW_MEDIA,
+    "medium_new": Permission.EDIT_MEDIA,
+    "medium_edit": Permission.EDIT_MEDIA,
     # U0.10b §11: the six list pages, Admin only.
     **dict.fromkeys(
         [

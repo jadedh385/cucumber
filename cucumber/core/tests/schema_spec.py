@@ -7,6 +7,15 @@ TABLE_COLUMNS = {
     "locations": {"code", "label", "active"},
     "container_types": {"code", "label", "active"},  # U0.9
     "sale_channels": {"code", "label", "active"},  # U1.4a §3.2
+    "media_components": {"code", "label", "active"},  # U3.4a §3.2
+    "media_units": {"code", "label", "active"},  # U3.4a §3.2
+    "media_recipe_versions": {  # U3.4a §3.1
+        "id", "media_code", "version_no", "base_medium", "target_ph", "note",
+        "reason", "created_by", "created_at",
+    },
+    "media_recipe_lines": {
+        "id", "version_id", "position", "component", "amount", "unit",
+    },
     "reasons": {"code", "label", "applies_to", "active"},
     "vendors": {"zoho_contact_id", "name", "active", "synced_at"},
     "plants": {
@@ -108,7 +117,8 @@ REFERENCE_TABLES = [
     "genera", "stages", "media_codes", "locations", "reasons", "container_types",
     "sale_channels",  # U1.4a §3.2
 ]  # fmt: skip
-NO_DELETE_TABLES = ["plants", "batches", "vendors", *REFERENCE_TABLES]
+MEDIA_LISTS = ["media_components", "media_units"]  # U3.4a §3.2
+NO_DELETE_TABLES = ["plants", "batches", "vendors", *REFERENCE_TABLES, *MEDIA_LISTS]
 
 TRIGGER_NAMES = (
     ["plant_sku_static", "events_recorded_at_now"]
@@ -123,6 +133,7 @@ TRIGGER_NAMES = (
 # every rule above it.
 NULLABLE_COLUMNS = {
     "stages": {"sort_order", "default_subculture_days"},
+    "media_recipe_versions": {"target_ph"},  # U3.4a §3.1: no pH is a recipe
     "plants": {"sku", "source", "source_note", "vendor_id", "zoho_ref",
                "min_saleable_qty"},
     "plant_status_changes": {"sku_assigned", "reason"},

@@ -13,6 +13,7 @@ from cucumber.batches import review_views as reviews
 from cucumber.batches import subculture_views as subcultures
 from cucumber.batches import views as batches
 from cucumber.core.views import health, practice
+from cucumber.media import views as media
 from cucumber.plants import views as plants
 from cucumber.plants.converters import MoveConverter
 from cucumber.references import views as references
@@ -148,4 +149,15 @@ urlpatterns = [
         references.list_item_on,
         name="list_item_on",
     ),
+    # U3.4a §5: media recipes. `new/` before `<code>/`, so it is not a code.
+    path("media/", media.index, name="media"),
+    path("media/new/", media.medium_new, name="medium_new"),
+    path("media/<str:code>/", media.medium, name="medium"),
+    path(
+        "media/<str:code>/v/<int:version_no>/",
+        media.medium_version,
+        name="medium_version",
+    ),
+    path("media/<str:code>/compare/", media.medium_compare, name="medium_compare"),
+    path("media/<str:code>/edit/", media.medium_edit, name="medium_edit"),
 ]

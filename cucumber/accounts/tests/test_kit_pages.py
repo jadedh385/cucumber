@@ -38,8 +38,10 @@ TILES = {
     # U1.3: the empty-but-open list is a tile for the reviewers, not a menu item.
     # U1.7 Q1 a: the count sheet is a tile for Tech and above, not a menu item.
     # U1.8 Q3 a: the review queue is a tile for the reviewers, not a menu item.
+    # U3.4a G2 (Owner 2026-11-25): Media is a tile for every role, not a menu item.
     Role.ADMIN: {
         "/plants/",
+        "/media/",
         "/admin/",
         "/batches/empty/",
         "/batches/count/",
@@ -49,14 +51,15 @@ TILES = {
     },
     Role.SUPERVISOR: {
         "/plants/",
+        "/media/",
         "/batches/empty/",
         "/batches/count/",
         "/review/",
         "/practice/",
         "/account/",
     },
-    Role.TECH: {"/plants/", "/batches/count/", "/practice/", "/account/"},
-    Role.READ_ONLY: {"/plants/", "/practice/", "/account/"},
+    Role.TECH: {"/plants/", "/media/", "/batches/count/", "/practice/", "/account/"},
+    Role.READ_ONLY: {"/plants/", "/media/", "/practice/", "/account/"},
     None: {"/practice/", "/account/"},
 }
 

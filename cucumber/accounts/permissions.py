@@ -51,6 +51,9 @@ class Permission(StrEnum):
     FIX_OWN_PLANT = "fix_own_plant"
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
+    # U3.4a design §7
+    EDIT_MEDIA = "edit_media"
+    VIEW_MEDIA = "view_media"
     SEE_ZOHO_REFS = "see_zoho_refs"
     SEE_EMPTY_BATCHES = "see_empty_batches"  # U1.3 design §9
     VIEW_DASHBOARDS = "view_dashboards"
@@ -185,6 +188,13 @@ MATRIX: tuple[Row, ...] = (
         ADMIN_ONLY,
         built=Built.SERVICES,
     ),
+    Row(
+        Permission.EDIT_MEDIA,
+        "Edit media recipes; add media codes, components and units",
+        WORKERS,
+        built=Built.BOTH,
+    ),
+    Row(Permission.VIEW_MEDIA, "View media and recipes", EVERY_ROLE, built=Built.PAGES),
     Row(
         Permission.SEE_ZOHO_REFS,
         "See Zoho references",

@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  One medium (U3.4a §5, AC1, AC3): its current recipe, its versions, and for a
+  worker on an On medium "Change recipe". Room is left under the versions for
+  U3.4b's comments and results. Never cached.
+{% endcomment %}
+{% block title %}{{ medium.code }} · {{ medium.label }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'media' %}">← {% translate "Media" %}</a></p>
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold">{{ medium.code }} · {{ medium.label }} <span class="badge">{% if medium.active %}{% translate "On" %}{% else %}{% translate "Off" %}{% endif %}</span></h1>
+  {% if medium.active and "edit_media" in allowed %}<a class="btn btn-primary" href="{% url 'medium_edit' medium.code %}">{% translate "Change recipe" %}</a>{% endif %}
+</div>
+
+<section class="card mt-6 bg-base-100 p-4 shadow-sm">
+  <h2 class="text-lg font-semibold">{% translate "Current recipe" %}</h2>
+  {% if current %}
+  <p class="mt-1 text-sm text-base-content/70">{% blocktranslate with n=current.version_no date=current_saved by=current.saved_by %}Version {{ n }} · saved {{ date }} · by {{ by }}{% endblocktranslate %}</p>
+  <dl class="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
+    <dt class="font-medium">{% translate "Base medium" %}</dt><dd>{{ current.base_medium|default:"—" }}</dd>
+    <dt class="font-medium">{% translate "Target pH" %}</dt><dd>{{ current.target_ph|default_if_none:"—" }}</dd>
+    {% if current.note %}<dt class="font-medium">{% translate "Note" %}</dt><dd class="whitespace-pre-line">{{ current.note }}</dd>{% endif %}
+  </dl>
+  {% if rows %}
+  <table class="table mt-3">
+    <thead><tr><th scope="col">{% translate "Component" %}</th><th scope="col">{% translate "Amount" %}</th><th scope="col">{% translate "Unit" %}</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><td>{{ row.component }}</td><td>{{ row.amount }}</td><td>{{ row.unit }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% else %}
+  <p class="mt-1">{% translate "No recipe yet." %}</p>
+  {% endif %}
+</section>
+
+{% if versions %}
+<section class="mt-6">
+  <h2 class="mb-2 text-lg font-semibold">{% translate "Versions" %}</h2>
+  <ol class="flex flex-col gap-2">
+    {% for version, saved, version_href, compare_href in versions %}
+    <li class="card bg-base-100 p-3 shadow-sm">
+      <a class="link font-medium" href="{{ version_href }}">{% blocktranslate with n=version.version_no %}Version {{ n }}{% endblocktranslate %}</a>
+      <span class="text-sm text-base-content/70">· {{ saved }} · {{ version.saved_by }}</span>
+      <p class="mt-1">{{ version.reason }}</p>
+      {% if version.version_no != current.version_no %}<a class="link text-sm" href="{{ compare_href }}">{% translate "Compare" %}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+{% endblock %}

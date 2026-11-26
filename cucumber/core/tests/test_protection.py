@@ -14,6 +14,7 @@ import pytest
 
 from cucumber.core.tests.rows import (
     AppConnection,
+    as_system,
     db_now,
     fetch_all,
     fetch_one,
@@ -74,6 +75,12 @@ APP_GRANTS: dict[str, set[str]] = (
     }
     | FLAG_GRANTS
     | ACCOUNT_GRANTS
+    # U3.4a §3.1: the recipe tables are added to and read, never changed or deleted
+    # (the triggers say so; test_recipe_tables.py checks them).
+    | {
+        "media_recipe_versions": {"SELECT", "INSERT"},
+        "media_recipe_lines": {"SELECT", "INSERT"},
+    }
 )
 
 # A harmless column to "update" on each insert-only table.
@@ -124,6 +131,9 @@ def one_row_everywhere(user: int, reviewer: int, plant: int) -> None:
     batch = make_batch(plant, user)
     make_review(make_event(batch, user, "count", counted_qty=0), reviewer)
     make_vendor()
+    with as_system():  # U3.4a: no migration loads a media component or unit
+        insert("media_components", {"code": "cmp_ba", "label": "BA"}, "code")
+        insert("media_units", {"code": "unit_mg_l", "label": "mg/L"}, "code")
     audit = {
         "actor_id": user,
         "at": db_now(),

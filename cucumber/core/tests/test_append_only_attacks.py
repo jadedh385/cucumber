@@ -298,6 +298,17 @@ def app_writes(table: str, staff: int) -> list[str]:
         "sale_channels": [  # U1.4a §3.2
             "UPDATE sale_channels SET label = 'Shopify shop' WHERE code = 'shopify'"
         ],
+        "media_components": [  # U3.4a §3.2
+            "UPDATE media_components SET label = 'Glycine' WHERE code = 'cmp_ba'"
+        ],
+        "media_units": [
+            "UPDATE media_units SET label = 'mg per L' WHERE code = 'unit_mg_l'"
+        ],
+        "media_recipe_versions": [  # U3.4a §3.1: a new version, never a change
+            "INSERT INTO media_recipe_versions"
+            f" (media_code, version_no, base_medium, reason, created_by)"
+            f" VALUES ('M001', 1, 'MS', 'First', {staff})"
+        ],
         "reasons": [
             "UPDATE reasons SET label = 'Wrong batch!' WHERE code = 'void_wrong_batch'"
         ],
@@ -323,6 +334,9 @@ def committed_set_up() -> int:
     run("INSERT INTO auth_group (name) VALUES ('tech') ON CONFLICT DO NOTHING")
     with as_system():
         restore_reference_rows()
+        # U3.4a: no migration loads a media component or unit.
+        insert("media_components", {"code": "cmp_ba", "label": "BA"}, "code")
+        insert("media_units", {"code": "unit_mg_l", "label": "mg/L"}, "code")
         staff = make_user("gene")
         make_batch(make_plant(staff), staff)
         insert(
