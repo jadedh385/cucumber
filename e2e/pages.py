@@ -37,6 +37,9 @@ REVIEW_QUEUE = {"/review/"}  # U1.8 Q3 a: a Home tile for the reviewers
 # menu item; a medium's page is the second tap, and Add a medium for workers.
 MEDIA = {"/media/", "/media/<code>/"}
 ADD_A_MEDIUM = {"/media/new/"}
+# Two taps away only while there is something to open: an entry waiting for
+# review (U1.8), an open batch at 0 (U1.3). Staging may have either.
+ONLY_WITH_DATA = {"/events/<id>/", "/events/<id>/correct/", "/batches/<id>/close/"}
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
 CHECKED = "Checked. Nothing was saved (practice page)."
@@ -116,7 +119,8 @@ def sign_in_as(
 
 # ------------------------------------------------------------- AC6 taps
 def page_kind(path: str) -> str:
-    """One name for every person's, plant's and list item's page."""
+    """One name for every person's, plant's, batch's, entry's and list item's page."""
+    path = re.sub(r"^/(batches|events)/\d+/", r"/\1/<id>/", path)
     path = re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
     path = re.sub(r"^/plants/\d+/$", "/plants/<id>/", path)
     path = re.sub(r"^/media/(?!new/)[^/]+/$", "/media/<code>/", path)
