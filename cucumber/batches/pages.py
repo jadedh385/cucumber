@@ -16,7 +16,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
-from cucumber.batches.services import EmptyBatch
+from cucumber.batches.services import EmptyBatch, medium_of
 from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
 from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
 from cucumber.core.refusals import Refused, refuse
@@ -26,7 +26,9 @@ from cucumber.events.projection import count_differences
 from cucumber.ids.formats import batch_full_name, batch_short_name, plant_id
 from cucumber.plants.models import Plant, PlantStatus
 from cucumber.references.fixed import count_words
+from cucumber.references.lists import ListName
 from cucumber.references.models import Stage
+from cucumber.references.reading import item
 
 WHEN_FORMAT = "%Y-%m-%d %H:%M"
 NOON = time(12)
@@ -147,6 +149,18 @@ def batch_facts(batch: Batch) -> Detail:
         ),
         facts=tuple(facts),
     )
+
+
+def medium_link(batch: Batch) -> tuple[str, str] | None:
+    """`M009 · Banana mix` and its recipe page, or None with no medium."""
+    code = medium_of(batch)
+    medium = item(ListName.MEDIA_CODES, code) if code else None
+    if medium is None:
+        return None
+    name = medium.code
+    if medium.label != medium.code:
+        name = f"{medium.code} · {medium.label}"
+    return name, reverse("medium", args=[medium.code])
 
 
 def difference_text(difference: int) -> str:
