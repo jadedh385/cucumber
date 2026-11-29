@@ -124,7 +124,7 @@ implementation.
    passed **G4**. It may enter **G6** only when every dependency has passed **G6**.
 2. **Decisions:** a blocking decision must be Resolved before the unit exits **G0**.
 3. **Failure:** a failed gate returns the unit to the gate named above, and the
-   failure is recorded in the gate log ([tracker.md](tracker.md#gate-log)).
+   failure is recorded in the phase's [gate log](tracker.md#gate-log).
 4. **No skipping.** Small units still pass every gate; the evidence is just shorter.
 5. **Phase release gates** (R0–R6, see [README](README.md#phase-release-gates))
    apply *on top of* unit gates.
