@@ -157,7 +157,8 @@ def batch_facts(batch: Batch) -> Detail:
         Fact(_("Status"), status_text(batch)),
         Fact(
             _("Started by"),
-            f"{who_text(batch.created_by)}, {when_text(batch.created_at)}",
+            f"{who_text(batch.created_by)},",
+            moment=when_text(batch.created_at),
         ),
         *([Fact(_("Closed"), when_text(batch.closed_at))] if batch.closed_at else []),
     ]
