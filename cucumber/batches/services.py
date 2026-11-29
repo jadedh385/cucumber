@@ -14,6 +14,7 @@ from django.db.models import Max, OuterRef, Subquery
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.refusals import refuse
 from cucumber.events.models import Action, Event
+from cucumber.events.projection import current_medium
 from cucumber.events.services import NewBatch, NewEvent, Saved, save_operation
 from cucumber.events.writing import checked_free_note
 from cucumber.ids.issuing import lock_plants
@@ -116,6 +117,23 @@ def check_start_reads(start: Start, plant_status: str | None) -> None:
     # a batch at all and are refused in their own words by `take_new_batches`.
     if is_blank_nursery and plant_status == PlantStatus.PORTFOLIO:
         raise refuse("batch_blank_stage_collection_only")
+
+
+# Their units leave the parent as they are, so with no medium of their own
+# they are on the parent's.
+ON_PARENTS_MEDIUM = (BatchOrigin.SPLIT, BatchOrigin.QUARANTINE)
+
+
+def medium_of(batch: Batch) -> str | None:
+    """The batch's medium code, else None; a Split or Quarantine batch with none
+    of its own has its parent's, however far up that is."""
+    found: Batch | None = batch
+    while found is not None:
+        code = current_medium(Event.objects.effective_events(found.pk))
+        if code or found.origin not in ON_PARENTS_MEDIUM:
+            return code
+        found = found.parent_batch
+    return None
 
 
 @dataclass(frozen=True)

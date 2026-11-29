@@ -7,6 +7,7 @@
 {% block content %}
 <p class="mb-2"><a class="link" href="{{ plant_url }}">← {{ plant_label }}</a></p>
 {% include "kit/detail.html" %}
+<p class="mt-4">{% if medium %}{% translate "Medium" %}: <a class="link inline-flex min-h-11 items-center" href="{{ medium.1 }}">{{ medium.0 }}</a>{% else %}{% translate "No medium assigned." %}{% endif %}</p>
 {% if parent %}<p class="mt-4">{% translate "Parent" %}: <a class="link" href="{{ parent.1 }}">{{ parent.0 }}</a></p>{% endif %}
 {% if children %}<p class="mt-2">{% translate "Children" %}: {% for name, url in children %}<a class="link" href="{{ url }}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 <div class="mt-6 flex flex-wrap gap-2">

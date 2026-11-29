@@ -287,6 +287,7 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
     )
     context = {
         "detail": pages.batch_facts(found),
+        "medium": pages.medium_link(found),
         "plant_url": reverse("plant", args=[found.plant_id]),
         "plant_label": label_of(found.plant),
         "parent": parent and (pages.name_of(parent), pages.batch_url(parent.pk)),
