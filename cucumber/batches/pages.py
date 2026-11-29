@@ -16,9 +16,17 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
-from cucumber.batches.services import EmptyBatch, medium_of
+from cucumber.batches.services import EmptyBatch, media_of
 from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
-from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
+from cucumber.core.kit import (
+    Column,
+    Detail,
+    Empty,
+    Fact,
+    Row,
+    Table,
+    item_text,
+)
 from cucumber.core.refusals import Refused, refuse
 from cucumber.events.entries import LogEntry, Outcome
 from cucumber.events.models import Action, Event, EventReview
@@ -111,6 +119,21 @@ def status_text(batch: Batch) -> str:
 # ------------------------------------------------------------- the batch page
 
 
+def medium_fact(batch: Batch) -> Fact:
+    """`M009 · Banana mix`, the code linked to its recipe page; `—` with none."""
+    code = media_of([batch])[batch.pk]
+    medium = item(ListName.MEDIA_CODES, code) if code else None
+    if medium is None:
+        return Fact(_("Medium"), "—")
+    words = item_text(ListName.MEDIA_CODES, medium, medium.code)
+    return Fact(
+        _("Medium"),
+        medium.code,
+        href=reverse("medium", args=[medium.code]),
+        after=words.removeprefix(medium.code),
+    )
+
+
 def batch_facts(batch: Batch) -> Detail:
     """Title and the plain facts; links to the plant, parent and children are
     drawn by the template."""
@@ -118,6 +141,7 @@ def batch_facts(batch: Batch) -> Detail:
         Fact(_("Plant"), f"{batch.plant.genus.name} {batch.plant.full_name}"),
         Fact(_("Location"), batch.location.label),
         Fact(_("Stage"), stage_text(batch.stage)),
+        medium_fact(batch),
         Fact(_("Counts"), count_text(batch)),
         Fact(_("Container type"), batch.container_type.label),
         *(
@@ -149,18 +173,6 @@ def batch_facts(batch: Batch) -> Detail:
         ),
         facts=tuple(facts),
     )
-
-
-def medium_link(batch: Batch) -> tuple[str, str] | None:
-    """`M009 · Banana mix` and its recipe page, or None with no medium."""
-    code = medium_of(batch)
-    medium = item(ListName.MEDIA_CODES, code) if code else None
-    if medium is None:
-        return None
-    name = medium.code
-    if medium.label != medium.code:
-        name = f"{medium.code} · {medium.label}"
-    return name, reverse("medium", args=[medium.code])
 
 
 def difference_text(difference: int) -> str:
@@ -460,10 +472,12 @@ def plant_batches(plant: Plant, *, open_only: bool = False) -> Table:
     ordered = sorted(
         found, key=lambda b: (STATUS_ORDER[BatchStatus(b.status)], b.plant_seq)
     )
+    media = media_of(ordered)
     columns = (
         Column(_("Batch"), is_main=True),
         Column(_("Location")),
         Column(_("Stage")),
+        Column(_("Medium")),
         Column(_("Count")),
         Column(_("Status")),
     )
@@ -473,6 +487,7 @@ def plant_batches(plant: Plant, *, open_only: bool = False) -> Table:
                 name_of(batch),
                 batch.location.label,
                 stage_text(batch.stage),
+                media[batch.pk] or "—",
                 count_text(batch),
                 status_text(batch),
             ),

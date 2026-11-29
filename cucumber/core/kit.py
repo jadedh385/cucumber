@@ -55,8 +55,12 @@ class Table:
 
 @dataclass(frozen=True)
 class Fact:
+    """With an `href`, `value` is a link and `after` follows it as plain text."""
+
     label: str
     value: str
+    href: str = ""
+    after: str = ""
 
 
 @dataclass(frozen=True)

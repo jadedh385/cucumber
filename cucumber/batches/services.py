@@ -5,6 +5,7 @@ and the batches that are empty but still open.
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -124,16 +125,27 @@ def check_start_reads(start: Start, plant_status: str | None) -> None:
 ON_PARENTS_MEDIUM = (BatchOrigin.SPLIT, BatchOrigin.QUARANTINE)
 
 
-def medium_of(batch: Batch) -> str | None:
-    """The batch's medium code, else None; a Split or Quarantine batch with none
-    of its own has its parent's, however far up that is."""
-    found: Batch | None = batch
-    while found is not None:
-        code = current_medium(Event.objects.effective_events(found.pk))
-        if code or found.origin not in ON_PARENTS_MEDIUM:
-            return code
-        found = found.parent_batch
-    return None
+def media_of(batches: Iterable[Batch]) -> dict[int, str | None]:
+    """Each batch's medium code by batch id, else None; a Split or Quarantine
+    batch with none of its own has its parent's, however far up that is.
+
+    Two queries per step up the parents, however many batches are asked for.
+    """
+    media: dict[int, str | None] = {}
+    looking_at = {batch.pk: batch for batch in batches}  # asked id -> batch read
+    while looking_at:
+        events = Event.objects.effective_events_of(
+            {batch.pk for batch in looking_at.values()}
+        )
+        inheriting: dict[int, int] = {}  # asked id -> parent to read next
+        for asked, batch in looking_at.items():
+            media[asked] = current_medium(events.get(batch.pk, []))
+            parent = batch.parent_batch_id
+            if not media[asked] and batch.origin in ON_PARENTS_MEDIUM and parent:
+                inheriting[asked] = parent
+        parents = Batch.objects.in_bulk(set(inheriting.values()))
+        looking_at = {asked: parents[pk] for asked, pk in inheriting.items()}
+    return media
 
 
 @dataclass(frozen=True)
