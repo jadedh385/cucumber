@@ -71,7 +71,7 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
   Contamination % per recipe version over its life, shown only from 5 batches, with stage
   as a filter. Multiplication waits for U5.1.
 - **Gate focus:** G2 append-only tests; every figure traceable to its batches.
-- **Unit files:** [spec (G0 signed off 2026-11-23)](units/u3.4-spec.md)
+- **Unit files:** [spec (G0 signed off 2026-11-23)](units/u3.4-spec.md) · [design (G1)](units/u3.4b-design.md)
 
 ### U3.5 · Media batch preparation
 - **Size:** L · **Deps:** U3.3, U3.4a, U1.4 · **Decisions:** D-12
