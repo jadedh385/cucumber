@@ -10,22 +10,22 @@
 <p class="mt-2"><span class="font-medium">{{ figure.unit }}:</span> {{ figure.value }}{% if stage %} · {% blocktranslate %}stage {{ stage }}{% endblocktranslate %}{% endif %}</p>
 <p class="text-sm text-base-content/70">{{ figure.behind }}</p>
 
-<div class="mt-4 overflow-x-auto">
-  <table class="table">
-    <thead><tr><th scope="col">{% translate "Batch" %}</th><th scope="col">{% translate "Put on" %}</th><th scope="col">{% translate "Stage" %}</th><th scope="col">{% translate "Units put on" %}</th><th scope="col">{% translate "Contaminated" %}</th><th scope="col">{% translate "State" %}</th></tr></thead>
-    <tbody>
-      {% for batch, entered, href in batches %}
-      <tr>
-        <td><a class="link whitespace-nowrap" href="{{ href }}">{{ batch.shown_id }}</a></td>
-        <td class="whitespace-nowrap">{{ entered }}</td>
-        <td>{{ batch.stage|default_if_none:"—" }}</td>
-        <td>{{ batch.put_on }}</td>
-        <td>{{ batch.contaminated }}</td>
-        <td>{% if batch.is_open %}{% translate "Open" %}{% else %}{% translate "Closed" %}{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-    <tfoot><tr><th scope="row" colspan="3">{% translate "Total" %}</th><td>{{ total.put_on }}</td><td>{{ total.contaminated }}</td><td></td></tr></tfoot>
-  </table>
-</div>
+{# The house table (cards on a phone), written out here for its total row. #}
+{% translate "Batch" as batch_label %}{% translate "Put on" as entered_label %}{% translate "Stage" as stage_label %}{% translate "Units put on" as put_on_label %}{% translate "Contaminated" as contaminated_label %}{% translate "State" as state_label %}
+<table class="kit-table table mt-4">
+  <thead><tr><th scope="col">{{ batch_label }}</th><th scope="col">{{ entered_label }}</th><th scope="col">{{ stage_label }}</th><th scope="col">{{ put_on_label }}</th><th scope="col">{{ contaminated_label }}</th><th scope="col">{{ state_label }}</th></tr></thead>
+  <tbody>
+    {% for batch, entered, href in batches %}
+    <tr>
+      <td data-label="{{ batch_label }}" class="kit-main"><a class="whitespace-nowrap" href="{{ href }}">{{ batch.shown_id }}</a></td>
+      <td data-label="{{ entered_label }}" class="whitespace-nowrap">{{ entered }}</td>
+      <td data-label="{{ stage_label }}">{{ batch.stage|default_if_none:"—" }}</td>
+      <td data-label="{{ put_on_label }}">{{ batch.put_on }}</td>
+      <td data-label="{{ contaminated_label }}">{{ batch.contaminated }}</td>
+      <td data-label="{{ state_label }}">{% if batch.is_open %}{% translate "Open" %}{% else %}{% translate "Closed" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row" colspan="3">{% translate "Total" %}</th><td data-label="{{ put_on_label }}">{{ total.put_on }}</td><td data-label="{{ contaminated_label }}">{{ total.contaminated }}</td><td class="max-lg:hidden"></td></tr></tfoot>
+</table>
 {% endblock %}

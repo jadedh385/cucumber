@@ -259,6 +259,19 @@ def test_f5_a_transfer_into_the_batch_adds_to_units_put_on(
     assert found.contaminated <= found.put_on
 
 
+def test_f5_a_batch_put_on_by_a_transfer_counts_its_units_once(
+    tech: User, plant: int
+) -> None:
+    """The Transfer is the medium entry, so it isn't added a second time."""
+    nursery = started(
+        tech, plant, location_code="nursery", stage_code="A1", media_code=None
+    )
+    move = a_move(qty=4, stage_code="P2", media_code=CODE)
+    [moved] = transfer(uuid.uuid4(), tech, nursery, move).batch_ids
+
+    assert the(moved).put_on == 4
+
+
 def count_to(by: User, batch: int, qty: int) -> None:
     log(by, batch, "count", counted_qty=qty)
 

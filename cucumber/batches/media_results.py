@@ -30,8 +30,9 @@ from django.views.decorators.http import require_safe
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.dates import BANGKOK, day_words
-from cucumber.events.models import Action, Event
-from cucumber.events.projection import Effective, count_differences, medium_entry
+from cucumber.events.models import Action
+from cucumber.events.projection import Effective
+from cucumber.events.totals import BatchTotals, batch_totals
 from cucumber.ids.formats import batch_short_name
 from cucumber.media.models import MediaRecipeVersion
 from cucumber.media.reading import version_in_use, versions_of
@@ -77,10 +78,10 @@ class Figure:
 
 @dataclass(frozen=True)
 class Part:
-    """A batch's status and effective events: a root, or a split child of one."""
+    """A batch's status and event totals: a root, or a split child of one."""
 
     status: str
-    events: tuple[Effective, ...]
+    totals: BatchTotals
 
 
 def batches_counted(media_code: str, stage: str | None) -> tuple[BatchCounted, ...]:
@@ -103,19 +104,19 @@ def batches_counted(media_code: str, stage: str | None) -> tuple[BatchCounted, .
         .select_related("plant")
         .distinct()
     }
-    events = Event.objects.effective_events_of(candidates.keys())
-    roots: dict[int, Effective] = {}  # batch id -> its medium entry
-    for batch_id, found in events.items():
-        entry = medium_entry(found)
-        if entry is not None and entry.media_code == media_code:
-            roots[batch_id] = entry
+    totals = batch_totals(candidates.keys(), CONTAMINATED)
+    roots: dict[int, Effective] = {  # batch id -> its medium entry
+        batch_id: found.entry
+        for batch_id, found in totals.items()
+        if found.entry is not None and found.entry.media_code == media_code
+    }
     splits = split_children(roots.keys())
     counted = (
         count_batch(
             candidates[batch_id],
             entry,
             (
-                Part(candidates[batch_id].status, tuple(events[batch_id])),
+                Part(candidates[batch_id].status, totals[batch_id]),
                 *splits.get(batch_id, []),
             ),
             versions,
@@ -140,11 +141,11 @@ def split_children(root_ids: Collection[int]) -> dict[int, list[Part]]:
                 parent_batch_id__in=root_of.keys(), origin=BatchOrigin.SPLIT
             ).values_list("id", "parent_batch_id", "status")
         )
-        events = Event.objects.effective_events_of([child[0] for child in children])
+        totals = batch_totals([child[0] for child in children], CONTAMINATED)
         below: dict[int, int] = {}
         for child_id, parent_id, status in children:
-            own = tuple(events.get(child_id, []))
-            if medium_entry(own) is None:
+            own = totals.get(child_id, BatchTotals())
+            if own.entry is None:
                 below[child_id] = root_of[parent_id]
                 found[root_of[parent_id]].append(Part(status, own))
         root_of = below
@@ -161,17 +162,10 @@ def count_batch(
     child's own units were put on with the root), plus what the parts' counts
     found in all, if that is more: a miscount put right cancels out, and the
     contaminated units can't outnumber those put on."""
-    events = [event for part in parts for event in part.events]
-    transferred_in = sum(
-        event.qty_in
-        for event in events
-        if event.action == Action.TRANSFER and event.id != entry.id
-    )
-    counted_up = sum(
-        difference
-        for part in parts
-        for difference in count_differences(part.events).values()
-    )
+    transferred_in = sum(part.totals.transferred_in for part in parts)
+    if entry.action == Action.TRANSFER:
+        transferred_in -= entry.qty_in
+    counted_up = sum(part.totals.counted_up for part in parts)
     entered_on = entry.occurred_at.astimezone(BANGKOK).date()
     return BatchCounted(
         batch_id=batch.pk,
@@ -180,7 +174,7 @@ def count_batch(
         stage=entry.stage_to,
         count_unit=batch.count_unit,
         put_on=entry.qty_in + transferred_in + max(counted_up, 0),
-        contaminated=sum(e.qty_out for e in events if e.action in CONTAMINATED),
+        contaminated=sum(part.totals.units_out for part in parts),
         is_open=any(part.status == BatchStatus.OPEN for part in parts),
         version_no=version_in_use(versions, entered_on),
     )

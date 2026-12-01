@@ -10,11 +10,16 @@ Red until G3: no `/media/` pages.
 """
 
 import re
+import uuid
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from cucumber.accounts.permissions import Role
+from cucumber.batches.services import start_batch
+from cucumber.batches.tests.conftest import a_start
+from cucumber.core.tests.rows import make_plant
+from cucumber.core.tests.stock import make_staff
 from cucumber.media.tests.support import restore_media_rows
 from e2e.pages import fits_the_phone, is_staging, sign_in_as, small_targets, tap
 
@@ -119,4 +124,21 @@ def test_u3_4b_a_tech_comments_on_a_medium_and_reads_its_results(
     tap(page, page.get_by_role("link", name="Results"))
     expect(page).to_have_url(re.compile(rf"/media/{CODE}/results/$"))
     expect(page.get_by_text("How this is counted")).to_be_visible()
+    fits_one_hand(page)
+
+
+def test_u3_4b_the_batches_behind_a_figure_are_tapped_as_cards(
+    as_tech: Page, site_url: str
+) -> None:
+    """U3.4b AC17, found at G5: each batch is a card on a phone, all of it the
+    link, with no column off the screen."""
+    page = as_tech
+    tech = make_staff("tech_other", "tech")
+    plant = make_plant(tech.pk)
+    start_batch(uuid.uuid4(), tech, plant, a_start(media_code=CODE))
+    page.goto(f"{site_url}/media/{CODE}/results/")
+
+    tap(page, page.get_by_role("link", name="See the batches"))
+    expect(page.get_by_role("cell", name="Open")).to_be_in_viewport()
+    expect(page.get_by_text("Total")).to_be_visible()
     fits_one_hand(page)

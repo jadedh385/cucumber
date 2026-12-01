@@ -52,7 +52,7 @@ GENUS = "PHL"
 COUNT_EVERY = 10  # every 10th entry after the intake is a count
 P95 = 95
 AppConnection = psycopg.Connection[tuple[object, ...]]
-SqlParams = dict[str, int | str]
+SqlParams = dict[str, int | str | None]
 
 LABELS = (
     "Save an entry, typical batch",
@@ -199,12 +199,19 @@ def load_plants(scale: Scale, tech: User) -> None:
     )
 
 
-def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -> None:
+def load_batches(
+    first: int,
+    last: int,
+    events: int,
+    scale: Scale,
+    tech: User,
+    medium: str | None = None,
+) -> None:
     """Batches `first`…`last`, each an intake then `events - 1` outs and counts.
 
     One operation per entry; ids are md5 uuids of the batch and entry number,
     so each step can find the last one's rows. Dates run oldest first from 6
-    days ago.
+    days ago. `medium` is the code each intake puts its batch on, if any.
     """
     params: SqlParams = {
         "first": first,
@@ -216,6 +223,7 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
         "every": COUNT_EVERY,
         "step": f"{5 * 24 * 3600 / events} seconds",
         "tech": tech.pk,
+        "medium": medium,
     }
     entries = """FROM generate_series(%(first)s, %(last)s) AS n
                  CROSS JOIN generate_series(0, %(last_k)s) AS k"""
@@ -242,7 +250,7 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
     run_sql(
         f"""INSERT INTO events (action, qty_in, qty_out, counted_qty, occurred_at,
                                 batch_id, recorded_by, staff_id, operation_id,
-                                reason_code)
+                                reason_code, media_code)
             SELECT CASE WHEN k = 0 THEN 'intake'
                         WHEN k %% %(every)s = 0 THEN 'count' ELSE 'out' END,
                    CASE WHEN k = 0 THEN %(start)s ELSE 0 END,
@@ -252,7 +260,8 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
                    now() - interval '6 days' + k * %(step)s::interval,
                    b.id, %(tech)s, %(tech)s, {operation},
                    CASE WHEN k > 0 AND k %% %(every)s <> 0
-                        THEN 'out_given_away' END
+                        THEN 'out_given_away' END,
+                   CASE WHEN k = 0 THEN %(medium)s END
             {entries}
             JOIN batches AS b ON b.created_operation_id = md5('b' || n)::uuid""",
         params,

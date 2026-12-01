@@ -226,8 +226,9 @@ class EventManager(models.Manager["Event"]):
 
         Voided events are left out; each event carries its newest non-voided
         correction's values. Void and correction rows themselves aren't listed.
-        The projection, `check_projections` and reports all use this one
-        function (design §3.1, architect review M7).
+        The projection, `check_projections` and other reports use this one
+        function (design §3.1, architect review M7); `totals.batch_totals`
+        restates it in SQL for reads over thousands of batches.
         """
         return self.effective_events_of([batch_id]).get(batch_id, [])
 

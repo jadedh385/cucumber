@@ -95,7 +95,8 @@ def count_differences(events: Sequence[Effective]) -> dict[int, int]:
     """Each count's difference: `counted_qty` minus the total just before it.
 
     Keyed by the count's event id. Never stored, so it stays right when an
-    earlier event is added, voided or corrected later.
+    earlier event is added, voided or corrected later. `totals.TOTALS_SQL`
+    nets them in SQL.
     """
     return {
         step.event.id: step.after - step.before
@@ -134,6 +135,7 @@ def medium_entry(events: Sequence[Effective]) -> Effective | None:
     """The latest event that brought units in with a medium, else None.
 
     A Subculture's take-out names a medium too, but that is its children's.
+    `totals.TOTALS_SQL` restates this rule.
     """
     return next(
         (
