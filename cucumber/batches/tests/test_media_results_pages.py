@@ -22,7 +22,7 @@ from cucumber.batches.tests.conftest import started
 from cucumber.batches.tests.test_batch_pages import client_of, links, words
 from cucumber.core.tests.stock import days_ago, log
 from cucumber.events.moves import transfer
-from cucumber.events.services import close
+from cucumber.events.services import close, split
 from cucumber.events.tests.test_move_services import a_move
 from cucumber.media.tests.support import add_stock_items, dated_version, days_back
 from cucumber.plants.tests.conftest import plant_in
@@ -149,6 +149,48 @@ def test_how_this_is_counted_is_said_in_words(reader: Client) -> None:
 
     assert "How this is counted" in page_words
     assert "units thrown away or quarantined" in page_words
+    assert "net increase found by stock counts" in page_words
+
+
+def test_g4_a_version_with_no_batches_shows_0_of_5(
+    reader: Client, tech: User, plant: int
+) -> None:
+    dated_version(tech.pk, 1, days_back(10))
+    dated_version(tech.pk, 2, days_back(0))
+    on_code(tech, plant)  # version 2
+
+    page = reader.get(RESULTS)
+    page_words = words(page)
+
+    assert page_words.index("Version 2") < page_words.index("Version 1")
+    assert "Not enough batches yet (0 of 5)" in page_words
+    assert figure_link("1") not in hrefs(page)
+
+
+def test_g4_a_saved_version_with_no_batches_at_all_shows_0_of_5(
+    reader: Client, tech: User
+) -> None:
+    dated_version(tech.pk, 1, days_back(0))
+
+    page_words = words(reader.get(RESULTS))
+
+    assert "Not enough batches yet (0 of 5)" in page_words
+    assert "No batches on this medium yet" not in page_words
+    assert "Before version 1" not in page_words.split("How this is counted")[0]
+
+
+@pytest.mark.parametrize(
+    "address", [f"{BATCHES}?v=none&unit=vessel", f"/media/{CODE}/"]
+)
+def test_ac18_no_multiplication_figure_on_the_other_pages(
+    reader: Client, tech: User, plant: int, address: str
+) -> None:
+    on_code(tech, plant)
+
+    page_words = words(reader.get(address))
+
+    assert "per unit used" not in page_words
+    assert "ultiplication" not in page_words
 
 
 def test_a_medium_with_no_batches_says_so(reader: Client) -> None:
@@ -249,6 +291,22 @@ def test_the_batch_list_of_one_version_has_only_its_batches(
     assert f"/batches/{old}/" not in found
 
 
+def test_f8_the_batch_list_of_a_stage_totals_only_its_batches(
+    reader: Client, tech: User, plant: int
+) -> None:
+    at_p1 = on_code(tech, plant, stage_code="P1")
+    at_p2 = on_code(tech, plant, stage_code="P2")
+    log(tech, at_p2, "contamination", qty_out=3, reason_code=FUNGAL)
+
+    page = reader.get(f"{BATCHES}?v=none&unit=vessel&stage=P1")
+    found = hrefs(page)
+
+    assert f"/batches/{at_p1}/" in found
+    assert f"/batches/{at_p2}/" not in found
+    assert "Total 12 0" in words(page)
+    assert f"{RESULTS}?stage=P1" in found
+
+
 # --------------------------------------- the query string (security, HIGH)
 
 
@@ -324,5 +382,18 @@ def test_the_results_pages_read_the_same_whatever_the_history(
     once = queries_for(reader, address)
     for _ in range(6):
         log(tech, on_code(tech, plant), "contamination", qty_out=1, reason_code=FUNGAL)
+
+    assert queries_for(reader, address) == once
+
+
+@pytest.mark.parametrize("address", [RESULTS, f"{BATCHES}?v=1&unit=vessel"])
+def test_300_batches_read_no_more_than_one(
+    reader: Client, tech: User, plant: int, address: str
+) -> None:
+    dated_version(tech.pk, 1, days_back(0))
+    split(uuid.uuid4(), tech, on_code(tech, plant), 2, "one level")
+    once = queries_for(reader, address)
+    for _ in range(299):
+        on_code(tech, plant)
 
     assert queries_for(reader, address) == once

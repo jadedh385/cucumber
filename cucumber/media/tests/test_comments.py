@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 
 import pytest
 from django.contrib.auth.models import User
@@ -49,6 +50,7 @@ from cucumber.media.tests.support import (
     first_version,
     is_committing,
     restore_media_rows,
+    run_queued_checks,
     save_next,
 )
 from cucumber.references.tests.support import ARCHIVE_REASON
@@ -263,6 +265,61 @@ def test_ten_a_minute_then_wait(tech: User, supervisor: User) -> None:
     post_comment(supervisor, CODE, "Someone else may")  # per person
 
 
+@pytest.mark.django_db
+def test_a_comment_over_a_minute_old_no_longer_counts(tech: User) -> None:
+    for number in range(COMMENTS_PER_MINUTE):
+        comment_posted_ago(tech.pk, f"Note {number}", seconds=61)
+
+    post_comment(tech, CODE, "A minute later")
+
+    assert count(COMMENTS) == COMMENTS_PER_MINUTE + 1
+
+
+def comment_posted_ago(by: int, body: str, *, seconds: int) -> None:
+    """Set-up: a comment with an older time, the insert rule (which sets the
+    time) off for the insert only."""
+    run_queued_checks()  # ALTER TABLE refuses while the table has any
+    run(f"ALTER TABLE {COMMENTS} DISABLE TRIGGER {COMMENTS}_as_posted")
+    try:
+        with transaction.atomic():
+            now = fetch_one("SELECT now()")[0]
+            assert isinstance(now, datetime)
+            raw_comment(by, body, created_at=now - timedelta(seconds=seconds))
+            run_queued_checks()
+    finally:
+        run(f"ALTER TABLE {COMMENTS} ENABLE TRIGGER {COMMENTS}_as_posted")
+
+
+@committing
+def test_g4_the_posting_limit_holds_across_media() -> None:
+    """Posts by one person on two media at once can't both be the tenth."""
+    restore_media_rows()
+    tech = make_staff("mali", "tech")
+    for number in range(COMMENTS_PER_MINUTE - 1):
+        post_comment(tech, CODE, f"Note {number}")
+    posted = threading.Event()
+
+    def post_slowly() -> None:
+        try:
+            with transaction.atomic():
+                post_comment(tech, "M001", "The tenth")
+                posted.set()
+                time.sleep(1)
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=post_slowly)
+    thread.start()
+    try:
+        assert posted.wait(5)
+        with refused("comment_too_fast"):
+            post_comment(tech, CODE, "The eleventh")
+    finally:
+        thread.join()
+
+    assert count(COMMENTS) == COMMENTS_PER_MINUTE
+
+
 # ------------------------------------------------- AC12: reading, newest first
 
 
@@ -297,6 +354,8 @@ def test_ac12_only_this_medium_s_comments(tech: User) -> None:
         ("2", "Note 9"),
         ("x", "Note 59"),
         ("0", "Note 59"),
+        ("--1", "Note 59"),
+        ("²", "Note 59"),
         ("99", "Note 9"),
     ],
 )
@@ -355,6 +414,14 @@ def test_f10_the_version_and_time_are_the_database_s(tech: User) -> None:
 
     assert stored(comment)[1] == version_id(2)
     assert stored(comment)[4] is True
+
+
+@pytest.mark.django_db
+def test_g4_a_comment_s_id_is_the_database_s(tech: User) -> None:
+    """The id orders "newest first", and a comment can never be removed."""
+    chosen = 900_000
+
+    assert raw_comment(tech.pk, id=chosen) != chosen
 
 
 @pytest.mark.django_db

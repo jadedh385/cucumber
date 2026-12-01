@@ -104,8 +104,7 @@ def test_u3_4b_a_tech_comments_on_a_medium_and_reads_its_results(
     as_tech: Page, site_url: str
 ) -> None:
     """U3.4b AC11, AC12, AC15, AC17, design §5.1, §5.2: the post box swaps the
-    comments in place (htmx), newest first; Results says there are not enough
-    batches yet and still links to them. Red until G3."""
+    comments in place (htmx); the Results link opens the results page."""
     page = as_tech
     page.goto(f"{site_url}/media/{CODE}/")
     fits_one_hand(page)

@@ -5,7 +5,8 @@ Here, not in `media`, so `media` imports no events or batches (F15, Q6).
 A batch is counted once, against the version in use on the Bangkok date of its
 medium entry (F3, Q5). Its split children add to it; quarantine batches don't
 (F4). Contamination = units thrown away + units quarantined, out of the units
-put on (F5). Counted per count unit (D-22); a figure shows from `MIN_BATCHES`.
+put on (F5), a net increase found by stock counts included (G4). Counted per
+count unit (D-22); a figure shows from `MIN_BATCHES`.
 
 The two pages are at the end: they pick and word what the counting found.
 """
@@ -30,7 +31,7 @@ from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.dates import BANGKOK, day_words
 from cucumber.events.models import Action, Event
-from cucumber.events.projection import Effective, medium_entry
+from cucumber.events.projection import Effective, count_differences, medium_entry
 from cucumber.ids.formats import batch_short_name
 from cucumber.media.models import MediaRecipeVersion
 from cucumber.media.reading import version_in_use, versions_of
@@ -86,7 +87,8 @@ def batches_counted(media_code: str, stage: str | None) -> tuple[BatchCounted, .
     """Every medium-root batch of `media_code`, oldest entry first; `stage`
     keeps only those put on at that stage (F8).
 
-    Three queries, and two more for each level of splits.
+    Three queries, two more for each level of splits, and one that finds no
+    deeper level.
     """
     versions = tuple(
         MediaRecipeVersion.objects.filter(media_code_id=media_code).values_list(
@@ -155,13 +157,20 @@ def count_batch(
     parts: tuple[Part, ...],
     versions: tuple[tuple[int, date], ...],
 ) -> BatchCounted:
-    """Units put on are the entry's, plus each Transfer into a part: a split
-    child's own units were put on with the root."""
+    """Units put on are the entry's, plus each Transfer into a part (a split
+    child's own units were put on with the root), plus what the parts' counts
+    found in all, if that is more: a miscount put right cancels out, and the
+    contaminated units can't outnumber those put on."""
     events = [event for part in parts for event in part.events]
     transferred_in = sum(
         event.qty_in
         for event in events
         if event.action == Action.TRANSFER and event.id != entry.id
+    )
+    counted_up = sum(
+        difference
+        for part in parts
+        for difference in count_differences(part.events).values()
     )
     entered_on = entry.occurred_at.astimezone(BANGKOK).date()
     return BatchCounted(
@@ -170,7 +179,7 @@ def count_batch(
         entered_on=entered_on,
         stage=entry.stage_to,
         count_unit=batch.count_unit,
-        put_on=entry.qty_in + transferred_in,
+        put_on=entry.qty_in + transferred_in + max(counted_up, 0),
         contaminated=sum(e.qty_out for e in events if e.action in CONTAMINATED),
         is_open=any(part.status == BatchStatus.OPEN for part in parts),
         version_no=version_in_use(versions, entered_on),
@@ -218,12 +227,16 @@ class FigureShown:
     href: str  # the batches behind it (AC17)
 
 
+def not_enough(batches: int) -> str:
+    return _("Not enough batches yet (%(n)d of %(min)d)") % {
+        "n": batches,
+        "min": MIN_BATCHES,
+    }
+
+
 def figure_value(found: Figure) -> str:
     if found.percent is None:
-        return _("Not enough batches yet (%(n)d of %(min)d)") % {
-            "n": found.batches,
-            "min": MIN_BATCHES,
-        }
+        return not_enough(found.batches)
     return _("%(percent)s %% (%(contaminated)d of %(put_on)d)") % {
         "percent": found.percent,
         "contaminated": found.contaminated,
@@ -283,11 +296,13 @@ def medium_results(request: HttpRequest, code: str) -> HttpResponse:
     stage = chosen_stage(request, counted)
     shown = figures(each for each in counted if not stage or each.stage == stage)
     titles = version_titles(code)
-    groups: dict[str, list[FigureShown]] = {}
+    # Every version, newest first, with or without batches (G4); then "before
+    # version 1", only if it has some.
+    lines: dict[int | None, list[FigureShown]] = {
+        number: [] for number in titles if number is not None
+    }
     for found in shown:
-        groups.setdefault(titles[found.version_no], []).append(
-            figure_shown(found, code, stage)
-        )
+        lines.setdefault(found.version_no, []).append(figure_shown(found, code, stage))
     occurring = {each.stage for each in counted}
     return render(
         request,
@@ -300,7 +315,9 @@ def medium_results(request: HttpRequest, code: str) -> HttpResponse:
                 for item in all_items(ListName.STAGES).values()
                 if item.code in occurring
             ),
-            "groups": groups.items(),
+            "groups": [(titles[number], found) for number, found in lines.items()],
+            "no_batches": not_enough(0),
+            "min_batches": MIN_BATCHES,
         },
     )
 

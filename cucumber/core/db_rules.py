@@ -621,9 +621,10 @@ def replace_function(name: str, body: str, old_body: str) -> Sql:
 U34_COMMENTS = "media_comments"
 U34_COMMENT_AUDIT = Audited(U34_COMMENTS, "id")
 
-# BEFORE INSERT: the version current at posting and the time are the
-# database's, whatever was sent (F10). The code's row is locked as a save
-# locks it, so a post and a new version can't cross.
+# BEFORE INSERT: the version current at posting, the time and the id (which
+# orders "newest first", G4) are the database's, whatever was sent (F10). The
+# code's row is locked as a save locks it, so a post and a new version can't
+# cross.
 U34_AS_POSTED_BODY = """
 BEGIN
   PERFORM 1 FROM public.media_codes
@@ -633,6 +634,7 @@ BEGIN
      WHERE v.media_code = NEW.media_code
      ORDER BY v.version_no DESC LIMIT 1
   );
+  NEW.id := nextval(pg_get_serial_sequence('public.media_comments', 'id'));
   NEW.created_at := now();
   RETURN NEW;
 END

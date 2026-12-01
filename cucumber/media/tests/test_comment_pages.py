@@ -166,6 +166,39 @@ def test_f14_a_wrong_date_shows_by_its_field_and_says_how_to_fix_it(
     assert in_use_dates(CODE) == [(1, days_back(3))]
 
 
+def test_g4_a_date_nobody_touched_is_saved_as_today(
+    tech_client: Client, tech: User
+) -> None:
+    """A page left open overnight still holds yesterday as its default."""
+    dated_version(tech.pk, 1, days_back(3))
+    opened_on = str(days_back(1))
+    form = a_form(
+        based_on=1, row_0_amount="0.7", in_use_from=opened_on, in_use_default=opened_on
+    )
+
+    assert tech_client.post(EDIT, form).status_code == 302
+    assert in_use_dates(CODE)[-1] == (2, bangkok_today())
+
+
+def test_g4_a_date_the_person_changed_is_saved_as_typed(
+    tech_client: Client, tech: User
+) -> None:
+    dated_version(tech.pk, 1, days_back(3))
+    page = tech_client.get(EDIT)
+    default = input_value(page, "in_use_default")
+    assert default is not None
+    form = a_form(
+        based_on=1,
+        row_0_amount="0.7",
+        in_use_from=str(days_back(1)),
+        in_use_default=default,
+    )
+
+    assert default == str(bangkok_today())
+    assert tech_client.post(EDIT, form).status_code == 302
+    assert in_use_dates(CODE)[-1] == (2, days_back(1))
+
+
 # ------------------------------------- AC12: comments on the medium page
 
 
@@ -220,7 +253,9 @@ def test_ac12_the_comments_page_has_50_a_page_newest_first(
     assert "Note number 9" in second
 
 
-@pytest.mark.parametrize("number", ["x", "0", "-1", "999", "9" * 30])
+@pytest.mark.parametrize(
+    "number", ["x", "0", "-1", "--1", "²", "999", "9" * 30, "9" * 5000]
+)
 def test_a_bad_comments_page_number_is_never_an_error(
     reader: Client, tech: User, number: str
 ) -> None:

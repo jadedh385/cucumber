@@ -25,7 +25,12 @@ from cucumber.core.dates import bangkok_today, day_words
 from cucumber.core.refusals import Refused
 from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.media import forms, pages
-from cucumber.media.comments import COMMENTS_ON_MEDIUM, comments_of, post_comment
+from cucumber.media.comments import (
+    COMMENT_MAX,
+    COMMENTS_ON_MEDIUM,
+    comments_of,
+    post_comment,
+)
 from cucumber.media.reading import (
     Version,
     compare,
@@ -149,6 +154,7 @@ def comments_context(code: str) -> dict[str, object]:
     total = first.paginator.count
     return {
         "comments": pages.comment_rows(first.object_list[:COMMENTS_ON_MEDIUM]),
+        "comment_max": COMMENT_MAX,
         "comment_total": total,
         "more_comments": total > COMMENTS_ON_MEDIUM,
     }
@@ -329,6 +335,7 @@ def in_use_field(current: Version, posted: forms.Posted) -> dict[str, str]:
     today = bangkok_today()
     earliest = earliest_in_use(today, current.in_use_from)
     return {
+        "default": today.isoformat(),
         "value": posted.in_use_from or today.isoformat(),
         "min": earliest.isoformat(),
         "max": today.isoformat(),

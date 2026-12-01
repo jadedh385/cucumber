@@ -314,7 +314,7 @@ FUNCTIONS: dict[str, tuple[Function, str]] = {
         MEDIA_0001,
     ),
     "cucumber_media_comment_as_posted": (
-        Function("e24a02c9038ede34d6b49554d17199cc", FIXED_SEARCH_PATH),
+        Function("9dd70df607e334667913a1549e25ec3b", FIXED_SEARCH_PATH),
         MEDIA_0003,
     ),
 }

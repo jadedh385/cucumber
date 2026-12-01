@@ -277,8 +277,8 @@ def test_the_app_user_cant_change_or_empty_any_past_row(app_db: AppConnection) -
 
 
 # ------------------------------------------- audited tables, as the app user
+# The writes `cucumber_app` may make to `table` (its grants, U0.2a).
 def app_writes(table: str, staff: int) -> list[str]:
-    """The writes `cucumber_app` may make to `table` (its grants, U0.2a)."""
     tech = as_int(fetch_one("SELECT id FROM auth_group WHERE name = 'tech'")[0])
     flag = as_int(fetch_one("SELECT id FROM waffle_flag WHERE name = 'probe'")[0])
     return {

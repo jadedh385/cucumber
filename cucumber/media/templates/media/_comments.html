@@ -9,7 +9,7 @@
     {% csrf_token %}
     <div class="kit-field">
       <label class="mb-1 block font-medium" for="id_body">{% translate "Write a comment" %}</label>
-      <textarea id="id_body" class="textarea w-full" name="body" rows="3" maxlength="2000">{{ comment_body }}</textarea>
+      <textarea id="id_body" class="textarea w-full" name="body" rows="3" maxlength="{{ comment_max }}">{{ comment_body }}</textarea>
       {% if comment_error %}<p class="kit-error mt-1 text-error" role="alert">{{ comment_error }}</p>{% endif %}
     </div>
     <div class="mt-2 flex justify-end"><button type="submit" class="btn btn-primary">{% translate "Post" %}</button></div>

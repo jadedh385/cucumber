@@ -31,6 +31,8 @@
       <p class="text-sm text-base-content/70">{{ line.behind }}</p>
       <a class="link text-sm" href="{{ line.href }}">{% translate "See the batches" %} →</a>
     </li>
+    {% empty %}
+    <li>{{ no_batches }}</li>
     {% endfor %}
   </ul>
 </section>
@@ -41,11 +43,11 @@
 <details class="mt-6">
   <summary class="link">{% translate "How this is counted" %}</summary>
   <ul class="mt-2 list-disc pl-5">
-    <li>{% translate "Contamination is units thrown away or quarantined, out of the units put on this medium, including units moved into the batch later." %}</li>
+    <li>{% translate "Contamination is units thrown away or quarantined, out of the units put on this medium, including units moved into the batch later and any net increase found by stock counts." %}</li>
     <li>{% translate "Each batch counts once, against the version in use on the day it was put on." %}</li>
     <li>{% translate "Units split off count with the batch they came from. Quarantine batches are not counted again, and losses don't count." %}</li>
     <li>{% translate "Open batches count, so their figure can still go up." %}</li>
-    <li>{% translate "A figure shows once 5 batches are behind it." %}</li>
+    <li>{% blocktranslate %}A figure shows once {{ min_batches }} batches are behind it.{% endblocktranslate %}</li>
   </ul>
 </details>
 <p class="mt-2 text-sm text-base-content/70">{% translate "Multiplication: after U5.1." %}</p>

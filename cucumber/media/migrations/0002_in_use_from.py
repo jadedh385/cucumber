@@ -86,7 +86,8 @@ def refuse_while_dates_were_chosen(
         if row and row[0]:
             raise RuntimeError(
                 f"{VERSIONS} holds an in-use date someone chose; the column is not"
-                " dropped. Restore the copy from before the release instead."
+                " dropped. Fix the problem in a new release instead: restoring the"
+                " copy from before the release loses everything entered since."
             )
 
 

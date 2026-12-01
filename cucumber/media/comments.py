@@ -6,7 +6,7 @@ when it was posted, and its time, are set by the database (F10).
 """
 
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import cast
@@ -31,6 +31,7 @@ COMMENTS_PER_MINUTE = 10  # per person (security review)
 COMMENTS_PAGE = 50  # the full list, a page
 COMMENTS_ON_MEDIUM = 20  # the newest, on the medium's own page
 LOCK_WAIT = "SET LOCAL lock_timeout = '5s'"  # a post never queues long behind a save
+PERSON_LOCK = "SELECT pg_advisory_xact_lock(hashtext('media_comments'), %s)"
 
 
 @dataclass(frozen=True)
@@ -57,8 +58,9 @@ def post_comment(by: User, media_code: str, body: str) -> int:
     with busy_as_refusal(), database_refusals(), audited(by):
         with connection.cursor() as cursor:
             cursor.execute(LOCK_WAIT)
-        # Locked first, as the insert trigger would: the count below is then
-        # exact for posts on this medium.
+            # One post at a time a person, on any medium, so the count below
+            # is exact. Taken before the code's row, so waiting holds nothing.
+            cursor.execute(PERSON_LOCK, [by.pk])
         medium = locked(ListName.MEDIA_CODES, media_code)
         check_not_flooding(by)
         comment = MediaComment.objects.create(
@@ -79,11 +81,7 @@ def busy_as_refusal() -> Iterator[None]:
 
 
 def check_not_flooding(by: User) -> None:
-    """At most `COMMENTS_PER_MINUTE` a person: comments can't be deleted.
-
-    shortcut: posts by one person on different media at the same instant can
-    pass the limit by a few; lock the person's row if it ever matters.
-    """
+    """At most `COMMENTS_PER_MINUTE` a person: comments can't be deleted."""
     recent = MediaComment.objects.filter(
         created_by=by, created_at__gt=TransactionNow() - timedelta(minutes=1)
     )
@@ -94,8 +92,9 @@ def check_not_flooding(by: User) -> None:
 def comments_of(media_code: str, *, page: int | str = 1) -> Page[CommentShown]:
     """The code's comments, newest first, `COMMENTS_PAGE` a page (AC12). A bad
     or out-of-range page is the first or last page, never an error."""
-    if str(page).strip().lstrip("-").isdigit() and int(page) < 1:
-        page = 1  # 0 and below are the first page, not the last (AC12)
+    with suppress(ValueError):  # not a number: `get_page` gives the first page
+        if int(page) < 1:
+            page = 1  # 0 and below are the first page, not the last (AC12)
     newest_first = (
         MediaComment.objects.filter(media_code_id=media_code)
         .select_related("created_by", "version")

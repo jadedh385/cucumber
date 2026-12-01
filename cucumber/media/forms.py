@@ -81,8 +81,15 @@ def read(post: Mapping[str, str]) -> Posted:
         button=button,
         new_component=post.get("new_component", ""),
         new_unit=post.get("new_unit", ""),
-        in_use_from=post.get("in_use_from", "").strip(),
+        in_use_from=changed_date(post),
     )
+
+
+def changed_date(post: Mapping[str, str]) -> str:
+    """The in-use date, or "" (today) when it is still the page's own default:
+    a page left open overnight must not save yesterday."""
+    typed = post.get("in_use_from", "").strip()
+    return "" if typed == post.get("in_use_default", "") else typed
 
 
 def is_filled(row: Line) -> bool:

@@ -259,6 +259,40 @@ def test_f5_a_transfer_into_the_batch_adds_to_units_put_on(
     assert found.contaminated <= found.put_on
 
 
+def count_to(by: User, batch: int, qty: int) -> None:
+    log(by, batch, "count", counted_qty=qty)
+
+
+def test_g4_units_a_count_finds_are_put_on(tech: User, plant: int) -> None:
+    """Without them a figure could pass 100 %."""
+    batch = on_code(tech, plant, qty=12)
+    count_to(tech, batch, 20)
+    contaminate(tech, batch, 15)
+
+    found = the(batch)
+
+    assert (found.put_on, found.contaminated) == (20, 15)
+
+
+@pytest.mark.parametrize("counts", [(10,), (10, 12)], ids=["fewer", "put right"])
+def test_g4_only_a_net_increase_changes_units_put_on(
+    tech: User, plant: int, counts: tuple[int, ...]
+) -> None:
+    batch = on_code(tech, plant, qty=12)
+    for qty in counts:
+        count_to(tech, batch, qty)
+
+    assert the(batch).put_on == 12
+
+
+def test_g4_a_count_on_a_split_child_adds_to_its_root(tech: User, plant: int) -> None:
+    batch = on_code(tech, plant, qty=12)
+    [child] = split(uuid.uuid4(), tech, batch, 4, "for Kim").batch_ids
+    count_to(tech, child, 6)
+
+    assert the(batch).put_on == 14
+
+
 def test_a_transfer_out_to_the_nursery_is_not_followed(tech: User, plant: int) -> None:
     batch = on_code(tech, plant, qty=12)
     [moved] = transfer(uuid.uuid4(), tech, batch, a_move(qty=4)).batch_ids
