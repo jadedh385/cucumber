@@ -133,3 +133,4 @@ From the Owner's request to let the team build, manage and improve media togethe
 | 2026-11-23 | D-35 | Media scope: full recipe per code, change history and comments, results from batch data, a media permission for Tech, Supervisor and Admin. Open questions logged as D-36 to D-41, all due at U3.4 G0. | Jade |
 | 2026-11-23 | D-36 to D-41 | Answered at U3.4 G0, all as recommended (see each row). | Jade |
 | 2026-11-25 | D-37 | Date moved to U3.4b; first version of a code takes its save date (U3.4 spec Q10). | Jade |
+| 2026-12-01 | D-37 | Several versions may share a day, highest number in use; a batch counts against the version in use when it was put on the medium (U3.4b G1 Q1, Q5). | Jade |
