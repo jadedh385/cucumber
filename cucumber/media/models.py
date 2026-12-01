@@ -21,6 +21,7 @@ REASON_MAX = 500
 NOTE_MAX = 1000
 AMOUNT_MAX = 999999
 PH_MAX = 14
+COMMENT_BODY_MAX = 2000
 
 
 class MediaRecipeVersion(models.Model):
@@ -38,6 +39,9 @@ class MediaRecipeVersion(models.Model):
     target_ph = models.DecimalField(max_digits=3, decimal_places=1, null=True)
     note = models.TextField(db_default="")
     reason = models.TextField()
+    # U3.4b AC19: the Bangkok date it is in use from. Its window check is SQL
+    # in `media 0002`; the in-order trigger fills a missing date.
+    in_use_from = models.DateField()
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -53,6 +57,11 @@ class MediaRecipeVersion(models.Model):
             UniqueConstraint(
                 fields=["media_code", "version_no"],
                 name="media_recipe_versions_number_unique",
+            ),
+            # The target of the comments' (version, code) link (U3.4b §3.2).
+            UniqueConstraint(
+                fields=["id", "media_code"],
+                name="media_recipe_versions_id_code_unique",
             ),
             CheckConstraint(
                 condition=Q(version_no__gte=1),
@@ -124,3 +133,54 @@ class MediaRecipeLine(models.Model):
 
     def __str__(self) -> str:
         return f"{self.version_id} · {self.component_id}"
+
+
+class MediaComment(models.Model):
+    """A comment on a medium (U3.4b §3.2). The database sets its version and
+    time; it is never changed or deleted."""
+
+    id = models.BigAutoField(primary_key=True)
+    media_code = models.ForeignKey(
+        MediaCode,
+        on_delete=models.PROTECT,
+        db_column="media_code",
+        db_index=False,  # the newest-first index leads with it
+        related_name="+",
+    )
+    version = models.ForeignKey(
+        MediaRecipeVersion,
+        on_delete=models.PROTECT,
+        null=True,  # the code had no recipe yet
+        db_column="version_id",
+        db_index=False,
+        related_name="+",
+    )
+    body = models.TextField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        db_column="created_by",
+        related_name="+",
+    )
+    created_at = models.DateTimeField(db_default=TransactionNow())
+
+    class Meta:
+        db_table = "media_comments"
+        indexes = [
+            models.Index(fields=["media_code", "-id"], name="media_comments_newest")
+        ]
+        constraints = [
+            # Not blank, no space or newline at either end, 2000 at most.
+            CheckConstraint(
+                condition=Q(
+                    ~Q(body=""),
+                    Exact(F("body"), Trim("body")),
+                    ~Q(body__regex=r"^[\t\r\n]|[\t\r\n]$"),
+                    LessThanOrEqual(Length("body"), COMMENT_BODY_MAX),
+                ),
+                name="media_comments_body_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.media_code_id} comment {self.id}"

@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}Comments, newest first. The body keeps its lines: nothing may be added inside its paragraph.{% endcomment %}
+<ul class="mt-3 flex flex-col gap-2">
+  {% for row in comments %}
+  <li class="card bg-base-100 p-3 shadow-sm">
+    <p class="text-sm text-base-content/70"><span class="font-medium">{{ row.comment.posted_by }}</span> · <span class="whitespace-nowrap">{{ row.posted }}</span>{% if row.comment.version_no %} · {% blocktranslate with n=row.comment.version_no %}on version {{ n }}{% endblocktranslate %}{% endif %}</p>
+    <p class="mt-1 whitespace-pre-wrap break-words">{{ row.comment.body }}</p>
+  </li>
+  {% empty %}
+  <li>{% translate "No comments yet." %}</li>
+  {% endfor %}
+</ul>

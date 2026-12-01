@@ -29,6 +29,11 @@ REFUSAL_FIELDS = {
     "recipe_base_too_long": "base_medium",
     "recipe_note_too_long": "note",
     "recipe_ph_invalid": "target_ph",
+    "recipe_in_use_invalid": "in_use_from",
+    "recipe_in_use_too_early": "in_use_from",
+    "recipe_in_use_future": "in_use_from",
+    "media_recipe_versions_in_use_window": "in_use_from",
+    "media_recipe_versions_in_use_order": "in_use_from",
 }
 
 
@@ -46,6 +51,7 @@ class Posted:
     button: str
     new_component: str
     new_unit: str
+    in_use_from: str = ""  # U3.4b AC19, as posted; "" is today
 
     def recipe(self) -> Recipe:
         """What the service saves: the rows with anything in them."""
@@ -75,6 +81,7 @@ def read(post: Mapping[str, str]) -> Posted:
         button=button,
         new_component=post.get("new_component", ""),
         new_unit=post.get("new_unit", ""),
+        in_use_from=post.get("in_use_from", "").strip(),
     )
 
 

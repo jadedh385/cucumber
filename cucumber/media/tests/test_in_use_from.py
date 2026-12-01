@@ -215,8 +215,8 @@ def test_ac19_the_readers_give_each_version_s_in_use_date(author: User) -> None:
     current = current_recipe(CODE)
 
     assert current is not None
-    assert current.in_use_from == days_back(1)  # type: ignore[attr-defined]
-    assert [each.in_use_from for each in versions_of(CODE)] == [  # type: ignore[attr-defined]
+    assert current.in_use_from == days_back(1)
+    assert [each.in_use_from for each in versions_of(CODE)] == [
         days_back(1),
         days_back(5),
     ]
@@ -309,13 +309,13 @@ def test_the_deploy_guards_know_the_new_version_rule() -> None:
 
     assert migration == MEDIA_0002
     assert function.md5 != "819163b05daad6bbc215e9a475304cfc"
-    assert db_rules.U34_IN_ORDER_BODY_V1 != db_rules.U34_IN_ORDER_BODY  # type: ignore[attr-defined]
+    assert db_rules.U34_IN_ORDER_BODY_V1 != db_rules.U34_IN_ORDER_BODY
 
 
 def test_the_frozen_body_is_the_one_u3_4a_released() -> None:
     import hashlib
 
-    frozen = db_rules.U34_IN_ORDER_BODY_V1  # type: ignore[attr-defined]
+    frozen = db_rules.U34_IN_ORDER_BODY_V1
 
     assert hashlib.md5(frozen.encode()).hexdigest() == (  # noqa: S324 (a fingerprint)
         "819163b05daad6bbc215e9a475304cfc"

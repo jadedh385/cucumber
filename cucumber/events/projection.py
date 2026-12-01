@@ -130,19 +130,25 @@ def last_count_at(events: Sequence[Effective]) -> datetime | None:
     )
 
 
-def current_medium(events: Sequence[Effective]) -> str | None:
-    """The medium of the latest entry that brought units in with one, else None.
+def medium_entry(events: Sequence[Effective]) -> Effective | None:
+    """The latest event that brought units in with a medium, else None.
 
     A Subculture's take-out names a medium too, but that is its children's.
     """
     return next(
         (
-            event.media_code
+            event
             for event in reversed(in_order(events))
             if event.qty_in and event.media_code
         ),
         None,
     )
+
+
+def current_medium(events: Sequence[Effective]) -> str | None:
+    """The medium the batch is on: its `medium_entry`'s, else None."""
+    entry = medium_entry(events)
+    return None if entry is None else entry.media_code
 
 
 def is_quarantined(origin: str, events: Sequence[Effective]) -> bool:

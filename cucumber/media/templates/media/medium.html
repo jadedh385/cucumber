@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load i18n %}
 {% comment %}
-  One medium (U3.4a §5, AC1, AC3): its current recipe, its versions, and for a
-  worker on an On medium "Change recipe". Room is left under the versions for
-  U3.4b's comments and results. Never cached.
+  One medium (U3.4a §5, AC1, AC3; U3.4b §5.1): its current recipe, the link to
+  its results, the newest comments, its versions, and for a worker on an On
+  medium "Change recipe". Never cached.
 {% endcomment %}
 {% block title %}{{ medium.code }} · {{ medium.label }}{% endblock %}
 {% block content %}
@@ -16,6 +16,7 @@
   <h2 class="text-lg font-semibold">{% translate "Current recipe" %}</h2>
   {% if current %}
   <p class="mt-1 text-sm text-base-content/70">{% blocktranslate with n=current.version_no date=current_saved by=current.saved_by %}Version {{ n }} · saved {{ date }} · by {{ by }}{% endblocktranslate %}</p>
+  <p class="text-sm text-base-content/70">{% blocktranslate with date=current_since %}in use from {{ date }}{% endblocktranslate %}</p>
   <dl class="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1">
     <dt class="font-medium">{% translate "Base medium" %}</dt><dd>{{ current.base_medium|default:"—" }}</dd>
     <dt class="font-medium">{% translate "Target pH" %}</dt><dd>{{ current.target_ph|default_if_none:"—" }}</dd>
@@ -30,18 +31,21 @@
   {% else %}
   <p class="mt-1">{% translate "No recipe yet." %}</p>
   {% endif %}
+  <p class="mt-3"><a class="link" href="{% url 'medium_results' medium.code %}">{% translate "Results" %}</a></p>
 </section>
+
+{% include "media/_comments.html" %}
 
 {% if versions %}
 <section class="mt-6">
   <h2 class="mb-2 text-lg font-semibold">{% translate "Versions" %}</h2>
   <ol class="flex flex-col gap-2">
-    {% for version, saved, version_href, compare_href in versions %}
+    {% for row in versions %}
     <li class="card bg-base-100 p-3 shadow-sm">
-      <a class="link font-medium" href="{{ version_href }}">{% blocktranslate with n=version.version_no %}Version {{ n }}{% endblocktranslate %}</a>
-      <span class="text-sm text-base-content/70">· {{ saved }} · {{ version.saved_by }}</span>
-      <p class="mt-1">{{ version.reason }}</p>
-      {% if version.version_no != current.version_no %}<a class="link text-sm" href="{{ compare_href }}">{% translate "Compare" %}</a>{% endif %}
+      <a class="link font-medium" href="{{ row.href }}">{% blocktranslate with n=row.version.version_no %}Version {{ n }}{% endblocktranslate %}</a>
+      <span class="text-sm text-base-content/70">· {% blocktranslate with date=row.in_use_from %}in use from {{ date }}{% endblocktranslate %}{% if row.replaced_same_day %} · {% translate "replaced the same day" %}{% endif %} · {% blocktranslate with date=row.saved %}saved {{ date }}{% endblocktranslate %} · {{ row.version.saved_by }}</span>
+      <p class="mt-1">{{ row.version.reason }}</p>
+      {% if row.version.version_no != current.version_no %}<a class="link text-sm" href="{{ row.compare_href }}">{% translate "Compare" %}</a>{% endif %}
     </li>
     {% endfor %}
   </ol>

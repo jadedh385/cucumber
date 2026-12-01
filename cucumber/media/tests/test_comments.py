@@ -303,8 +303,8 @@ def test_ac12_only_this_medium_s_comments(tech: User) -> None:
 def test_ac12_fifty_a_page_and_a_bad_page_is_the_first_or_last(
     tech: User, number: int | str, first_body: str
 ) -> None:
-    for number in range(60):
-        raw_comment(tech.pk, f"Note {number}")
+    for note in range(60):
+        raw_comment(tech.pk, f"Note {note}")
 
     shown = comments_of(CODE, page=number)
 

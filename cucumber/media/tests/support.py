@@ -181,12 +181,20 @@ def dated_version(
         "created_at": saved_at,
         "in_use_from": in_use_from,
     }
+    run_queued_checks()  # ALTER TABLE refuses while the table has any
     run(f"ALTER TABLE {VERSIONS} DISABLE TRIGGER {VERSIONS}_in_order")
     try:
         with transaction.atomic(), as_system():
             insert(VERSIONS, row)
+            run_queued_checks()
     finally:
         run(f"ALTER TABLE {VERSIONS} ENABLE TRIGGER {VERSIONS}_in_order")
+
+
+def run_queued_checks() -> None:
+    """Run the deferred foreign-key checks a test's own transaction holds."""
+    run("SET CONSTRAINTS ALL IMMEDIATE")
+    run("SET CONSTRAINTS ALL DEFERRED")
 
 
 @contextmanager

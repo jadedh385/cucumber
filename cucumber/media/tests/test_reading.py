@@ -63,6 +63,7 @@ def version(
         reason="Why",
         saved_at=SAVED_AT,
         saved_by="Mali",
+        in_use_from=SAVED_AT.date(),
         lines=lines,
     )
 

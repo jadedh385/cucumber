@@ -43,6 +43,7 @@ AUDIT_ARGUMENTS = {
         ]
     },
     "media_recipe_versions": ("id", set(), set()),  # U3.4a §3.1
+    "media_comments": ("id", set(), set()),  # U3.4b §3.2
     "vendors": ("zoho_contact_id", {"synced_at"}, set()),
     "auth_user": (
         "id",

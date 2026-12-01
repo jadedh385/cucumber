@@ -12,7 +12,7 @@ from enum import StrEnum
 
 from django.db.models import OuterRef, Subquery
 
-from cucumber.media.models import MediaRecipeLine, MediaRecipeVersion
+from cucumber.media.models import MediaComment, MediaRecipeLine, MediaRecipeVersion
 from cucumber.references.models import MediaCode
 
 
@@ -35,6 +35,7 @@ class Version:
     reason: str
     saved_at: datetime
     saved_by: str  # the name staff see; "Former staff #12" once anonymised (F13)
+    in_use_from: date  # U3.4b AC19
     lines: tuple[ShownLine, ...]  # in the order typed
 
 
@@ -44,6 +45,7 @@ class VersionListed:
     saved_at: datetime
     saved_by: str
     reason: str
+    in_use_from: date
 
 
 @dataclass(frozen=True)
@@ -77,9 +79,9 @@ class Comparison:
     lines: tuple[LineChange, ...]  # changed rows only, by component
 
 
-def staff_name(version: MediaRecipeVersion) -> str:
+def staff_name(row: MediaRecipeVersion | MediaComment) -> str:
     """The name staff see; an anonymised author is `Former staff #<id>` (F13)."""
-    author = version.created_by
+    author = row.created_by
     return author.first_name or author.email
 
 
@@ -138,6 +140,7 @@ def versions_of(media_code: str) -> tuple[VersionListed, ...]:
             saved_at=each.created_at,
             saved_by=staff_name(each),
             reason=each.reason,
+            in_use_from=each.in_use_from,
         )
         for each in found
     )
@@ -159,6 +162,7 @@ def shown(version: MediaRecipeVersion) -> Version:
         reason=version.reason,
         saved_at=version.created_at,
         saved_by=staff_name(version),
+        in_use_from=version.in_use_from,
         lines=tuple(shown_line(row) for row in rows),
     )
 
@@ -175,8 +179,8 @@ def shown_line(row: MediaRecipeLine) -> ShownLine:
 
 def version_in_use(versions: Iterable[tuple[int, date]], on: date) -> int | None:
     """U3.4b F2: of `(version_no, in_use_from)` pairs, the highest number whose
-    date is on or before `on`; None before the first. Pure. G2 stub."""
-    raise NotImplementedError("U3.4b G3")
+    date is on or before `on`; None before the first. Pure."""
+    return max((number for number, since in versions if since <= on), default=None)
 
 
 def compare(old: Version, new: Version) -> Comparison:

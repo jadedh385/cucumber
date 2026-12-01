@@ -4,6 +4,7 @@ Presentation only: which fact goes in which cell, how an amount and a date read.
 No rule lives here; the service holds them and the forms only read.
 """
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -11,7 +12,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from cucumber.core.dates import BANGKOK
+from cucumber.core.dates import BANGKOK, day_words
+from cucumber.media.comments import CommentShown
 from cucumber.media.forms import Posted, plain
 from cucumber.media.reading import (
     Comparison,
@@ -20,6 +22,7 @@ from cucumber.media.reading import (
     MediumListed,
     ShownLine,
     Version,
+    VersionListed,
 )
 from cucumber.references.lists import ListName
 from cucumber.references.reading import Item, all_items
@@ -29,8 +32,50 @@ def saved_text(moment: datetime | None) -> str:
     """`25 Nov 2026`, the Bangkok day the version was saved (§13.12)."""
     if moment is None:
         return ""
-    day = timezone.localtime(moment, BANGKOK).date()
-    return f"{day.day} {day:%b %Y}"
+    return day_words(timezone.localtime(moment, BANGKOK).date())
+
+
+@dataclass(frozen=True)
+class VersionRow:
+    version: VersionListed
+    in_use_from: str
+    replaced_same_day: bool  # a later version took its day, so it was never in use
+    saved: str
+    href: str
+    compare_href: str
+
+
+def version_rows(
+    versions: tuple[VersionListed, ...], hrefs: Mapping[int, tuple[str, str]]
+) -> tuple[VersionRow, ...]:
+    """`versions` newest first; `hrefs` is each one's page and compare address."""
+    newer_dates = (None, *(each.in_use_from for each in versions))
+    return tuple(
+        VersionRow(
+            version=each,
+            in_use_from=day_words(each.in_use_from),
+            replaced_same_day=each.in_use_from == newer,
+            saved=saved_text(each.saved_at),
+            href=hrefs[each.version_no][0],
+            compare_href=hrefs[each.version_no][1],
+        )
+        for each, newer in zip(versions, newer_dates, strict=False)
+    )
+
+
+@dataclass(frozen=True)
+class CommentRow:
+    comment: CommentShown
+    posted: str  # `28 Nov 2026 14:05`, Bangkok
+
+
+def comment_rows(comments: Iterable[CommentShown]) -> tuple[CommentRow, ...]:
+    return tuple(CommentRow(each, moment_text(each.posted_at)) for each in comments)
+
+
+def moment_text(moment: datetime) -> str:
+    local = timezone.localtime(moment, BANGKOK)
+    return f"{day_words(local.date())} {local:%H:%M}"
 
 
 @dataclass(frozen=True)

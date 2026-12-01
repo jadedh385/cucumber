@@ -309,6 +309,10 @@ def app_writes(table: str, staff: int) -> list[str]:
             f" (media_code, version_no, base_medium, reason, created_by)"
             f" VALUES ('M001', 1, 'MS', 'First', {staff})"
         ],
+        "media_comments": [  # U3.4b §3.2: a new comment, never a change
+            "INSERT INTO media_comments (media_code, body, created_by)"
+            f" VALUES ('M001', 'Browning', {staff})"
+        ],
         "reasons": [
             "UPDATE reasons SET label = 'Wrong batch!' WHERE code = 'void_wrong_batch'"
         ],
