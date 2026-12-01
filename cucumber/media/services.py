@@ -96,8 +96,12 @@ def save_version(
     *,
     reason: str,
     based_on: str | int | None,
+    in_use_from: str | None = None,
 ) -> VersionSaved:
-    """Save `recipe` as the code's next version (AC2, AC4, AC5)."""
+    """Save `recipe` as the code's next version (AC2, AC4, AC5).
+
+    `in_use_from` (U3.4b AC19) is the posted ISO date; None or "" is today.
+    A first version always takes today. G2: accepted, not yet used."""
     require(by, Permission.EDIT_MEDIA)
     tidy = tidied(recipe, reason)
     with database_refusals(), audited(by):

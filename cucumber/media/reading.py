@@ -4,8 +4,9 @@
 function of two versions, so the compare page and its tests need no database.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -170,6 +171,12 @@ def shown_line(row: MediaRecipeLine) -> ShownLine:
         unit=row.unit_id,
         unit_label=row.unit.label,
     )
+
+
+def version_in_use(versions: Iterable[tuple[int, date]], on: date) -> int | None:
+    """U3.4b F2: of `(version_no, in_use_from)` pairs, the highest number whose
+    date is on or before `on`; None before the first. Pure. G2 stub."""
+    raise NotImplementedError("U3.4b G3")
 
 
 def compare(old: Version, new: Version) -> Comparison:

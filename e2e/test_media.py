@@ -98,3 +98,26 @@ def test_a_tech_writes_a_recipe_changes_it_and_compares(
     tap(page, page.get_by_role("link", name="Compare").first)
     expect(page.get_by_text("Changed", exact=True).first).to_be_visible()
     fits_one_hand(page)
+
+
+def test_u3_4b_a_tech_comments_on_a_medium_and_reads_its_results(
+    as_tech: Page, site_url: str
+) -> None:
+    """U3.4b AC11, AC12, AC15, AC17, design §5.1, §5.2: the post box swaps the
+    comments in place (htmx), newest first; Results says there are not enough
+    batches yet and still links to them. Red until G3."""
+    page = as_tech
+    page.goto(f"{site_url}/media/{CODE}/")
+    fits_one_hand(page)
+
+    page.locator(field("body")).fill("Browning at week 3 in the P1 jars.")
+    tap(page, page.get_by_role("button", name="Post"))
+    expect(page.get_by_text("Browning at week 3 in the P1 jars.")).to_be_visible()
+    expect(page.locator(field("body"))).to_have_value("")
+    expect(page).to_have_url(f"{site_url}/media/{CODE}/")  # swapped, not reloaded
+    fits_one_hand(page)
+
+    tap(page, page.get_by_role("link", name="Results"))
+    expect(page).to_have_url(re.compile(rf"/media/{CODE}/results/$"))
+    expect(page.get_by_text("How this is counted")).to_be_visible()
+    fits_one_hand(page)

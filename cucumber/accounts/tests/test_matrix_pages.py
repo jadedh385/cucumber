@@ -167,6 +167,11 @@ PAGE_ROWS = {
     "medium_compare": Permission.VIEW_MEDIA,
     "medium_new": Permission.EDIT_MEDIA,
     "medium_edit": Permission.EDIT_MEDIA,
+    # U3.4b design §5, §7: comments and results read by all, posted by workers.
+    "medium_comments": Permission.VIEW_MEDIA,
+    "medium_comment_new": Permission.EDIT_MEDIA,
+    "medium_results": Permission.VIEW_MEDIA,
+    "medium_results_batches": Permission.VIEW_MEDIA,
     # U0.10b §11: the six list pages, Admin only.
     **dict.fromkeys(
         [
