@@ -49,6 +49,9 @@ class Permission(StrEnum):
     EDIT_PLANT_NOTES = "edit_plant_notes"
     CORRECT_PLANT_NAME = "correct_plant_name"
     FIX_OWN_PLANT = "fix_own_plant"
+    # U1.11 design §7
+    CORRECT_BATCH_CONTAINER = "correct_batch_container"
+    FIX_OWN_BATCH_CONTAINER = "fix_own_batch_container"
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
     # U3.4a design §7
@@ -176,6 +179,19 @@ MATRIX: tuple[Row, ...] = (
         WORKERS,
         narrowed_by="plant_fix_too_late",
         built=Built.SERVICES,
+    ),
+    Row(
+        Permission.CORRECT_BATCH_CONTAINER,
+        "Change any batch's container type, any time",
+        REVIEWERS,
+        built=Built.SERVICES,
+    ),
+    Row(
+        Permission.FIX_OWN_BATCH_CONTAINER,
+        "Change the container of a batch they saved, within 10 minutes",
+        WORKERS,
+        narrowed_by="batch_container_too_late",
+        built=Built.BOTH,
     ),
     Row(
         Permission.ZOHO_LINK,

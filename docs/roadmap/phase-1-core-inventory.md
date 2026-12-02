@@ -165,7 +165,7 @@ Until then purchased plants are accepted and listed as "Zoho link missing" but s
 ---
 
 ### U1.11 · Correct a batch's container
-- **Size:** S · **Deps:** U1.3, U0.7, U0.9 · **Status:** G0 and G1 passed 2026-12-02 ([design](units/u1.11-design.md)); next G2 tests
+- **Size:** S · **Deps:** U1.3, U0.7, U0.9 · **Status:** G0 and G1 passed 2026-12-02 ([design](units/u1.11-design.md)); G2 tests written 2026-12-02, in review
 - **Source:** Owner, 2026-11-26: a batch was created with the wrong container and had history before it was seen
 - **Scope:** change a batch's container type to fix a mistake, keeping its entries; record old, new,
   who, when and why. Supervisor, Admin, and the worker who created it within 10 minutes;

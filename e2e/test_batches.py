@@ -6,6 +6,8 @@ no empty batch left on the list. No sideways scroll, 44 px targets on every
 page. It adds batches, so it runs against the local live server only.
 
 Red until G3: the plant page has no Start button yet.
+
+U1.11: a Supervisor changes a batch's container (red until U1.11 G3).
 """
 
 import re
@@ -14,6 +16,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from cucumber.accounts.permissions import Role
+from cucumber.batches.tests.conftest import started
 from cucumber.core.tests.rows import make_plant
 from cucumber.core.tests.stock import make_staff, restore_reference_rows
 from e2e.pages import fits_the_phone, is_staging, sign_in_as, small_targets, tap
@@ -122,3 +125,30 @@ def test_the_estimate_is_greyed_out_unless_the_unit_is_vessel(
     expect(estimate).to_have_value("5")
     page.locator(unit.format("mg")).check()
     expect(estimate).to_be_disabled()
+
+
+def test_u1_11_a_supervisor_changes_a_batch_s_container_on_a_phone(
+    as_supervisor: Page, site_url: str
+) -> None:
+    """U1.11 S1, S3, design §5, §6: Change container, check, save, and the
+    change listed on the batch page; a long reason wraps."""
+    page = as_supervisor
+    tech = make_staff("tech_other", "tech")
+    batch = started(tech, make_plant(tech.pk))
+    page.goto(f"{site_url}/batches/{batch}/")
+
+    tap(page, page.get_by_role("link", name="Change container"))
+    expect(page.get_by_role("heading", name="Change container")).to_be_visible()
+    fits_one_hand(page)
+    page.locator(field("container_type")).select_option("jar")
+    page.locator(field("plants_per_vessel")).fill("6")
+    page.locator(field("note")).fill("Picked the wrong size " + "x" * 80)
+    tap(page, page.get_by_role("button", name="Check"))
+    expect(page.get_by_text(re.compile(r"from Magenta box to Jar"))).to_be_visible()
+    fits_one_hand(page)
+    tap(page, page.get_by_role("button", name="Save"))
+
+    expect(page.get_by_text(re.compile(r"B001 is now in Jar\."))).to_be_visible()
+    expect(page.get_by_text("Container changes")).to_be_visible()
+    expect(page.get_by_text("Magenta box → Jar")).to_be_visible()
+    fits_one_hand(page)

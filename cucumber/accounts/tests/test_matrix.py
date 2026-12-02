@@ -41,6 +41,9 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.EDIT_PLANT_NOTES, {A, S, T}, Built.SERVICES),
     (Permission.CORRECT_PLANT_NAME, {A}, Built.SERVICES),
     (Permission.FIX_OWN_PLANT, {A, S, T}, Built.SERVICES),
+    # U1.11 design §7: two rows, as the plant ones.
+    (Permission.CORRECT_BATCH_CONTAINER, {A, S}, Built.SERVICES),
+    (Permission.FIX_OWN_BATCH_CONTAINER, {A, S, T}, Built.BOTH),
     (Permission.ZOHO_LINK, {A}, Built.LATER),
     (Permission.EDIT_REFERENCE_LISTS, {A}, Built.SERVICES),
     # U3.4a design §7: recipes, and adding to the three media lists.
@@ -152,6 +155,14 @@ def test_u11_the_window_row_is_narrowed_by_too_late() -> None:
     """Design §12: `FIX_OWN_PLANT` is narrowed by `plant_fix_too_late`."""
     assert row_of(Permission.FIX_OWN_PLANT).narrowed_by == "plant_fix_too_late"
     assert "plant_fix_too_late" in MESSAGES
+
+
+def test_u1_11_the_own_container_row_is_narrowed_by_too_late() -> None:
+    """U1.11 design §7: as `FIX_OWN_PLANT`, a window the service checks."""
+    row = row_of(Permission.FIX_OWN_BATCH_CONTAINER)
+
+    assert row.narrowed_by == "batch_container_too_late"
+    assert "batch_container_too_late" in MESSAGES
 
 
 def test_u12_the_lifecycle_row_names_bring_back() -> None:

@@ -129,6 +129,7 @@ PAGE_ROWS = {
     "batch_split": Permission.SPLIT_CLOSE_LOSS,
     "batch_close": Permission.SPLIT_CLOSE_LOSS,
     "batch_reopen": Permission.UNDO_OWN,
+    "batch_container": Permission.FIX_OWN_BATCH_CONTAINER,  # U1.11 design §5
     "empty_batches": Permission.SEE_EMPTY_BATCHES,
     # U1.4a design §5.1, §7: the log pages.
     "batch_count": Permission.LOG_WORK,
