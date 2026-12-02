@@ -122,7 +122,7 @@ are not compared alphabetically.
 **Media codes:** `M001`–`M004`, `G001`, `G002`, `R001`, managed as a list in the
 app. A media code names a medium recipe. Each code has a recipe with numbered
 versions: saving a change adds a version with a reason, and old versions stay
-readable (U3.4a). Components and units are managed lists too. Later, staff can
+readable (U3.4a). Each version has an "in use from" date (today, or up to 7 days back). Workers can post comments on a medium; comments can't be edited or deleted. The medium page shows contamination % for each version, worked out from recorded events, once 5 batches are behind a figure (U3.4b). Components and units are managed lists too. Later, staff can
 log prepared media lots made from a recipe (U3.5).
 
 **Counting** (D-22, D-23; the convention from the
@@ -355,7 +355,7 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 | Review / correct / void others' events | ✅ | ✅ (not own) | — | — |
 | Promote / demote / retire / void a plant, assign SKU | ✅ | — | — | — |
 | Edit reference lists (stages, media, locations), switch items off | ✅ | — | — | — |
-| Edit media recipes; add media codes, components, units | ✅ | ✅ | ✅ | — |
+| Edit media recipes, set "in use from", post media comments; add media codes, components, units | ✅ | ✅ | ✅ | — |
 | View media recipes | ✅ | ✅ | ✅ | ✅ |
 | See Zoho references | ✅ | — | — | — |
 | View dashboards | ✅ | ✅ | ✅ | ✅ |
@@ -412,6 +412,7 @@ its stage's default interval (D-11).
 |---|---|---|
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
+| V.2 (amended) | 2026-12-02 | Recipe versions carry an "in use from" date (up to 7 days back); Tech, Supervisor and Admin post append-only comments on a medium; contamination % per version on the medium page, shown from 5 batches (U3.4b). §3, §7. |
 | V.2 (amended) | 2026-11-27 | Media recipes with numbered versions; Tech, Supervisor and Admin edit them and add media codes, components and units; switching off stays Admin only (D-35 to D-39, U3.4a). §3, §7. |
 | V.2 (amended) | 2026-10-25 | New stage `S0 · Seed` (sort order before `P0`) for a seed lot in the Lab, counted in `mg`; reference lists are changed by the Admin only, a switch-off needs a reason (U0.9 Q1–Q3, Q5). §3. |
 | V.2 (amended) | 2026-10-23 | IDs: an SKU grows to 4 digits from the 1 000th in a genus (`PHL1000`), earlier SKUs unchanged; `PLT-` numbers already in use are kept at the V.2 import (U0.8 Q1, Q2). §3. |
