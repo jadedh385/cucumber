@@ -217,6 +217,7 @@ AUDITED = frozenset(
         "media_components",  # U3.4a
         "media_units",  # U3.4a
         "media_recipe_versions",  # U3.4a (the lines are their own record)
+        "media_comments",  # U3.4b
         "vendors",
         "auth_user",
         "auth_user_groups",

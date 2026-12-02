@@ -80,6 +80,7 @@ APP_GRANTS: dict[str, set[str]] = (
     | {
         "media_recipe_versions": {"SELECT", "INSERT"},
         "media_recipe_lines": {"SELECT", "INSERT"},
+        "media_comments": {"SELECT", "INSERT"},  # U3.4b §3.2
     }
 )
 

@@ -68,6 +68,18 @@
   </div>
 
   <div class="kit-field mb-4">
+    {% if in_use %}
+    <label class="mb-1 block font-medium" for="id_in_use_from">{% translate "In use from" %}</label>
+    <input type="hidden" name="in_use_default" value="{{ in_use.default }}">
+    <input id="id_in_use_from" class="input w-full" type="date" name="in_use_from" value="{{ in_use.value }}" min="{{ in_use.min }}" max="{{ in_use.max }}" aria-describedby="in_use_help">
+    <p id="in_use_help" class="mt-1 text-sm text-base-content/70">{% blocktranslate with date=in_use.earliest %}Any day from {{ date }} to today. A saved date can't be changed: save a new version with the right date.{% endblocktranslate %}</p>
+    {% else %}
+    <p><span class="font-medium">{% translate "In use from" %}</span> · {% translate "today: first version" %}</p>
+    {% endif %}
+    {% if errors.in_use_from %}<p class="kit-error mt-1 text-error">{{ errors.in_use_from }}</p>{% endif %}
+  </div>
+
+  <div class="kit-field mb-4">
     <label class="mb-1 block font-medium" for="id_reason">{% translate "Why are you changing it? (required)" %}</label>
     <input id="id_reason" class="input w-full" type="text" name="reason" maxlength="500" value="{{ posted.reason }}">
     {% if errors.reason %}<p class="kit-error mt-1 text-error">{{ errors.reason }}</p>{% endif %}

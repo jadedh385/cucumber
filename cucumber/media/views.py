@@ -13,21 +13,33 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import (
+    require_http_methods,
+    require_POST,
+    require_safe,
+)
 
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.accounts.views import signed_in_user
+from cucumber.core.dates import bangkok_today, day_words
 from cucumber.core.refusals import Refused
 from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.media import forms, pages
+from cucumber.media.comments import (
+    COMMENT_MAX,
+    COMMENTS_ON_MEDIUM,
+    comments_of,
+    post_comment,
+)
 from cucumber.media.reading import (
+    Version,
     compare,
     current_recipe,
     media_overview,
     recipe_of,
     versions_of,
 )
-from cucumber.media.services import save_version
+from cucumber.media.services import earliest_in_use, save_version
 from cucumber.references.forms import AddItemForm
 from cucumber.references.lists import ListName
 from cucumber.references.reading import Item, item
@@ -40,6 +52,8 @@ VERSION_PAGE = "media/version.html"
 COMPARE_PAGE = "media/compare.html"
 EDIT_PAGE = "media/edit.html"
 EDIT_FORM = "media/_edit_form.html"
+COMMENTS_PAGE_TEMPLATE = "media/comments.html"
+COMMENTS_SECTION = "media/_comments.html"
 ADDS = {
     forms.ADD_COMPONENT: (ListName.MEDIA_COMPONENTS, "new_component"),
     forms.ADD_UNIT: (ListName.MEDIA_UNITS, "new_unit"),
@@ -107,30 +121,82 @@ def medium_new(request: HttpRequest) -> HttpResponse:
 @never_cache
 @require_safe
 def medium(request: HttpRequest, code: str) -> HttpResponse:
-    """`/media/<code>/`: the current recipe, the versions, and the change link."""
-    found = medium_or_404(code)
+    """`/media/<code>/`: the current recipe, the newest comments, the versions,
+    and the change and results links."""
+    return render(request, MEDIUM_PAGE, medium_context(medium_or_404(code)))
+
+
+def medium_context(found: Item) -> dict[str, object]:
+    code = found.code
     current = current_recipe(code)
     latest = current.version_no if current else 0
-    listed = tuple(
-        (
-            version,
-            pages.saved_text(version.saved_at),
-            reverse("medium_version", args=[code, version.version_no]),
-            compare_url(code, version.version_no, latest),
+    versions = versions_of(code)
+    hrefs = {
+        each.version_no: (
+            reverse("medium_version", args=[code, each.version_no]),
+            compare_url(code, each.version_no, latest),
         )
-        for version in versions_of(code)
-    )
+        for each in versions
+    }
+    return {
+        "medium": found,
+        "current": current,
+        "rows": pages.recipe_rows(current) if current else (),
+        "current_saved": pages.saved_text(current.saved_at) if current else "",
+        "current_since": day_words(current.in_use_from) if current else "",
+        "versions": pages.version_rows(versions, hrefs),
+    } | comments_context(code)
+
+
+def comments_context(code: str) -> dict[str, object]:
+    """The comments section of the medium page: the newest, and how many."""
+    first = comments_of(code)
+    total = first.paginator.count
+    return {
+        "comments": pages.comment_rows(first.object_list[:COMMENTS_ON_MEDIUM]),
+        "comment_max": COMMENT_MAX,
+        "comment_total": total,
+        "more_comments": total > COMMENTS_ON_MEDIUM,
+    }
+
+
+# ------------------------------------------------------------ comments
+
+
+@allowed_for(Permission.VIEW_MEDIA)
+@never_cache
+@require_safe
+def medium_comments(request: HttpRequest, code: str) -> HttpResponse:
+    """`/media/<code>/comments/?page=`: every comment, newest first (AC12)."""
+    found = medium_or_404(code)
+    page = comments_of(code, page=request.GET.get("page", 1))
     return render(
         request,
-        MEDIUM_PAGE,
-        {
-            "medium": found,
-            "current": current,
-            "rows": pages.recipe_rows(current) if current else (),
-            "current_saved": pages.saved_text(current.saved_at) if current else "",
-            "versions": listed,
-        },
+        COMMENTS_PAGE_TEMPLATE,
+        {"medium": found, "page": page, "comments": pages.comment_rows(page)},
     )
+
+
+@allowed_for(Permission.EDIT_MEDIA)
+@never_cache
+@require_POST
+def medium_comment_new(request: HttpRequest, code: str) -> HttpResponse:
+    """`/media/<code>/comments/new/`: post one comment (AC11). htmx swaps the
+    comments section; a plain post returns to the medium page."""
+    found = medium_or_404(code)
+    body = request.POST.get("body", "")
+    try:
+        post_comment(signed_in_user(request), found.code, body)
+    except Refused as refusal:
+        shown = {"comment_body": body, "comment_error": refusal.message}
+        if is_htmx(request):
+            context = {"medium": found} | comments_context(found.code) | shown
+            return render(request, COMMENTS_SECTION, context, status=422)
+        return render(request, MEDIUM_PAGE, medium_context(found) | shown)
+    if is_htmx(request):
+        context = {"medium": found} | comments_context(found.code)
+        return render(request, COMMENTS_SECTION, context)
+    return redirect_to(request, reverse("medium", args=[found.code]))
 
 
 @allowed_for(Permission.VIEW_MEDIA)
@@ -210,6 +276,7 @@ def save_or_refuse(
             posted.recipe(),
             reason=posted.reason,
             based_on=posted.based_on,
+            in_use_from=posted.in_use_from,
         )
     except Refused as refusal:
         field = forms.REFUSAL_FIELDS.get(refusal.rule, "")
@@ -263,6 +330,19 @@ def with_new_name(posted: forms.Posted, field: str, text: str) -> forms.Posted:
     return replace(posted, new_unit=text)
 
 
+def in_use_field(current: Version, posted: forms.Posted) -> dict[str, str]:
+    """The date field of a later version: today unless typed, and its limits."""
+    today = bangkok_today()
+    earliest = earliest_in_use(today, current.in_use_from)
+    return {
+        "default": today.isoformat(),
+        "value": posted.in_use_from or today.isoformat(),
+        "min": earliest.isoformat(),
+        "max": today.isoformat(),
+        "earliest": day_words(earliest),
+    }
+
+
 def render_edit(
     request: HttpRequest,
     found: Item,
@@ -287,6 +367,7 @@ def render_edit(
             else ""
         ),
         "current_version": current.version_no if current else None,
+        "in_use": in_use_field(current, posted) if current else None,
         "base_url": reverse("medium", args=[found.code]),
     }
     status = 422 if failed and is_htmx(request) else 200

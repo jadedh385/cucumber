@@ -8,6 +8,7 @@ from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches import count_views as counts
 from cucumber.batches import fix_views as fixes
+from cucumber.batches import media_results
 from cucumber.batches import move_views as moves
 from cucumber.batches import review_views as reviews
 from cucumber.batches import subculture_views as subcultures
@@ -160,4 +161,21 @@ urlpatterns = [
     ),
     path("media/<str:code>/compare/", media.medium_compare, name="medium_compare"),
     path("media/<str:code>/edit/", media.medium_edit, name="medium_edit"),
+    # U3.4b §5: comments, and the results (in `batches`, design F15).
+    path("media/<str:code>/comments/", media.medium_comments, name="medium_comments"),
+    path(
+        "media/<str:code>/comments/new/",
+        media.medium_comment_new,
+        name="medium_comment_new",
+    ),
+    path(
+        "media/<str:code>/results/",
+        media_results.medium_results,
+        name="medium_results",
+    ),
+    path(
+        "media/<str:code>/results/batches/",
+        media_results.medium_results_batches,
+        name="medium_results_batches",
+    ),
 ]

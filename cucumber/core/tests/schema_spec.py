@@ -11,7 +11,10 @@ TABLE_COLUMNS = {
     "media_units": {"code", "label", "active"},  # U3.4a §3.2
     "media_recipe_versions": {  # U3.4a §3.1
         "id", "media_code", "version_no", "base_medium", "target_ph", "note",
-        "reason", "created_by", "created_at",
+        "reason", "created_by", "created_at", "in_use_from",  # U3.4b AC19
+    },
+    "media_comments": {  # U3.4b §3.2
+        "id", "media_code", "version_id", "body", "created_by", "created_at",
     },
     "media_recipe_lines": {
         "id", "version_id", "position", "component", "amount", "unit",
@@ -134,6 +137,7 @@ TRIGGER_NAMES = (
 NULLABLE_COLUMNS = {
     "stages": {"sort_order", "default_subculture_days"},
     "media_recipe_versions": {"target_ph"},  # U3.4a §3.1: no pH is a recipe
+    "media_comments": {"version_id"},  # U3.4b §3.2: no recipe yet, no version
     "plants": {"sku", "source", "source_note", "vendor_id", "zoho_ref",
                "min_saleable_qty"},
     "plant_status_changes": {"sku_assigned", "reason"},

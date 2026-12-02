@@ -277,8 +277,8 @@ def test_the_app_user_cant_change_or_empty_any_past_row(app_db: AppConnection) -
 
 
 # ------------------------------------------- audited tables, as the app user
+# The writes `cucumber_app` may make to `table` (its grants, U0.2a).
 def app_writes(table: str, staff: int) -> list[str]:
-    """The writes `cucumber_app` may make to `table` (its grants, U0.2a)."""
     tech = as_int(fetch_one("SELECT id FROM auth_group WHERE name = 'tech'")[0])
     flag = as_int(fetch_one("SELECT id FROM waffle_flag WHERE name = 'probe'")[0])
     return {
@@ -308,6 +308,10 @@ def app_writes(table: str, staff: int) -> list[str]:
             "INSERT INTO media_recipe_versions"
             f" (media_code, version_no, base_medium, reason, created_by)"
             f" VALUES ('M001', 1, 'MS', 'First', {staff})"
+        ],
+        "media_comments": [  # U3.4b §3.2: a new comment, never a change
+            "INSERT INTO media_comments (media_code, body, created_by)"
+            f" VALUES ('M001', 'Browning', {staff})"
         ],
         "reasons": [
             "UPDATE reasons SET label = 'Wrong batch!' WHERE code = 'void_wrong_batch'"

@@ -19,15 +19,18 @@ see that order (AC20).
 
 import re
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
+from django.db import connection
 
 from cucumber.accounts.permissions import Permission, require
 from cucumber.core.audit import audited
-from cucumber.core.refusals import Refused, database_refusals, refuse
+from cucumber.core.dates import ENTRY_WINDOW_DAYS, day_words
+from cucumber.core.refusals import Refused, database_refusals, refuse, said
 from cucumber.media.models import (
     AMOUNT_MAX,
     BASE_MEDIUM_MAX,
@@ -46,6 +49,7 @@ RECIPE_MAX_LINES = 30
 AMOUNT_TEXT = re.compile(r"\d{1,6}(?:\.\d{1,4})?", re.ASCII)
 PH_TEXT = re.compile(r"\d{1,2}(?:\.\d)?", re.ASCII)
 VERSION_TEXT = re.compile(r"\d{1,18}", re.ASCII)
+DATE_TEXT = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 
 @dataclass(frozen=True)
@@ -96,10 +100,15 @@ def save_version(
     *,
     reason: str,
     based_on: str | int | None,
+    in_use_from: str | None = None,
 ) -> VersionSaved:
-    """Save `recipe` as the code's next version (AC2, AC4, AC5)."""
+    """Save `recipe` as the code's next version (AC2, AC4, AC5).
+
+    `in_use_from` (U3.4b AC19) is the posted ISO date; None or "" is today.
+    A first version always takes today."""
     require(by, Permission.EDIT_MEDIA)
     tidy = tidied(recipe, reason)
+    posted = posted_date(in_use_from)
     with database_refusals(), audited(by):
         medium = locked(ListName.MEDIA_CODES, media_code)
         if not medium.active:
@@ -109,8 +118,9 @@ def save_version(
         latest_rows = saved_rows(latest)
         check_items(tidy.rows, latest_rows)
         check_changed(tidy, latest, latest_rows)
+        since = checked_in_use(posted, latest, database_today())
         version_no = (latest.version_no if latest else 0) + 1
-        insert_version(by, medium.code, version_no, tidy)
+        insert_version(by, medium.code, version_no, tidy, since)
     return VersionSaved(medium.code, version_no)
 
 
@@ -166,6 +176,16 @@ def at_row(index: int) -> Iterator[None]:
         yield
     except Refused as refusal:
         raise Refused(refusal.rule, refusal.message, row=index) from None
+
+
+def posted_date(text: str | None) -> date | None:
+    """The posted ISO date (`YYYY-MM-DD`, ASCII); None for none posted."""
+    if not text:
+        return None
+    if DATE_TEXT.fullmatch(text):
+        with suppress(ValueError):  # a month or day that doesn't exist
+            return date.fromisoformat(text)
+    raise refuse("recipe_in_use_invalid")
 
 
 def checked_row(index: int, line: Line) -> Row:
@@ -295,7 +315,38 @@ def check_changed(
         raise refuse("recipe_nothing_changed")
 
 
-def insert_version(by: User, media_code: str, version_no: int, tidy: Tidied) -> None:
+def database_today() -> date:
+    """Today in Bangkok as the database's window check sees it (F16): the date
+    this transaction started, not the app's clock."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT (now() AT TIME ZONE 'Asia/Bangkok')::date")
+        today: date = cursor.fetchone()[0]
+    return today
+
+
+def earliest_in_use(today: date, current: date) -> date:
+    """The earliest in-use date a new version may take, after one in use from
+    `current` (AC19)."""
+    return max(today - timedelta(days=ENTRY_WINDOW_DAYS), current)
+
+
+def checked_in_use(
+    posted: date | None, latest: MediaRecipeVersion | None, today: date
+) -> date:
+    """A first version takes today; a later one the posted date, in the window."""
+    if latest is None or posted is None:
+        return today
+    if posted > today:
+        raise refuse("recipe_in_use_future")
+    earliest = earliest_in_use(today, latest.in_use_from)
+    if posted < earliest:
+        raise said("recipe_in_use_too_early", earliest=day_words(earliest))
+    return posted
+
+
+def insert_version(
+    by: User, media_code: str, version_no: int, tidy: Tidied, since: date
+) -> None:
     """Step 7: the version, then its lines in the order typed (one bulk insert)."""
     version = MediaRecipeVersion.objects.create(
         media_code_id=media_code,
@@ -304,6 +355,7 @@ def insert_version(by: User, media_code: str, version_no: int, tidy: Tidied) -> 
         target_ph=tidy.target_ph,
         note=tidy.note,
         reason=tidy.reason,
+        in_use_from=since,
         created_by=by,
     )
     MediaRecipeLine.objects.bulk_create(

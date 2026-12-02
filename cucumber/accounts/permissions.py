@@ -190,7 +190,10 @@ MATRIX: tuple[Row, ...] = (
     ),
     Row(
         Permission.EDIT_MEDIA,
-        "Edit media recipes; add media codes, components and units",
+        (
+            "Edit media recipes and their in-use dates; add media codes, components"
+            " and units; post comments"
+        ),
         WORKERS,
         built=Built.BOTH,
     ),

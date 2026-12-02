@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Contamination by recipe version (U3.4b §5.2, AC14–AC18): a card a version,
+  a line a count unit, each linking to its batches. Never cached.
+{% endcomment %}
+{% block title %}{{ medium.code }} · {% translate "Results" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'medium' medium.code %}">← {{ medium.code }} · {{ medium.label }}</a></p>
+<h1 class="text-2xl font-semibold">{{ medium.code }} · {% translate "Contamination by version" %}</h1>
+
+{% if stages %}
+<form method="get" action="{% url 'medium_results' medium.code %}" class="mt-4 flex items-end gap-2">
+  <div>
+    <label class="mb-1 block font-medium" for="id_stage">{% translate "Stage" %}</label>
+    <select id="id_stage" class="select" name="stage">
+      <option value="">{% translate "All stages" %}</option>
+      {% for each in stages %}<option value="{{ each.code }}"{% if each.code == stage %} selected{% endif %}>{{ each.code }}{% if each.label != each.code %} · {{ each.label }}{% endif %}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn">{% translate "Show" %}</button>
+</form>
+{% endif %}
+
+{% for title, lines in groups %}
+<section class="card mt-4 bg-base-100 p-4 shadow-sm">
+  <h2 class="text-lg font-semibold">{{ title }}</h2>
+  <ul class="mt-2 flex flex-col gap-3">
+    {% for line in lines %}
+    <li>
+      <p><span class="font-medium">{{ line.unit }}:</span> {{ line.value }}</p>
+      <p class="text-sm text-base-content/70">{{ line.behind }}</p>
+      <a class="link text-sm" href="{{ line.href }}">{% translate "See the batches" %} →</a>
+    </li>
+    {% empty %}
+    <li>{{ no_batches }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% empty %}
+<p class="mt-4">{% translate "No batches on this medium yet." %}</p>
+{% endfor %}
+
+<details class="mt-6">
+  <summary class="link">{% translate "How this is counted" %}</summary>
+  <ul class="mt-2 list-disc pl-5">
+    <li>{% translate "Contamination is units thrown away or quarantined, out of the units put on this medium, including units moved into the batch later and any net increase found by stock counts." %}</li>
+    <li>{% translate "Each batch counts once, against the version in use on the day it was put on." %}</li>
+    <li>{% translate "Units split off count with the batch they came from. Quarantine batches are not counted again, and losses don't count." %}</li>
+    <li>{% translate "Open batches count, so their figure can still go up." %}</li>
+    <li>{% blocktranslate %}A figure shows once {{ min_batches }} batches are behind it.{% endblocktranslate %}</li>
+  </ul>
+</details>
+<p class="mt-2 text-sm text-base-content/70">{% translate "Multiplication: after U5.1." %}</p>
+{% endblock %}

@@ -95,7 +95,8 @@ def count_differences(events: Sequence[Effective]) -> dict[int, int]:
     """Each count's difference: `counted_qty` minus the total just before it.
 
     Keyed by the count's event id. Never stored, so it stays right when an
-    earlier event is added, voided or corrected later.
+    earlier event is added, voided or corrected later. `totals.TOTALS_SQL`
+    nets them in SQL.
     """
     return {
         step.event.id: step.after - step.before
@@ -130,19 +131,26 @@ def last_count_at(events: Sequence[Effective]) -> datetime | None:
     )
 
 
-def current_medium(events: Sequence[Effective]) -> str | None:
-    """The medium of the latest entry that brought units in with one, else None.
+def medium_entry(events: Sequence[Effective]) -> Effective | None:
+    """The latest event that brought units in with a medium, else None.
 
     A Subculture's take-out names a medium too, but that is its children's.
+    `totals.TOTALS_SQL` restates this rule.
     """
     return next(
         (
-            event.media_code
+            event
             for event in reversed(in_order(events))
             if event.qty_in and event.media_code
         ),
         None,
     )
+
+
+def current_medium(events: Sequence[Effective]) -> str | None:
+    """The medium the batch is on: its `medium_entry`'s, else None."""
+    entry = medium_entry(events)
+    return None if entry is None else entry.media_code
 
 
 def is_quarantined(origin: str, events: Sequence[Effective]) -> bool:

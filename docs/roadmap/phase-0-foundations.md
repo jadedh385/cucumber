@@ -138,7 +138,7 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
 | Enter work done by another staff member | ✅ | ✅ | — | — |
 | Release a batch from quarantine (SOP-9, U0.6 Q2) | ✅ | ✅ | ✅ | — |
 | Edit reference lists | ✅ | — | — | — |
-| Edit media recipes; add media codes, components and units (U3.4a; relabel and switch off stay "Edit reference lists") | ✅ | ✅ | ✅ | — |
+| Edit media recipes and their in-use dates; add media codes, components and units; post comments (U3.4a, U3.4b; relabel and switch off stay "Edit reference lists") | ✅ | ✅ | ✅ | — |
 | View media and recipes (U3.4a) | ✅ | ✅ | ✅ | ✅ |
 | See Zoho references | ✅ | — | — | — |
 | See batches that are empty but open (U1.3) | ✅ | ✅ | — | — |

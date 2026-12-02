@@ -392,6 +392,32 @@ MESSAGES: dict[str, str] = {
     "media_code_off": gettext_noop(
         "That medium is switched off. Ask an Admin to switch it on first."
     ),
+    # U3.4b design §6: the in-use date and comments.
+    "recipe_in_use_invalid": gettext_noop("Enter the date as day, month and year."),
+    "recipe_in_use_too_early": gettext_noop(
+        "The in-use date can be from {earliest} to today."
+    ),
+    "recipe_in_use_future": gettext_noop("The in-use date can't be after today."),
+    "media_recipe_versions_in_use_window": gettext_noop(
+        "The in-use date can be in the last 7 days, and not after today."
+    ),
+    "media_recipe_versions_in_use_order": gettext_noop(
+        "The in-use date can't be before the current version's date."
+    ),
+    "comment_blank": gettext_noop("Write something before posting."),
+    "comment_too_long": gettext_noop("A comment can be 2000 characters at most."),
+    "comment_text_chars": gettext_noop(
+        "That text has a character that can't be saved."
+    ),
+    "comment_too_fast": gettext_noop(
+        "You have posted a lot in the last minute. Wait a moment and try again."
+    ),
+    "comment_busy": gettext_noop(
+        "Someone is saving this recipe right now. Try again in a moment."
+    ),
+    "media_comments_body_valid": gettext_noop(
+        "A comment needs some text, 2000 characters at most."
+    ),
     "genera_name_unique": gettext_noop("Another genus already has that name."),
     "list_item_unknown": gettext_noop("That choice isn't on the list. Choose another."),
     "list_item_inactive": gettext_noop("That choice is switched off. Choose another."),

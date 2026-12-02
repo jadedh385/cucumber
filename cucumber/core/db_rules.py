@@ -529,7 +529,8 @@ U34_VERSION_AUDIT = Audited(U34_VERSIONS, "id")
 # BEFORE INSERT on the versions: the code's row is locked here too, so two
 # saves queue (an event's foreign-key check doesn't wait), the number must be
 # the code's highest + 1 (F1, F3), and the save time is the database's.
-U34_IN_ORDER_BODY = """
+# Frozen: what `media 0001` installs (U3.4b §3.1). Never edit it.
+U34_IN_ORDER_BODY_V1 = """
 DECLARE
   latest integer;
 BEGIN
@@ -564,10 +565,80 @@ BEGIN
 END
 """
 
+# What `media 0001` makes. Later bodies are installed by their own migration.
 U34_FUNCTIONS = {
-    "cucumber_recipe_version_in_order": U34_IN_ORDER_BODY,
+    "cucumber_recipe_version_in_order": U34_IN_ORDER_BODY_V1,
     "cucumber_recipe_line_with_version": U34_WITH_VERSION_BODY,
 }
+
+# U3.4b §3.3, from `media 0002`: the same, plus the "in use from" date. A first
+# version takes today, so does one sent without a date (old code during the
+# release, F16); a later one is never before the version before it.
+U34_IN_ORDER_BODY = """
+DECLARE
+  latest integer;
+  latest_in_use date;
+  today date := (now() AT TIME ZONE 'Asia/Bangkok')::date;
+BEGIN
+  PERFORM 1 FROM public.media_codes
+    WHERE code = NEW.media_code FOR NO KEY UPDATE;
+  SELECT coalesce(max(version_no), 0), max(in_use_from)
+    INTO latest, latest_in_use
+    FROM public.media_recipe_versions WHERE media_code = NEW.media_code;
+  IF NEW.version_no IS DISTINCT FROM latest + 1 THEN
+    RAISE EXCEPTION 'version % of % must be %', NEW.version_no, NEW.media_code,
+      latest + 1
+      USING ERRCODE = 'restrict_violation',
+            CONSTRAINT = 'media_recipe_versions_in_order';
+  END IF;
+  IF latest = 0 OR NEW.in_use_from IS NULL THEN
+    NEW.in_use_from := today;
+  ELSIF NEW.in_use_from < latest_in_use THEN
+    RAISE EXCEPTION 'version % of % cannot be in use before version %',
+      NEW.version_no, NEW.media_code, latest
+      USING ERRCODE = 'restrict_violation',
+            CONSTRAINT = 'media_recipe_versions_in_use_order';
+  END IF;
+  NEW.created_at := now();
+  RETURN NEW;
+END
+"""
+
+
+def replace_function(name: str, body: str, old_body: str) -> Sql:
+    """A trigger function's new body; the reverse puts `old_body` back."""
+
+    def create(text: str) -> str:
+        return (
+            f"CREATE OR REPLACE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql"
+            f" SET search_path = {SEARCH_PATH} AS $${text}$$;"
+        )
+
+    return Sql(forward=create(body), reverse=create(old_body))
+
+
+# U3.4b §3.2 (`media 0003`): comments, append-only like the recipes.
+U34_COMMENTS = "media_comments"
+U34_COMMENT_AUDIT = Audited(U34_COMMENTS, "id")
+
+# BEFORE INSERT: the version current at posting, the time and the id (which
+# orders "newest first", G4) are the database's, whatever was sent (F10). The
+# code's row is locked as a save locks it, so a post and a new version can't
+# cross.
+U34_AS_POSTED_BODY = """
+BEGIN
+  PERFORM 1 FROM public.media_codes
+    WHERE code = NEW.media_code FOR NO KEY UPDATE;
+  NEW.version_id := (
+    SELECT v.id FROM public.media_recipe_versions v
+     WHERE v.media_code = NEW.media_code
+     ORDER BY v.version_no DESC LIMIT 1
+  );
+  NEW.id := nextval(pg_get_serial_sequence('public.media_comments', 'id'));
+  NEW.created_at := now();
+  RETURN NEW;
+END
+"""
 
 
 def recipe_insert_rule(table: str, rule: str, function: str) -> Sql:

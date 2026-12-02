@@ -19,6 +19,11 @@ def bangkok_today() -> date:
     return timezone.now().astimezone(BANGKOK).date()
 
 
+def day_words(day: date) -> str:
+    """A date as the media pages write it: `24 Nov 2026`."""
+    return f"{day.day} {day:%b %Y}"
+
+
 def iso_week(day: date) -> str:
     """The ISO 8601 week of `day`: `2026-W44` (SOP §4: worked out, never stored)."""
     return day.strftime("%G-W%V")
