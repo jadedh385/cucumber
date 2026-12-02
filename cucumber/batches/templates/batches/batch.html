@@ -20,9 +20,12 @@
   {% if still_has %}<button type="button" class="btn btn-outline min-h-11" disabled>{% translate "Close" %}</button> <span class="self-center">{% blocktranslate with count=still_has_text %}Still has {{ count }}{% endblocktranslate %}</span>{% endif %}
   {% for label, url in log_links %}<a class="btn btn-outline min-h-11" href="{{ url }}">{{ label }}</a>
   {% endfor %}
+  {% if can_change_container %}<a class="btn btn-outline min-h-11" href="{{ container_url }}">{% translate "Change container" %}</a>{% endif %}
   {% if can_reopen %}<a class="btn btn-outline min-h-11" href="{{ reopen_url }}">{% translate "Reopen" %}</a>{% endif %}
 </div>
 {% if unchecked %}<p class="mt-6">{% blocktranslate count n=unchecked %}{{ n }} not checked{% plural %}{{ n }} not checked{% endblocktranslate %} · <a class="link" href="{{ review_url }}">{% translate "Review this batch" %}</a></p>{% endif %}
+{% if container_changes %}<h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "Container changes" %}</h2>
+{% kit_table container_changes %}{% endif %}
 <h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "History" %}</h2>
 {% kit_table history %}
 {% endblock %}

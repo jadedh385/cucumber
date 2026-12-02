@@ -43,17 +43,22 @@ class Start:
     note: str = ""  # the V.2 import's repeat key and history; no page sets it (U1.10a)
 
 
+def check_estimate(count_unit: str, plants_per_vessel: int | None) -> None:
+    """An estimate is for a vessel batch only, 1 to 10 000 (U1.3, U1.11 F6)."""
+    if plants_per_vessel is not None and (
+        count_unit != CountUnit.VESSEL
+        or not 1 <= plants_per_vessel <= PLANTS_PER_VESSEL_MAX
+    ):
+        raise refuse("batch_estimate_vessel_only")
+
+
 def check_start(start: Start) -> None:
     """The plain rules, before any write (§4.1); the database checks back them."""
     if not 1 <= start.qty <= START_QTY_MAX:
         raise refuse("start_qty_range")
     if start.count_unit not in CountUnit.values:
         raise refuse("batch_count_unit_valid")
-    if start.plants_per_vessel is not None and (
-        start.count_unit != CountUnit.VESSEL
-        or not 1 <= start.plants_per_vessel <= PLANTS_PER_VESSEL_MAX
-    ):
-        raise refuse("batch_estimate_vessel_only")
+    check_estimate(start.count_unit, start.plants_per_vessel)
     if start.stage_code == SEED_STAGE and start.count_unit not in (
         CountUnit.MG,
         CountUnit.SEED,

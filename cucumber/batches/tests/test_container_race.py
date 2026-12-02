@@ -20,7 +20,7 @@ from django.db import transaction
 from cucumber.batches.container import change_container
 from cucumber.batches.tests.containers import a_change, container_of
 from cucumber.core.refusals import Refused
-from cucumber.core.tests.rows import make_plant
+from cucumber.core.tests.rows import as_system, make_plant, run
 from cucumber.core.tests.stock import (
     intake_into_new_batch,
     make_staff,
@@ -44,6 +44,12 @@ IN_JARS = "jar"  # intake_into_new_batch's container
 @pytest.fixture
 def ready() -> None:
     restore_reference_rows()
+    with as_system():  # the containers these tests change into
+        run(
+            "INSERT INTO container_types (code, label, active)"
+            " VALUES ('tray', 'Tray', true), ('grow_bag', 'Grow bag', true)"
+            " ON CONFLICT DO NOTHING"
+        )
 
 
 @pytest.mark.usefixtures("ready")

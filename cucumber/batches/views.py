@@ -26,8 +26,9 @@ from cucumber.accounts.permissions import (
     standing,
 )
 from cucumber.accounts.views import signed_in_user
-from cucumber.batches import pages
+from cucumber.batches import container_pages, pages
 from cucumber.batches.answers import refused_on
+from cucumber.batches.container import container_changes, container_open_to
 from cucumber.batches.forms import (
     LOG_FORMS,
     CloseForm,
@@ -45,6 +46,7 @@ from cucumber.batches.services import (
     start_batch,
 )
 from cucumber.core.answers import answer_refused
+from cucumber.core.kit import Table
 from cucumber.core.refusals import Refused, refuse, said
 from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.events.entries import REASONED, LogEntry, check_log, log_entry
@@ -301,6 +303,9 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "split_url": pages.batch_url(found.pk, "batch_split"),
         "close_url": pages.batch_url(found.pk, "batch_close"),
         "reopen_url": pages.batch_url(found.pk, "batch_reopen"),
+        "can_change_container": container_open_to(user, found, current),
+        "container_url": pages.batch_url(found.pk, "batch_container"),
+        "container_changes": container_changes_of(found),
         "history": pages.batch_history(
             found, parent, marks_unchecked=may(role, Permission.REVIEW_EVENTS)
         ),
@@ -308,6 +313,12 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "review_url": f"{reverse('review_queue')}?batch={found.pk}",
     }
     return render(request, "batches/batch.html", context)
+
+
+def container_changes_of(found: Batch) -> Table | None:
+    """The batch's "Container changes", or None when there are none (U1.11 §6)."""
+    changes = container_changes(found.pk)
+    return container_pages.changes_table(changes) if changes else None
 
 
 def unchecked_here(user: User, current: Standing, found: Batch) -> int:

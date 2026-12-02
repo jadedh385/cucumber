@@ -112,6 +112,17 @@ MESSAGES: dict[str, str] = {
     "batch_estimate_vessel_only": gettext_noop(
         "Plants per vessel is only for batches counted in vessels, from 1 to 10,000."
     ),
+    # U1.11 (design §9)
+    "batch_container_too_late": gettext_noop(
+        "The 10 minutes to change this have passed. Ask a Supervisor or the Admin."
+    ),
+    "batch_container_voided": gettext_noop(
+        "This batch is voided, so its container can't be changed."
+    ),
+    "batch_container_unchanged": gettext_noop("This batch is already in {container}."),
+    "batch_container_changed": gettext_noop(
+        "This batch was changed by someone else. Check again."
+    ),
     "batch_seed_lot_unit": gettext_noop(
         "A seed lot at S0 counts in mg (weighed) or seeds (counted)."
     ),
