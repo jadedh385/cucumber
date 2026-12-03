@@ -124,7 +124,8 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
 | Action | Admin (Owner) | Supervisor | Tech (Staff) | Read Only |
 |---|:-:|:-:|:-:|:-:|
 | Register plant, create batch, log events | ✅ | ✅ | ✅ | — |
-| Promote / demote / retire / bring back / void plant, assign SKU | ✅ | — | — | — |
+| Promote a plant to the Portfolio, assign its SKU (D-42) | ✅ | ✅ | — | — |
+| Demote / retire / bring back / void a plant | ✅ | — | — | — |
 | Review events; void or correct them (SOP §7) | ✅ | ✅ except events they did or saved (D-03, U0.2 M5) | — | — |
 | Split, close, record loss | ✅ | ✅ | ✅ | — |
 | Undo an entry they saved, within 10 minutes (D-07) | ✅ | ✅ | ✅ | — |

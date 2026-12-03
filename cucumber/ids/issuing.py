@@ -39,11 +39,11 @@ def next_sku(genus_code: str) -> str:
 def issue_next_sku(plant_id: int, genus_code: str, assigned_by: User) -> str:
     """Add the genus's next SKU to the register, issued to the plant (AC10).
 
-    Needs `PLANT_LIFECYCLE`. The genus row is locked, so two issues into the
+    Needs `PROMOTE_PLANT`. The genus row is locked, so two issues into the
     same genus take turns while other genera carry on. `PHL999` is followed
     by `PHL1000` (Q2).
     """
-    require(assigned_by, Permission.PLANT_LIFECYCLE)
+    require(assigned_by, Permission.PROMOTE_PLANT)
     _lock_genus(genus_code)
     return _insert_sku(plant_id, genus_code, next_sku(genus_code), assigned_by)
 

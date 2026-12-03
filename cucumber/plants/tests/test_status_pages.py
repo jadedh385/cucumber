@@ -96,7 +96,31 @@ def test_ac9_the_admin_sees_one_button_per_open_move_in_order(
     assert shown == [move for move in order if move in ALLOWED[status]]
 
 
-@pytest.mark.parametrize("person", ["supervisor", "tech", "read_only"])
+def test_d42_a_supervisor_sees_only_the_promote_button_and_can_use_it(
+    supervisor: User, user: int
+) -> None:
+    plant = plant_in("collection", user)
+    client = client_of(supervisor)
+
+    assert move_links(client.get(page_of(plant)), plant) == [Move.PROMOTE]
+    assert client.get(page_of(plant, Move.PROMOTE)).status_code == 200
+    posted = {"from_status": "collection", "previewed_sku": "PHL001"}
+    assert client.post(page_of(plant, Move.PROMOTE), posted).status_code == 302
+    assert status_of(plant) == ("portfolio", "PHL001")
+
+
+@pytest.mark.parametrize("move", [m for m in Move if m is not Move.PROMOTE])
+def test_d42_a_supervisor_gets_403_on_every_other_move_page(
+    move: Move, supervisor: User, user: int
+) -> None:
+    plant = plant_in(FROM_FOR[move], user)
+    client = client_of(supervisor)
+
+    assert client.get(page_of(plant, move)).status_code == 403
+    assert client.post(page_of(plant, move), {}).status_code == 403
+
+
+@pytest.mark.parametrize("person", ["tech", "read_only"])
 def test_ac11_no_one_else_sees_a_move_button(
     person: str, user: int, request: pytest.FixtureRequest
 ) -> None:
@@ -204,9 +228,17 @@ def test_s10_another_method_is_a_405(admin_client: Client, user: int) -> None:
     assert admin_client.put(page_of(plant, Move.RETIRE)).status_code == 405
 
 
-@pytest.mark.parametrize("move", list(Move))
+@pytest.mark.parametrize(
+    ("person", "move"),
+    [
+        (person, move)
+        for person in NON_ADMINS
+        for move in Move
+        if (person, move) != ("supervisor", Move.PROMOTE)  # D-42
+    ],
+    ids=lambda v: str(v),
+)
 @pytest.mark.parametrize("method", ["get", "post"])
-@pytest.mark.parametrize("person", NON_ADMINS)
 def test_ac11_anyone_else_gets_the_403_page_and_nothing_changes(
     person: str, method: str, move: Move, user: int, request: pytest.FixtureRequest
 ) -> None:

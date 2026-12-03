@@ -75,13 +75,24 @@ REASON_LISTS = {Move.RETIRE: ReasonList.RETIRE, Move.VOID: ReasonList.VOID}
 NOTE_MOVES = frozenset({Move.DEMOTE, Move.RETIRE, Move.BRING_BACK, Move.VOID})
 
 
+def permission_for(move: Move) -> Permission:
+    """The matrix row a move needs: Promote has its own (D-42)."""
+    if move is Move.PROMOTE:
+        return Permission.PROMOTE_PLANT
+    return Permission.PLANT_LIFECYCLE
+
+
 def moves_for(user: User, plant: Plant) -> tuple[Move, ...]:
-    """The moves the person may make on the plant now; none unless an Admin."""
+    """The moves open on the plant now that the person's role allows."""
     current = standing(user)
-    if not (current.is_active and may(current.role, Permission.PLANT_LIFECYCLE)):
+    if not current.is_active:
         return ()
     open_now = MOVES[PlantStatus(plant.status)]
-    return tuple(move for move in BUTTON_ORDER if move in open_now)
+    return tuple(
+        move
+        for move in BUTTON_ORDER
+        if move in open_now and may(current.role, permission_for(move))
+    )
 
 
 def preview_sku(plant: Plant) -> str:
@@ -230,7 +241,7 @@ def history_reason(change: StatusChange, note: str) -> str | None:
 
 def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
     """Make one move on a plant, or refuse with nothing written (§4.2)."""
-    require(by, Permission.PLANT_LIFECYCLE)
+    require(by, permission_for(change.move))
     reason, note = checked_reason(change)
     with database_refusals(), audited(by, reason=reason):
         # Retire and Void take a full FOR UPDATE, which waits for a batch insert that

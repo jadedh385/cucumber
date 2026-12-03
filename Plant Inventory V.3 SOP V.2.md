@@ -187,7 +187,8 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
    genus code must match `genus`. **Only exception:** if the Admin reclassifies
    the genus, the plant gets a new SKU for the new genus; the old one is kept as
    a former SKU (still searchable, never reused).
-2. Only the Admin can promote, demote or retire a plant. Each change stamps
+2. A Supervisor or the Admin can promote a plant (D-42); only the Admin can
+   demote or retire one. Each change stamps
    `promoted_by` and `promoted_at`. Moving a `Candidate` to `Collection` happens
    when its first `Intake` is logged (SOP-1).
 3. A `Candidate` plant can't have batches or events.
@@ -241,7 +242,7 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 5. Create its first batch at the location where it is held, and log an `Intake`
    event with the quantity.
 
-**SOP-2 · Promote to Portfolio** (Admin only, at the Admin's judgement)
+**SOP-2 · Promote to Portfolio** (Supervisor or Admin, at their judgement)
 1. Open the plant and choose *Promote*. If the plant already has an SKU from an
    earlier promotion, it is reused; otherwise the app proposes the next SKU for
    that genus.

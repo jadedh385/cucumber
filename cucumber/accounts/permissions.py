@@ -42,6 +42,7 @@ class Permission(StrEnum):
     VOID_OR_CORRECT = "void_or_correct"
     REVIEW_VOIDS = "review_voids"
     ENTER_FOR_OTHERS = "enter_for_others"
+    PROMOTE_PLANT = "promote_plant"
     PLANT_LIFECYCLE = "plant_lifecycle"
     RECLASSIFY_GENUS = "reclassify_genus"
     # U1.1 design §12
@@ -147,8 +148,14 @@ MATRIX: tuple[Row, ...] = (
         built=Built.BOTH,
     ),
     Row(
+        Permission.PROMOTE_PLANT,
+        "Promote a plant to the Portfolio, assign its SKU",
+        REVIEWERS,
+        built=Built.BOTH,
+    ),
+    Row(
         Permission.PLANT_LIFECYCLE,
-        "Promote / demote / retire / bring back / void a plant, assign SKU",
+        "Demote / retire / bring back / void a plant",
         ADMIN_ONLY,
         built=Built.BOTH,
     ),
