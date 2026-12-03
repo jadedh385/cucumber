@@ -111,19 +111,26 @@ FIRST_BATCH_REASON = (
 LINE_BREAKS = re.compile(r"[\r\n]+")  # a pasted note is one line, not a refusal
 
 
+def checked_required_note(text: str) -> str:
+    """A reason typed on a page: one line, no hidden characters, 1-500 characters."""
+    note = tidy_text(LINE_BREAKS.sub(" ", text))
+    if has_hidden_character(note):
+        raise refuse("status_note_chars")
+    checked_note(Reason("", note))
+    if not note:
+        raise refuse("status_note_required")
+    return note
+
+
 def checked_reason(change: StatusChange) -> tuple[Reason | None, str]:
     """The note and, for Retire and Void, the listed reason; before any write."""
     if change.move not in NOTE_MOVES:  # a Promote's note is dropped (Q at G2)
         return None, ""
-    note = tidy_text(LINE_BREAKS.sub(" ", change.note))
-    if has_hidden_character(note):
-        raise refuse("status_note_chars")
-    reason = Reason(change.reason_code, note)
-    checked_note(reason)
-    if not note:
-        raise refuse("status_note_required")
+    note = checked_required_note(change.note)
     if change.move in REASON_LISTS:
-        return require_reason(reason, REASON_LISTS[change.move]), note
+        return require_reason(
+            Reason(change.reason_code, note), REASON_LISTS[change.move]
+        ), note
     return None, note
 
 

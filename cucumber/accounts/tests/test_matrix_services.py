@@ -30,9 +30,17 @@ from cucumber.accounts.services import (
     reactivate,
     set_role,
 )
+from cucumber.batches.container import ContainerChange, change_container
 from cucumber.core.audit import Reason
 from cucumber.core.refusals import Refused
-from cucumber.core.tests.rows import as_int, fetch_one, insert, make_event, make_plant
+from cucumber.core.tests.rows import (
+    as_int,
+    fetch_one,
+    insert,
+    make_batch,
+    make_event,
+    make_plant,
+)
 from cucumber.core.tests.stock import intake_into_new_batch, log, make_staff
 from cucumber.core.tests.trail import LEFT_THE_COMPANY, NO_LONGER_USED, as_system
 from cucumber.events.models import Event
@@ -119,6 +127,12 @@ def own_plant(who: User, stock: Stock) -> int:
     return make_plant(who.pk, full_name="Own plant")
 
 
+def own_batch(who: User, stock: Stock) -> int:
+    """A Nursery batch in jars `who` saved just now, written straight into the
+    table, so a person who may not save still has one inside the 10 minutes."""
+    return make_batch(stock.plant, who.pk)
+
+
 def own_entry(who: User, stock: Stock) -> int:
     """An entry `who` did and saved just now, written straight into the table,
     so a person who may not save still has one to try to undo."""
@@ -188,6 +202,19 @@ PROBES: dict[Permission, Probe] = {
     Permission.FIX_OWN_PLANT: Probe(
         lambda who, s, own: correct_plant(who, own, PlantChanges(full_name="Own fix")),
         prepare=own_plant,
+    ),
+    # U1.11 design §7: the stock batch is the Admin's, so only the row decides;
+    # an own batch is written straight into the table, saved just now.
+    Permission.CORRECT_BATCH_CONTAINER: Probe(
+        lambda who, s, _: change_container(
+            who, s.batch, ContainerChange("tray", None, "Wrong size", "jar")
+        )
+    ),
+    Permission.FIX_OWN_BATCH_CONTAINER: Probe(
+        lambda who, s, own: change_container(
+            who, own, ContainerChange("tray", None, "Wrong size", "jar")
+        ),
+        prepare=own_batch,
     ),
     Permission.MANAGE_USERS: Probe(
         lambda who, s, _: add_account(who, "Mali", "mali@example.com", Role.TECH)

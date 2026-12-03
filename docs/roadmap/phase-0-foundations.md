@@ -134,6 +134,8 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
 | Change a plant's notes, source note and source (U1.1; source closes to Supervisor and Tech once a vendor or Zoho reference is linked) | ✅ | ✅ | ✅ | — |
 | Correct a plant's name (U1.1) | ✅ | — | — | — |
 | Change a plant they registered, within 10 minutes (U1.1) | ✅ | ✅ | ✅ | — |
+| Change any batch's container type, any time (U1.11) | ✅ | ✅ | — | — |
+| Change the container of a batch they saved, within 10 minutes (U1.11) | ✅ | ✅ | ✅ | — |
 | Complete the Zoho link (vendor, `zoho_ref`) | ✅ | — | — | — |
 | Enter work done by another staff member | ✅ | ✅ | — | — |
 | Release a batch from quarantine (SOP-9, U0.6 Q2) | ✅ | ✅ | ✅ | — |

@@ -119,7 +119,7 @@
   }
 
   /* Long emails and names wrap instead of widening the page (§6.3). */
-  .kit-facts dd, .kit-table td { overflow-wrap: anywhere; }
+  .kit-facts dd, .kit-table td, .alert { overflow-wrap: anywhere; }
 
   /* One table (§7.6): from lg up a table; below it each row is a card, the
      main cell first and bold, the others "label value", the whole card a
