@@ -51,7 +51,10 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.VIEW_MEDIA, {A, S, T, R}, Built.PAGES),
     (Permission.SEE_ZOHO_REFS, {A}, Built.PAGES),  # U1.1: the plant page
     (Permission.SEE_EMPTY_BATCHES, {A, S}, Built.PAGES),  # U1.3 design §9
-    (Permission.VIEW_DASHBOARDS, {A, S, T, R}, Built.LATER),
+    (Permission.VIEW_DASHBOARDS, {A, S, T, R}, Built.BOTH),  # U5.1a: Metrics
+    # U5.1a design §7: the staff table, and a Tech's own row.
+    (Permission.VIEW_STAFF_CONTAMINATION, {A, S}, Built.SERVICES),
+    (Permission.VIEW_OWN_STAFF_CONTAMINATION, {A, S, T}, Built.SERVICES),
     (Permission.MANAGE_USERS, {A}, Built.BOTH),
     (Permission.OWN_ACCOUNT, {A, S, T, R, NO_ROLE}, Built.PAGES),
 ]

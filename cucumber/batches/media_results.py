@@ -13,7 +13,7 @@ The two pages are at the end: they pick and word what the counting found.
 
 import re
 from collections import defaultdict
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -126,6 +126,21 @@ def batches_counted(media_code: str, stage: str | None) -> tuple[BatchCounted, .
         )
     )
     return tuple(each for each in counted if stage is None or each.stage == stage)
+
+
+def medium_roots(
+    candidates: dict[int, Batch],
+    wanted: Callable[[Effective], bool],
+    versions: Mapping[str, tuple[tuple[int, date], ...]],
+) -> tuple[BatchCounted, ...]:
+    """The candidates whose medium entry is `wanted`, counted, oldest first
+    (U5.1a design F1)."""
+    raise NotImplementedError("U5.1a G3")
+
+
+def percent(contaminated: int, put_on: int, batches: int) -> Decimal | None:
+    """None below `MIN_BATCHES` or with nothing put on (U5.1a AC6)."""
+    raise NotImplementedError("U5.1a G3")
 
 
 def split_children(root_ids: Collection[int]) -> dict[int, list[Part]]:

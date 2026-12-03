@@ -37,9 +37,16 @@ REVIEW_QUEUE = {"/review/"}  # U1.8 Q3 a: a Home tile for the reviewers
 # menu item; a medium's page is the second tap, and Add a medium for workers.
 MEDIA = {"/media/", "/media/<code>/"}
 ADD_A_MEDIUM = {"/media/new/"}
+# U5.1a Q4 a: Metrics is a Home tile for every role.
+METRICS = {"/metrics/"}
 # Two taps away only while there is something to open: an entry waiting for
 # review (U1.8), an open batch at 0 (U1.3). Staging may have either.
-ONLY_WITH_DATA = {"/events/<id>/", "/events/<id>/correct/", "/batches/<id>/close/"}
+ONLY_WITH_DATA = {
+    "/events/<id>/",
+    "/events/<id>/correct/",
+    "/batches/<id>/close/",
+    "/metrics/batches/",  # U5.1a: a line to open
+}
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
 CHECKED = "Checked. Nothing was saved (practice page)."
@@ -87,14 +94,14 @@ def log_out(page: Page) -> None:
 
 def pages_for(role: Role | None) -> set[str]:
     # U1.3: the empty-but-open list is a tile on the reviewers' Home or Admin page.
-    worker = MEDIA | ADD_A_MEDIUM
+    worker = MEDIA | ADD_A_MEDIUM | METRICS
     if role is Role.ADMIN:
         return ADMIN_S_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | worker
     if role is Role.SUPERVISOR:
         return WITH_A_ROLE_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | worker
     if role is Role.TECH:
         return WITH_A_ROLE_PAGES | COUNT_SHEET | worker
-    return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES | MEDIA
+    return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES | MEDIA | METRICS
 
 
 def is_staging(site_url: str) -> bool:
