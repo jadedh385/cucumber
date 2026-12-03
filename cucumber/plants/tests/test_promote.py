@@ -177,8 +177,8 @@ def test_ac4_a_purchase_without_its_link_is_refused_naming_what_is_missing(
 
     assert (got.rule, got.message) == (
         "plant_needs_zoho_link",
-        f"This plant was bought: add its {missing} first,"
-        " from the Zoho link missing list.",
+        f"This plant was bought: the Admin must add its {missing} first,"
+        " on the Zoho link missing list.",
     )
     assert status_of(plant) == ("collection", None)
     assert sku_count() == 0

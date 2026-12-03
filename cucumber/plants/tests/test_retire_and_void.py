@@ -396,8 +396,8 @@ def test_ac16_void_s_trail_row_has_the_reason_code(admin: User, user: int) -> No
         ),
         (
             "plant_needs_zoho_link",
-            "This plant was bought: add its {missing} first,"
-            " from the Zoho link missing list.",
+            "This plant was bought: the Admin must add its {missing} first,"
+            " on the Zoho link missing list.",
         ),
         (
             "plant_has_open_batch",

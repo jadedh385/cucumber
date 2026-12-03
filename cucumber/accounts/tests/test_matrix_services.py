@@ -197,8 +197,15 @@ PROBES: dict[Permission, Probe] = {
     Permission.ENTER_FOR_OTHERS: Probe(
         entered_for_another, needs=(Permission.LOG_WORK,)
     ),
-    Permission.PLANT_LIFECYCLE: Probe(
+    Permission.PROMOTE_PLANT: Probe(
         lambda who, s, _: issue_next_sku(s.plant, "PHL", who)
+    ),
+    # A plant with no batch, so Retire is open on it.
+    Permission.PLANT_LIFECYCLE: Probe(
+        lambda who, s, own: change_status(
+            who, own, a_change(Move.RETIRE, "collection")
+        ),
+        prepare=own_plant,
     ),
     Permission.RECLASSIFY_GENUS: Probe(
         lambda who, s, _: reclassify_genus(who, s.plant, "ANT")
@@ -324,6 +331,11 @@ def test_each_person_may_do_exactly_what_their_row_allows(
         assert written() == before
 
 
+ROW_OF = {move: Permission.PLANT_LIFECYCLE for move in Move} | {
+    Move.PROMOTE: Permission.PROMOTE_PLANT
+}
+
+
 def a_move(move: Move) -> Probe:
     """`change_status` for one move, from a status that allows it."""
 
@@ -345,11 +357,8 @@ OTHER_WAYS_IN: dict[str, tuple[Permission, Probe]] = {
             )
         ),
     ),
-    # U1.2 design §9: each move is another way into PLANT_LIFECYCLE (AC11).
-    **{
-        f"change_status {move}": (Permission.PLANT_LIFECYCLE, a_move(move))
-        for move in Move
-    },
+    # U1.2 design §9: each move is another way into its row (AC11, D-42).
+    **{f"change_status {move}": (ROW_OF[move], a_move(move)) for move in Move},
     "split": (
         Permission.SPLIT_CLOSE_LOSS,
         Probe(lambda who, s, _: split(uuid.uuid4(), who, s.batch, 1, note="sold")),

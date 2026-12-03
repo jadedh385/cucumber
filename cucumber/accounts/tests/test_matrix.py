@@ -34,6 +34,7 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.VOID_OR_CORRECT, {A, S}, Built.BOTH),  # U1.4b: Correct page
     (Permission.REVIEW_VOIDS, {A}, Built.SERVICES),
     (Permission.ENTER_FOR_OTHERS, {A, S}, Built.BOTH),  # U1.4b: Done by
+    (Permission.PROMOTE_PLANT, {A, S}, Built.BOTH),  # D-42
     (Permission.PLANT_LIFECYCLE, {A}, Built.BOTH),  # U1.2 design §9
     (Permission.RECLASSIFY_GENUS, {A}, Built.SERVICES),
     # U1.1 design §12: four rows, after the other plant rows (G2's order).
@@ -171,7 +172,10 @@ def test_u1_11_the_own_container_row_is_narrowed_by_too_late() -> None:
 def test_u12_the_lifecycle_row_names_bring_back() -> None:
     """U1.2 design §9: the label the roles matrix shows."""
     assert row_of(Permission.PLANT_LIFECYCLE).label == (
-        "Promote / demote / retire / bring back / void a plant, assign SKU"
+        "Demote / retire / bring back / void a plant"
+    )
+    assert row_of(Permission.PROMOTE_PLANT).label == (
+        "Promote a plant to the Portfolio, assign its SKU"
     )
 
 
