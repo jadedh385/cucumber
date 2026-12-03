@@ -14,8 +14,11 @@ data entry (SOP §8).
 - **Scope:** multiplication factor per SKU per cycle; contamination rate by SKU /
   media / staff / week; media effectiveness; days in stage; stage conversion;
   weeks-to-saleable; weekly lab output.
-- **Acceptance:** reproduces the V.2 baselines (`PHL001` 5 → 55 in ~4 weeks,
-  `PHL003` 8 → 66 in ~3 weeks) from migrated data.
+- **Acceptance:** each formula matches a hand-calculated fixture, including
+  5 jars used → 55 made in 28 days and 8 → 66 in 21 days. The V.2 baselines
+  (`PHL001`, `PHL003`) are notes only: V.2 history has no subcultures (U5.1 Q5).
+- **Split (U5.1 Q1):** U5.1a contamination and output (M) · U5.1b growth (M).
+- **Unit files:** [spec (G0 passed)](units/u5.1-spec.md) · [U5.1a design (G1 draft)](units/u5.1a-design.md)
 - **Gate focus:** G2 each formula tested against a hand-calculated fixture ·
   G4 query performance review.
 
