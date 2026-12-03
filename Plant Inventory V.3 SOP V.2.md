@@ -361,7 +361,8 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 | Change any batch's container type, any time | ✅ | ✅ | — | — |
 | Change the container of a batch they saved, within 10 minutes | ✅ | ✅ | ✅ | — |
 | Review / correct / void others' events | ✅ | ✅ (not own) | — | — |
-| Promote / demote / retire / void a plant, assign SKU | ✅ | — | — | — |
+| Promote a plant to the Portfolio, assign its SKU (D-42) | ✅ | ✅ | — | — |
+| Demote / retire / bring back / void a plant | ✅ | — | — | — |
 | Edit reference lists (stages, media, locations), switch items off | ✅ | — | — | — |
 | Edit media recipes, set "in use from", post media comments; add media codes, components, units | ✅ | ✅ | ✅ | — |
 | View media recipes | ✅ | ✅ | ✅ | ✅ |

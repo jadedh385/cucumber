@@ -89,8 +89,8 @@ MESSAGES: dict[str, str] = {
         "This plant has no source: set it on the Correct page first."
     ),
     "plant_needs_zoho_link": gettext_noop(
-        "This plant was bought: add its {missing} first,"
-        " from the Zoho link missing list."
+        "This plant was bought: the Admin must add its {missing} first,"
+        " on the Zoho link missing list."
     ),
     "plant_has_open_batch": gettext_noop(
         "Batch {batch} is still open. Close or void it first."
