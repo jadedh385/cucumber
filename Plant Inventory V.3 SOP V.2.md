@@ -317,6 +317,11 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 - Event happened but a number or code is wrong: add a **Correction**, with a reason.
   Correcting a Split or Transfer quantity changes both batches together.
 - Plant or batch created by mistake: set it to `Voided` (Admin).
+- Wrong container type picked for a batch: use **Change container** on the batch
+  page and say why. Supervisor or Admin at any time; the person who saved the
+  batch, within 10 minutes. Open and closed batches. The batch page lists each
+  change; batches split from it keep their own container. This fixes a mistake
+  only; it does not record repotting.
 - Batch closed by mistake: **Undo** within 10 minutes, or ask a reviewer to
   **Void** the Close. The batch reopens.
 
@@ -352,6 +357,8 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 |---|:-:|:-:|:-:|:-:|
 | Register plant, create batch, log events | ✅ | ✅ | ✅ | — |
 | Undo own event (10 min) | ✅ | ✅ | ✅ | — |
+| Change any batch's container type, any time | ✅ | ✅ | — | — |
+| Change the container of a batch they saved, within 10 minutes | ✅ | ✅ | ✅ | — |
 | Review / correct / void others' events | ✅ | ✅ (not own) | — | — |
 | Promote / demote / retire / void a plant, assign SKU | ✅ | — | — | — |
 | Edit reference lists (stages, media, locations), switch items off | ✅ | — | — | — |
@@ -412,6 +419,7 @@ its stage's default interval (D-11).
 |---|---|---|
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
+| V.2 (amended) | 2026-12-03 | A wrongly picked container type can be corrected on the batch page, with a reason: Supervisor and Admin any time, the person who saved the batch within 10 minutes (U1.11). SOP-10, §7. |
 | V.2 (amended) | 2026-12-02 | Recipe versions carry an "in use from" date (up to 7 days back); Tech, Supervisor and Admin post append-only comments on a medium; contamination % per version on the medium page, shown from 5 batches (U3.4b). §3, §7. |
 | V.2 (amended) | 2026-11-27 | Media recipes with numbered versions; Tech, Supervisor and Admin edit them and add media codes, components and units; switching off stays Admin only (D-35 to D-39, U3.4a). §3, §7. |
 | V.2 (amended) | 2026-10-25 | New stage `S0 · Seed` (sort order before `P0`) for a seed lot in the Lab, counted in `mg`; reference lists are changed by the Admin only, a switch-off needs a reason (U0.9 Q1–Q3, Q5). §3. |
