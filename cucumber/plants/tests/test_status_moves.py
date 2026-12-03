@@ -105,9 +105,16 @@ def test_ac5_a_candidate_is_told_it_needs_its_first_intake(
 
 
 # --------------------------------------------------- AC11: per role, per move
-@pytest.mark.parametrize("move", list(Move))
-@pytest.mark.parametrize("person", NON_ADMINS)
-def test_ac11_no_one_but_the_admin_may_make_any_move(
+REFUSED_MOVES = [
+    (person, move)
+    for person in NON_ADMINS
+    for move in Move
+    if (person, move) != ("supervisor", Move.PROMOTE)  # D-42
+]
+
+
+@pytest.mark.parametrize(("person", "move"), REFUSED_MOVES, ids=lambda v: str(v))
+def test_ac11_a_move_the_role_may_not_make_is_refused(
     person: str, move: Move, user: int, request: pytest.FixtureRequest
 ) -> None:
     who: User = request.getfixturevalue(person)
@@ -122,7 +129,7 @@ def test_ac11_no_one_but_the_admin_may_make_any_move(
     assert history_of(plant) == []
 
 
-@pytest.mark.parametrize("person", NON_ADMINS)
+@pytest.mark.parametrize("person", ["tech", "read_only", "no_role"])
 @pytest.mark.parametrize("status", STATUSES)
 def test_ac11_moves_for_offers_nothing_to_anyone_else(
     person: str, status: str, user: int, request: pytest.FixtureRequest
@@ -131,6 +138,38 @@ def test_ac11_moves_for_offers_nothing_to_anyone_else(
     plant = Plant.objects.get(pk=plant_in(status, user))
 
     assert moves_for(who, plant) == ()
+
+
+@pytest.mark.parametrize("status", STATUSES)
+def test_d42_a_supervisor_is_offered_promote_and_nothing_else(
+    status: str, supervisor: User, user: int
+) -> None:
+    plant = Plant.objects.get(pk=plant_in(status, user))
+
+    expected = (Move.PROMOTE,) if Move.PROMOTE in ALLOWED[status] else ()
+    assert moves_for(supervisor, plant) == expected
+
+
+def test_d42_a_supervisor_promotes_and_the_plant_gets_its_sku(
+    supervisor: User, user: int
+) -> None:
+    plant = plant_in("collection", user)
+
+    outcome = change_status(supervisor, plant, a_change(Move.PROMOTE, "collection"))
+
+    assert (outcome.plant.status, outcome.sku_issued) == ("portfolio", "PHL001")
+    assert history_of(plant)[0].changed_by == supervisor
+
+
+def test_d42_a_supervisor_may_not_name_the_sku(supervisor: User, user: int) -> None:
+    """Naming a SKU is the V.2 import's path; it stays with the Admin."""
+    plant = plant_in("collection", user)
+    change = a_change(Move.PROMOTE, "collection", sku="PHL900")
+
+    with not_allowed("role_not_allowed"):
+        change_status(supervisor, plant, change)
+
+    assert status_of(plant) == ("collection", None)
 
 
 def test_an_unknown_plant_is_refused(admin: User) -> None:

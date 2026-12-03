@@ -122,7 +122,7 @@ PAGE_ROWS = {
     "plant": Permission.VIEW_PLANTS,
     "plant_edit": Permission.VIEW_PLANTS,
     "plant_new": Permission.LOG_WORK,
-    "plant_move": Permission.PLANT_LIFECYCLE,  # U1.2 design §9 (review F3)
+    "plant_move": Permission.PROMOTE_PLANT,  # D-42; other moves need more
     # U1.3 design §10: the batch pages.
     "batch": Permission.VIEW_PLANTS,
     "batch_start": Permission.LOG_WORK,

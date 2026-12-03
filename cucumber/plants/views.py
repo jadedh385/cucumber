@@ -18,7 +18,13 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from cucumber.accounts.permissions import Permission, allowed_for, may, standing
+from cucumber.accounts.permissions import (
+    Permission,
+    allowed_for,
+    may,
+    require,
+    standing,
+)
 from cucumber.accounts.views import signed_in_user
 from cucumber.batches.pages import plant_batches
 from cucumber.core.answers import answer_refused, refused_on
@@ -33,6 +39,7 @@ from cucumber.plants.lifecycle import (
     change_status,
     check_open,
     moves_for,
+    permission_for,
     preview_sku,
 )
 from cucumber.plants.models import Plant, PlantStatus
@@ -243,11 +250,12 @@ def change_posted(form: MoveForm, move: Move) -> StatusChange:
     )
 
 
-@allowed_for(Permission.PLANT_LIFECYCLE)
+@allowed_for(Permission.PROMOTE_PLANT)  # the widest move row
 @never_cache
 @require_http_methods(["GET", "POST"])
 def plant_move(request: HttpRequest, plant_id: int, move: Move) -> HttpResponse:
     """`/plants/<id>/<move>/`: the confirm page and the move (U1.2 §5.2)."""
+    require(request.user, permission_for(move))  # before the 404 and the form
     found = get_object_or_404(Plant.objects.select_related("genus"), pk=plant_id)
     if request.method != "POST":
         try:
