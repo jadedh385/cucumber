@@ -156,6 +156,7 @@ def container_changes(batch_id: int) -> list[ContainerChanged]:
         )
         .select_related("actor")
         .annotate(was=KT(f"before__{CONTAINER_KEY}"), now=KT(f"after__{CONTAINER_KEY}"))
+        .exclude(was__isnull=True)  # U1.3's fill gave the first container: not a change
         .annotate(old_label=_label_of("was"), new_label=_label_of("now"))
         .order_by("-at", "-id")
     )
@@ -163,10 +164,10 @@ def container_changes(batch_id: int) -> list[ContainerChanged]:
         ContainerChanged(
             at=row.at,
             actor_id=row.actor_id,
-            old_code=row.before[CONTAINER_KEY],
-            new_code=row.after[CONTAINER_KEY],
-            old_estimate=row.before.get(ESTIMATE_KEY),
-            new_estimate=row.after.get(ESTIMATE_KEY),
+            old_code=(row.before or {})[CONTAINER_KEY],
+            new_code=(row.after or {})[CONTAINER_KEY],
+            old_estimate=(row.before or {}).get(ESTIMATE_KEY),
+            new_estimate=(row.after or {}).get(ESTIMATE_KEY),
             note=row.note or "",
             actor=row.actor,
             old_label=row.old_label or "",

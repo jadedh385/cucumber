@@ -80,6 +80,9 @@ def batch_container(request: HttpRequest, batch_id: int) -> HttpResponse:
                 return render(request, FORM if is_htmx(request) else PAGE, context)
             change_container(user, found.pk, change)
         except Refused as refusal:
+            if refusal.rule == "batch_container_changed":
+                form = ContainerForm.reread(found, request.POST)  # Check again can work
+                context["form"] = form
             refused_on(form, refusal)
         else:
             new_label = form.label_of(change.container_type_code)

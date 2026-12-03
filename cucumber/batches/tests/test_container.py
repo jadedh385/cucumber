@@ -47,6 +47,7 @@ from cucumber.core.audit import VIA_APP, Reason, audited
 from cucumber.core.refusals import Refused
 from cucumber.core.tests.rows import as_system, db_now
 from cucumber.core.tests.stock import live_count, not_allowed, refused
+from cucumber.core.tests.test_cucumber_audit import audit_row_at
 from cucumber.core.tests.trail import (
     NO_LONGER_USED,
     audit_mark,
@@ -660,5 +661,19 @@ def test_container_changes_of_another_batch_are_not_listed(
 ) -> None:
     other = started(tech, fix_plant)
     change_container(supervisor, other, a_change())
+
+    assert container_changes(fix_batch) == []
+
+
+def test_container_changes_skips_the_u1_3_fill_that_had_no_container(
+    admin: User, fix_batch: int
+) -> None:
+    """Migration 0003 gave old batches a container: before was null, not a change."""
+    audit_row_at(
+        "2026-01-01T00:00:00+00:00",
+        actor_id=admin.pk, table_name="batches", row_pk=str(fix_batch),
+        action="update", before={"container_type_code": None},
+        after={"container_type_code": "jar"}, via="app",
+    )  # fmt: skip
 
     assert container_changes(fix_batch) == []

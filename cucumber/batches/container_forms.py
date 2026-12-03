@@ -1,9 +1,10 @@
 """The Change container form (U1.11 §5). It reads what was typed; `container.py`
 holds the rules, and a refusal shows under the field it names."""
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 
 from django import forms
+from django.http import QueryDict
 from django.utils.translation import gettext_lazy as _
 
 from cucumber.batches.forms import STEPS, said_now
@@ -76,7 +77,16 @@ class ContainerForm(forms.Form):
 
     def label_of(self, code: str) -> str:
         """The label of a container offered on this form."""
-        return dict(self.fields["container_type"].choices)[code]  # type: ignore[attr-defined]
+        choices = self.fields["container_type"].choices  # type: ignore[attr-defined]
+        return str(dict(choices)[code])
+
+    @classmethod
+    def reread(cls, batch: Batch, posted: QueryDict) -> Self:
+        """The posted form, now seeing the container the batch has now."""
+        now = Batch.objects.get(pk=batch.pk)
+        form = cls(now, {**posted.dict(), "seen_container_code": now.container_type_id})
+        form.is_valid()
+        return form
 
     @classmethod
     def fresh(cls, batch: Batch) -> dict[str, Any]:

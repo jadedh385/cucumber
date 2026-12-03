@@ -273,6 +273,24 @@ def test_f9_a_stale_form_says_someone_else_changed_it(
     assert audit_rows_since(mark, "batches") == []
 
 
+def test_f9_check_again_after_a_stale_form_can_succeed(
+    admin: User, supervisor_client: Client, fix_batch: int
+) -> None:
+    change_container(admin, fix_batch, a_change())
+    first = supervisor_client.post(
+        container_page(fix_batch), container_form(container_type="grow_bag")
+    )
+    seen = first.context["form"]["seen_container_code"].value()
+
+    again = supervisor_client.post(
+        container_page(fix_batch),
+        container_form(container_type="grow_bag", seen_container_code=seen),
+    )
+
+    assert "This batch was changed by someone else." not in words(again)
+    assert audit_rows_since(audit_mark(), "batches") == []  # checked, not saved
+
+
 @pytest.mark.parametrize(
     ("posted", "said"),
     [
