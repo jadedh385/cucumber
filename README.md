@@ -38,7 +38,7 @@ Runs, in order, and stops at the first failure:
 | Format | `ruff format --check` | code isn't formatted (`uv run ruff format .` fixes it) |
 | Lint | `ruff check` | likely bugs, unsafe code or untidy imports; names the file and line |
 | Types | `mypy` | a value is used as the wrong type |
-| Tests | `pytest` | any test fails, or coverage of the app is under 80 % |
+| Tests | `pytest -n 4` (four at a time) | any test fails, or coverage of the app is under 80 % |
 
 GitHub runs the same script on every pull request (`.github/workflows/ci.yml`).
 

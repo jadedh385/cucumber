@@ -122,6 +122,20 @@ jobs:
           PGPASSWORD: ci-only-not-a-secret-postgres
         run: docker/postgres/init/01-roles.sh
 
+      # This database is thrown away after the run, so it need not survive a
+      # crash: not waiting for the disk makes the tests faster.
+      - name: Stop the database waiting for the disk
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: ci-only-not-a-secret-postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "SELECT pg_reload_conf()"
+
       - name: Run every check
         run: scripts/check.sh
 
