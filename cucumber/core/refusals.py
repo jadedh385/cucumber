@@ -160,6 +160,9 @@ MESSAGES: dict[str, str] = {
     "split_note_chars": gettext_noop(
         "This note has a hidden or control character. Remove it and try again."
     ),
+    "note_reserved_start": gettext_noop(
+        "A note can't start with 'V2 '. That start is kept for imported history."
+    ),
     "batch_still_has": gettext_noop(
         "This batch still has {count}. It can be closed only at 0."
     ),

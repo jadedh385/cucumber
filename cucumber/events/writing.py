@@ -28,6 +28,9 @@ from cucumber.plants.services import tidy_text
 from cucumber.references.labels import has_hidden_character
 from cucumber.references.models import Reason
 
+# Reserved: Metrics reads an Intake note with this start as imported (U5.1a F4).
+IMPORTED_NOTE_START = "V2 "
+
 
 def checked_free_note(note: str) -> str:
     """A typed note, tidied; refused with a hidden character or past 500."""
@@ -36,6 +39,14 @@ def checked_free_note(note: str) -> str:
         raise refuse("split_note_chars")
     if len(tidy) > LONGEST_NOTE:
         raise refuse("reason_note_too_long")
+    return tidy
+
+
+def checked_session_note(note: str) -> str:
+    """A typed note on every event of a session, which may open an Intake."""
+    tidy = checked_free_note(note)
+    if tidy.startswith(IMPORTED_NOTE_START):
+        raise refuse("note_reserved_start")
     return tidy
 
 
