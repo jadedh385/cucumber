@@ -32,6 +32,7 @@ from cucumber.batches.metrics import (
     last_weeks,
     may_see_staff,
     metric_batches,
+    staff_seen,
 )
 from cucumber.core.dates import day_words
 from cucumber.core.kit import Column, Empty, Row, Table, item_text
@@ -182,6 +183,8 @@ def metrics(request: HttpRequest) -> HttpResponse:
     weeks."""
     user = signed_in_user(request)
     by = chosen_table(request)
+    if by is By.STAFF:
+        staff_seen(user)  # refused even when a bad date means nothing is read
     if "from" in request.GET or "to" in request.GET:
         dates = chosen_dates(request)
     else:

@@ -1,7 +1,5 @@
 """U5.1a AC1, AC7, design §5: Home → Metrics → a figure → the batch, on a
 phone, 375 × 812. It adds rows, so it runs against the local live server only.
-
-Red until G3: no Metrics tile or page.
 """
 
 import re

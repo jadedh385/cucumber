@@ -2,8 +2,6 @@
 counts, and who may see them.
 
 Batches are made through the services, so their events are the real ones.
-
-Red until G3: `metric_batches`, `behind` and `may_see_staff` are stubs.
 """
 
 import uuid
@@ -480,6 +478,18 @@ def test_f4_an_imported_v2_batch_is_left_out_of_staff_only(
     assert ids(supervisor, By.PLANT) == {imported, ordinary}
     found = metric_batches(supervisor, By.PLANT, ALL_TIME)
     assert {each.counted.batch_id for each in found if each.imported} == {imported}
+
+
+def test_f4_only_an_intake_note_marks_a_v2_import(
+    tech: User, supervisor: User, plant: int
+) -> None:
+    nursery = started(
+        tech, plant, location_code="nursery", stage_code="A1", media_code=None
+    )
+    move = a_move(qty=4, stage_code="P2", media_code="M001", note="V2 shelf")
+    [moved] = transfer(uuid.uuid4(), tech, nursery, move).batch_ids
+
+    assert ids(supervisor, By.STAFF) == {moved}
 
 
 # ------------------------------------------------------------------- F10

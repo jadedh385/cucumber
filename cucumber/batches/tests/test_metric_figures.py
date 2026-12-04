@@ -1,7 +1,5 @@
 """U5.1a AC2, AC4–AC6, design F9, §4: the lines of each table, from counted
 batches. Pure: no database.
-
-Red until G3: `cells` and `percent` are stubs.
 """
 
 from datetime import date

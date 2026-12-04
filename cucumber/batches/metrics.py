@@ -150,7 +150,9 @@ def counted_in(period: Period) -> tuple[MetricBatch, ...]:
         )
         .annotate(
             imported=ExpressionWrapper(
-                Q(note__startswith=KEY_PREFIX), output_field=BooleanField()
+                # only Intakes: the importer writes nothing else
+                Q(action=Action.INTAKE, note__startswith=KEY_PREFIX),
+                output_field=BooleanField(),
             )
         )
         .values_list("id", "batch_id", "staff_id", "imported")

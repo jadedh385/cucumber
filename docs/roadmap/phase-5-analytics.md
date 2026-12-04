@@ -21,6 +21,9 @@ data entry (SOP §8).
 - **Unit files:** [spec (G0 passed)](units/u5.1-spec.md) · [U5.1a design (G1 passed)](units/u5.1a-design.md)
 - **Gate focus:** G2 each formula tested against a hand-calculated fixture ·
   G4 query performance review.
+- **From the U5.1a G4 review (2026-12-04), for G5:** `timing_10x.py` loads no media codes, so Metrics would be timed on empty pages: load with media, several codes, splits and contamination; time the default 12 weeks, "all time" (`?by=week&from=&to=`) and a batch list. §10's "no dates" means the default period (§15.3).
+- **U5.1a follow-ups (G4 MEDIUM, logged):** "all time" and its batch lists grow with history (reviewer's synthetic data: 0.9–1.5 s at 10×, 3.0–3.7 s at 30,000 batches; add F10's cache or narrow the batch-list query first); the By plant table has no pagination (about 1 MB of HTML at 10×; Owner to agree).
+- **U5.1a follow-ups (G4 LOW):** a note typed starting `V2 ` on an Intake still drops that batch from By staff (accepted in design §11 as an accident; deliberate use not considered); `counted_in`'s filter fills a dictionary as a side effect; no output tests for a voided or corrected session, the date range, or a Transfer into a new Lab batch; entry rows take a second query.
 
 ### U5.2 · Availability calculation
 - **Size:** S · **Deps:** U1.2, U1.4 · **Decisions:** T-2, D-06, D-23 (decided at U1.3 G0), **D-34 (decided here, at G0)**

@@ -3,8 +3,6 @@ behind each line, and the Home tile.
 
 Page names (design §15): `metrics` (`/metrics/?by=&from=&to=`) and
 `metrics_batches` (`/metrics/batches/?by=&key=&unit=&from=&to=&page=`).
-
-Red until G3: no pages (404), no tile.
 """
 
 import html
@@ -217,6 +215,12 @@ def test_ac3_read_only_is_refused_the_staff_pages(
     assert response.status_code == 403
     assert DENIED in words(response)
     assert "tech_1" not in words(response)
+
+
+def test_ac3_read_only_is_refused_before_a_bad_date(reader: Client) -> None:
+    response = reader.get(METRICS, {"by": "staff", "from": "abc"})
+
+    assert response.status_code == 403
 
 
 def test_f7_a_tech_is_refused_another_s_batches(
