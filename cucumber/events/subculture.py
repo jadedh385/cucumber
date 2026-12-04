@@ -29,7 +29,7 @@ from cucumber.events.services import (
     save_operation,
     write_operation,
 )
-from cucumber.events.writing import checked_free_note
+from cucumber.events.writing import checked_free_note, checked_session_note
 from cucumber.references.fixed import SEED_STAGE, Action, CountUnit, count_words
 from cucumber.references.models import Location
 
@@ -72,7 +72,7 @@ def check_session(parent: Batch, session: Session) -> str:
             Reason(session.thrown_reason) if session.thrown_reason else None,
             Action.CONTAMINATION,
         )
-    return checked_free_note(session.note)
+    return checked_session_note(session.note)
 
 
 def check_parent(parent: Batch) -> None:

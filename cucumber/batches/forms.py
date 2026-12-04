@@ -448,6 +448,7 @@ class SubcultureForm(LogForm):
         "subculture_needs_medium": "media_code",
         "batch_lab_needs_stage": "stage",
         "subculture_child_not_seed": "stage",
+        "note_reserved_start": "note",
         "reason_required": "thrown_reason",
         "reason_wrong_list": "thrown_reason",
         "event_reason_required": "thrown_reason",

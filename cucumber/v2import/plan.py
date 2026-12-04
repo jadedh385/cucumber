@@ -17,6 +17,7 @@ from cucumber.batches.services import Start, check_start, check_start_reads
 from cucumber.core.audit import LONGEST_NOTE
 from cucumber.core.refusals import Refused
 from cucumber.events.models import Action, Event
+from cucumber.events.writing import IMPORTED_NOTE_START
 from cucumber.plants.models import Plant, PlantSource, PlantStatus, Sku
 from cucumber.plants.names import QUOTE_MARKS
 from cucumber.plants.services import LONGEST_NOTE as LONGEST_PLANT_NOTE
@@ -45,7 +46,7 @@ SEED_UNIT, SEED_CONTAINER = CountUnit.SEED, "disposable_cup"  # DG-4, AC9
 OWN_GROWN = PlantSource.PROPAGATED  # Q1 (DG-22)
 BOUGHT = PlantSource.PURCHASE  # AC5
 HOYA_SOURCE = PlantSource.UNKNOWN  # DG-13
-KEY_PREFIX = "V2 "  # the Intake note's repeat key starts so (AC13)
+KEY_PREFIX = IMPORTED_NOTE_START  # the Intake note's repeat key starts so (AC13)
 # SKU/batches/stage; a Batch is letters and numbers (export.py), so the key ends
 # at the first space or ";" whatever the staff column holds.
 # A Collection plant keeps its V.2 SKU at the start of its notes (`_finish_plant`).
