@@ -173,6 +173,9 @@ PAGE_ROWS = {
     "medium_comment_new": Permission.EDIT_MEDIA,
     "medium_results": Permission.VIEW_MEDIA,
     "medium_results_batches": Permission.VIEW_MEDIA,
+    # U5.1a design §5: one row opens both; the staff rows are the service's.
+    "metrics": Permission.VIEW_DASHBOARDS,
+    "metrics_batches": Permission.VIEW_DASHBOARDS,
     # U0.10b §11: the six list pages, Admin only.
     **dict.fromkeys(
         [

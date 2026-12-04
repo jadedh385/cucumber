@@ -61,6 +61,9 @@ class Permission(StrEnum):
     SEE_ZOHO_REFS = "see_zoho_refs"
     SEE_EMPTY_BATCHES = "see_empty_batches"  # U1.3 design §9
     VIEW_DASHBOARDS = "view_dashboards"
+    # U5.1a design §7
+    VIEW_STAFF_CONTAMINATION = "view_staff_contamination"
+    VIEW_OWN_STAFF_CONTAMINATION = "view_own_staff_contamination"
     MANAGE_USERS = "manage_users"
     OWN_ACCOUNT = "own_account"
 
@@ -233,7 +236,19 @@ MATRIX: tuple[Row, ...] = (
         REVIEWERS,
         built=Built.PAGES,
     ),
-    Row(Permission.VIEW_DASHBOARDS, "View dashboards", EVERY_ROLE),
+    Row(Permission.VIEW_DASHBOARDS, "View dashboards", EVERY_ROLE, built=Built.BOTH),
+    Row(
+        Permission.VIEW_STAFF_CONTAMINATION,
+        "See contamination figures for every staff member",
+        REVIEWERS,
+        built=Built.SERVICES,
+    ),
+    Row(
+        Permission.VIEW_OWN_STAFF_CONTAMINATION,
+        "See their own contamination figure",
+        WORKERS,
+        built=Built.SERVICES,
+    ),
     Row(
         Permission.MANAGE_USERS,
         "Manage users and give roles",

@@ -81,7 +81,7 @@ A phase passes its release gate when **all its units are at G6** *and*:
 | **R2 · Lab depth** | Lineage tree verified on migrated data · subculture alerts match lab reality for 2 weeks |
 | **R3 · Media & materials** | Every active media code has a template · traceability demo: plant batch → media lot → chemical lot |
 | **R4 · Workflow** | One full protocol run end to end, started from a QR scan · labels printed for all active batches |
-| **R5 · Analytics** | Metrics reproduce V.2 baselines · Owner uses the dashboard for one weekly review |
+| **R5 · Analytics** | Metrics match the hand-calculated fixtures (U5.1 Q5) · Owner uses the dashboard for one weekly review |
 | **R6 · Hardening** | Whole-app security review, no CRITICAL / HIGH · restore drill from an **encrypted** backup · new staff trained only in sandbox |
 
 ## Coverage check: deck → units

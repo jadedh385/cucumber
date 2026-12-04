@@ -14,10 +14,16 @@ data entry (SOP §8).
 - **Scope:** multiplication factor per SKU per cycle; contamination rate by SKU /
   media / staff / week; media effectiveness; days in stage; stage conversion;
   weeks-to-saleable; weekly lab output.
-- **Acceptance:** reproduces the V.2 baselines (`PHL001` 5 → 55 in ~4 weeks,
-  `PHL003` 8 → 66 in ~3 weeks) from migrated data.
+- **Acceptance:** each formula matches a hand-calculated fixture, including
+  5 jars used → 55 made in 28 days and 8 → 66 in 21 days. The V.2 baselines
+  (`PHL001`, `PHL003`) are notes only: V.2 history has no subcultures (U5.1 Q5).
+- **Split (U5.1 Q1):** U5.1a contamination and output (M) · U5.1b growth (M).
+- **Unit files:** [spec (G0 passed)](units/u5.1-spec.md) · [U5.1a design (G1 passed)](units/u5.1a-design.md)
 - **Gate focus:** G2 each formula tested against a hand-calculated fixture ·
   G4 query performance review.
+- **From the U5.1a G4 review (2026-12-04), for G5:** `timing_10x.py` loads no media codes, so Metrics would be timed on empty pages: load with media, several codes, splits and contamination; time the default 12 weeks, "all time" (`?by=week&from=&to=`) and a batch list. §10's "no dates" means the default period (§15.3).
+- **U5.1a follow-ups (G4 MEDIUM, logged):** "all time" and its batch lists grow with history (reviewer's synthetic data: 0.9–1.5 s at 10×, 3.0–3.7 s at 30,000 batches; add F10's cache or narrow the batch-list query first); the By plant table has no pagination (about 1 MB of HTML at 10×; Owner to agree).
+- **U5.1a follow-ups (G4 LOW):** a note typed starting `V2 ` on an Intake still drops that batch from By staff (accepted in design §11 as an accident; deliberate use not considered); `counted_in`'s filter fills a dictionary as a side effect; no output tests for a voided or corrected session, the date range, or a Transfer into a new Lab batch; entry rows take a second query.
 
 ### U5.2 · Availability calculation
 - **Size:** S · **Deps:** U1.2, U1.4 · **Decisions:** T-2, D-06, D-23 (decided at U1.3 G0), **D-34 (decided here, at G0)**

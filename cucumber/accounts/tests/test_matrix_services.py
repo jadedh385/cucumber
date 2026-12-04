@@ -31,6 +31,7 @@ from cucumber.accounts.services import (
     set_role,
 )
 from cucumber.batches.container import ContainerChange, change_container
+from cucumber.batches.metrics import By, Period, behind, metric_batches
 from cucumber.core.audit import Reason
 from cucumber.core.refusals import Refused
 from cucumber.core.tests.rows import (
@@ -133,6 +134,17 @@ def own_batch(who: User, stock: Stock) -> int:
     return make_batch(stock.plant, who.pk)
 
 
+def others_lab_batch(who: User, stock: Stock) -> int:
+    """A batch another Tech put on a medium, so the staff table has their line."""
+    other = User.objects.get(username=OTHER_TECH)
+    return intake_into_new_batch(other, stock.plant, 5, location="lab", stage="P2")
+
+
+def another_s_figure(who: User, stock: Stock, _: int) -> object:
+    other = User.objects.get(username=OTHER_TECH)
+    return behind(who, By.STAFF, Period(None, None), str(other.pk), "plant")
+
+
 def own_entry(who: User, stock: Stock) -> int:
     """An entry `who` did and saved just now, written straight into the table,
     so a person who may not save still has one to try to undo."""
@@ -223,6 +235,16 @@ PROBES: dict[Permission, Probe] = {
         ),
         prepare=own_batch,
     ),
+    # U5.1a design §7: reads. Another Tech's line, so only "everyone's" opens it.
+    Permission.VIEW_DASHBOARDS: Probe(
+        lambda who, s, _: metric_batches(who, By.PLANT, Period(None, None))
+    ),
+    Permission.VIEW_STAFF_CONTAMINATION: Probe(
+        another_s_figure, prepare=others_lab_batch
+    ),
+    Permission.VIEW_OWN_STAFF_CONTAMINATION: Probe(
+        lambda who, s, _: metric_batches(who, By.STAFF, Period(None, None))
+    ),
     Permission.MANAGE_USERS: Probe(
         lambda who, s, _: add_account(who, "Mali", "mali@example.com", Role.TECH)
     ),
@@ -236,6 +258,12 @@ PROBES: dict[Permission, Probe] = {
             who, "M001", Recipe("MS", "", "", ()), reason="First", based_on=None
         )
     ),
+}
+
+READ_ROWS = {  # U5.1a: allowed means answered; nothing is ever written
+    Permission.VIEW_DASHBOARDS,
+    Permission.VIEW_STAFF_CONTAMINATION,
+    Permission.VIEW_OWN_STAFF_CONTAMINATION,
 }
 
 WRITTEN_TABLES = [
@@ -297,7 +325,7 @@ def test_each_person_may_do_exactly_what_their_row_allows(
     got = outcome(probe, who, stock, prepared)
 
     assert got == want
-    if want == SAVED:
+    if want == SAVED and row.permission not in READ_ROWS:
         assert written() != before, "allowed, yet nothing was written"
     else:
         assert written() == before

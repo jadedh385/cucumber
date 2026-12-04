@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  The batches behind one line (U5.1a §5, AC7), 50 a page, with a total over
+  all pages that equals the line. Never cached.
+{% endcomment %}
+{% block title %}{{ title }} · {% translate "Batches" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ back_href }}">← {% translate "Metrics" %}</a></p>
+<h1 class="text-2xl font-semibold">{{ title }}</h1>
+<p class="mt-2"><span class="font-medium">{{ unit }}:</span> {{ value }}</p>
+<p class="text-sm text-base-content/70">{{ behind }}</p>
+
+{# The house table (cards on a phone), written out here for its total row. #}
+{% translate "Batch" as batch_label %}{% translate "Put on" as entered_label %}{% translate "Units put on" as put_on_label %}{% translate "Contaminated" as contaminated_label %}{% translate "Units made" as made_label %}{% translate "State" as state_label %}
+<table class="kit-table table mt-4">
+  <thead><tr><th scope="col">{{ batch_label }}</th><th scope="col">{{ entered_label }}</th>{% if output %}<th scope="col">{{ made_label }}</th>{% else %}<th scope="col">{{ put_on_label }}</th><th scope="col">{{ contaminated_label }}</th>{% endif %}<th scope="col">{{ state_label }}</th></tr></thead>
+  <tbody>
+    {% for each, entered, href in batches %}
+    <tr>
+      <td data-label="{{ batch_label }}" class="kit-main"><a class="whitespace-nowrap" href="{{ href }}">{{ each.counted.shown_id }}</a></td>
+      <td data-label="{{ entered_label }}" class="whitespace-nowrap">{{ entered }}</td>
+      {% if output %}<td data-label="{{ made_label }}">{{ each.made }}</td>{% else %}<td data-label="{{ put_on_label }}">{{ each.counted.put_on }}</td>
+      <td data-label="{{ contaminated_label }}">{{ each.counted.contaminated }}</td>{% endif %}
+      <td data-label="{{ state_label }}">{% if each.counted.is_open %}{% translate "Open" %}{% else %}{% translate "Closed" %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row" colspan="2">{% translate "Total" %}</th>{% if output %}<td data-label="{{ made_label }}">{{ total.made }}</td>{% else %}<td data-label="{{ put_on_label }}">{{ total.put_on }}</td><td data-label="{{ contaminated_label }}">{{ total.contaminated }}</td>{% endif %}<td class="max-lg:hidden"></td></tr></tfoot>
+</table>
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn" href="?{{ query }}&amp;page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% else %}<span></span>{% endif %}
+  <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="btn" href="?{{ query }}&amp;page={{ page.next_page_number }}">{% translate "Next" %}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

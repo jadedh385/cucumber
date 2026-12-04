@@ -13,7 +13,7 @@ The two pages are at the end: they pick and word what the counting found.
 
 import re
 from collections import defaultdict
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -97,21 +97,41 @@ def batches_counted(media_code: str, stage: str | None) -> tuple[BatchCounted, .
         )
     )
     # Any event row naming the code, an original or a correction (F9).
-    candidates = {
-        batch.pk: batch
-        for batch in Batch.objects.filter(events__media_code=media_code)
-        .exclude(origin=BatchOrigin.QUARANTINE)  # counted on the parent (F4)
+    counted = medium_roots(
+        batches_with(events__media_code=media_code),
+        lambda entry: entry.media_code == media_code,
+        {media_code: versions},
+    )
+    return tuple(each for each in counted if stage is None or each.stage == stage)
+
+
+def batches_with(**event_row: object) -> dict[int, Batch]:
+    """By id, with their plants: the batches with one event row matching all of
+    `event_row`. Quarantine batches are counted on the parent (F4)."""
+    found = (
+        Batch.objects.filter(**event_row)
+        .exclude(origin=BatchOrigin.QUARANTINE)
         .select_related("plant")
         .distinct()
-    }
+    )
+    return {batch.pk: batch for batch in found}
+
+
+def medium_roots(
+    candidates: dict[int, Batch],
+    wanted: Callable[[Effective], bool],
+    versions: Mapping[str, tuple[tuple[int, date], ...]],
+) -> tuple[BatchCounted, ...]:
+    """The candidates whose medium entry is `wanted`, counted, oldest first
+    (U5.1a design F1); `versions` by media code."""
     totals = batch_totals(candidates.keys(), CONTAMINATED)
     roots: dict[int, Effective] = {  # batch id -> its medium entry
         batch_id: found.entry
         for batch_id, found in totals.items()
-        if found.entry is not None and found.entry.media_code == media_code
+        if found.entry is not None and wanted(found.entry)
     }
     splits = split_children(roots.keys())
-    counted = (
+    return tuple(
         count_batch(
             candidates[batch_id],
             entry,
@@ -119,13 +139,20 @@ def batches_counted(media_code: str, stage: str | None) -> tuple[BatchCounted, .
                 Part(candidates[batch_id].status, totals[batch_id]),
                 *splits.get(batch_id, []),
             ),
-            versions,
+            versions.get(entry.media_code or "", ()),
         )
         for batch_id, entry in sorted(
             roots.items(), key=lambda root: (root[1].occurred_at, root[0])
         )
     )
-    return tuple(each for each in counted if stage is None or each.stage == stage)
+
+
+def percent(contaminated: int, put_on: int, batches: int) -> Decimal | None:
+    """None below `MIN_BATCHES` or with nothing put on (U5.1a AC6)."""
+    if batches < MIN_BATCHES or not put_on:
+        return None
+    exact = Decimal(contaminated) * 100 / put_on
+    return exact.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
 
 
 def split_children(root_ids: Collection[int]) -> dict[int, list[Part]]:
@@ -195,10 +222,6 @@ def figure(
 ) -> Figure:
     put_on = sum(each.put_on for each in batches)
     contaminated = sum(each.contaminated for each in batches)
-    percent = None
-    if len(batches) >= MIN_BATCHES and put_on:
-        exact = Decimal(contaminated) * 100 / put_on
-        percent = exact.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
     return Figure(
         version_no=version_no,
         count_unit=count_unit,
@@ -206,7 +229,7 @@ def figure(
         still_open=sum(each.is_open for each in batches),
         put_on=put_on,
         contaminated=contaminated,
-        percent=percent,
+        percent=percent(contaminated, put_on, len(batches)),
     )
 
 
@@ -228,14 +251,24 @@ def not_enough(batches: int) -> str:
     }
 
 
-def figure_value(found: Figure) -> str:
-    if found.percent is None:
-        return not_enough(found.batches)
+def rate_words(
+    rate: Decimal | None, contaminated: int, put_on: int, batches: int
+) -> str:
+    if rate is None:
+        return not_enough(batches)
     return _("%(percent)s %% (%(contaminated)d of %(put_on)d)") % {
-        "percent": found.percent,
-        "contaminated": found.contaminated,
-        "put_on": found.put_on,
+        "percent": rate,
+        "contaminated": contaminated,
+        "put_on": put_on,
     }
+
+
+def behind_words(batches: int, still_open: int) -> str:
+    return ngettext(
+        "%(n)d batch, %(open)d still open",
+        "%(n)d batches, %(open)d still open",
+        batches,
+    ) % {"n": batches, "open": still_open}
 
 
 def figure_shown(found: Figure, code: str, stage: str) -> FigureShown:
@@ -245,13 +278,10 @@ def figure_shown(found: Figure, code: str, stage: str) -> FigureShown:
     } | ({"stage": stage} if stage else {})
     return FigureShown(
         unit=CountUnit(found.count_unit).label,
-        value=figure_value(found),
-        behind=ngettext(
-            "%(n)d batch, %(open)d still open",
-            "%(n)d batches, %(open)d still open",
-            found.batches,
-        )
-        % {"n": found.batches, "open": found.still_open},
+        value=rate_words(
+            found.percent, found.contaminated, found.put_on, found.batches
+        ),
+        behind=behind_words(found.batches, found.still_open),
         href=f"{reverse('medium_results_batches', args=[code])}?{urlencode(query)}",
     )
 

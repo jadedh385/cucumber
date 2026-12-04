@@ -9,7 +9,7 @@ from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches import container_views as containers
 from cucumber.batches import count_views as counts
 from cucumber.batches import fix_views as fixes
-from cucumber.batches import media_results
+from cucumber.batches import media_results, metrics_views
 from cucumber.batches import move_views as moves
 from cucumber.batches import review_views as reviews
 from cucumber.batches import subculture_views as subcultures
@@ -184,4 +184,7 @@ urlpatterns = [
         media_results.medium_results_batches,
         name="medium_results_batches",
     ),
+    # U5.1a §5: Metrics.
+    path("metrics/", metrics_views.metrics, name="metrics"),
+    path("metrics/batches/", metrics_views.metrics_batches, name="metrics_batches"),
 ]
