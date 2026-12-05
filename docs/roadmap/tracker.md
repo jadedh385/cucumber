@@ -99,7 +99,7 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | Unit | Name | Size | Blocked by | G0 | G1 | G2 | G3 | G4 | G5 | G6 |
 |---|---|:-:|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | U5.1a | Metrics: contamination and output | M | D-24 | 12-03 | 12-03 | 12-03 | 12-04 | 12-04 | 12-05 | 12-05 |
-| U5.1b | Metrics: growth | M | D-24 | 12-03 | 12-05 | 12-05 | 12-05 | · | · | · |
+| U5.1b | Metrics: growth | M | D-24 | 12-03 | 12-05 | 12-05 | 12-05 | 12-05 | 12-06 | · |
 | U5.2 | Availability calculation | S | T-2, D-06, D-23, D-34 | · | · | · | · | · | · | · |
 | U5.3 | Dashboard & charts | M | | · | · | · | · | · | · | · |
 | U5.4 | Report builder & export | L | | · | · | · | · | · | · | · |
