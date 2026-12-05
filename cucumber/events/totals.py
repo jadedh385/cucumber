@@ -10,6 +10,7 @@ It restates three rules in SQL: which events count and with what values
 
 from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import date
 
 from django.db import connection
 
@@ -107,3 +108,24 @@ def batch_totals(
                 cursor.fetchall()
             )
         }
+
+
+@dataclass(frozen=True)
+class SubcultureSession:
+    """An effective `subculture` event and what its own operation made (F1)."""
+
+    batch_id: int  # the parent
+    event: Effective
+    made: tuple[tuple[int, int], ...]  # (child batch id, units in), by id
+
+
+def sessions(first: date | None, last: date | None) -> tuple[SubcultureSession, ...]:
+    """The sessions dated from `first` to `last` (Bangkok dates, inclusive, None
+    for no limit), oldest first."""
+    raise NotImplementedError("U5.1b G3")
+
+
+def stage_events() -> dict[int, tuple[Effective, ...]]:
+    """By batch id, oldest first: every effective event with a `stage_to`, and
+    every one that brought units in with a medium."""
+    raise NotImplementedError("U5.1b G3")
