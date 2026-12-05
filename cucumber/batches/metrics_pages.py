@@ -87,8 +87,22 @@ def twelve_weeks() -> dict[str, str]:
     return {"from": str(opened.first), "to": str(opened.last)}
 
 
+def opening_dates(by: By | Growth) -> dict[str, str]:
+    """What a table opens on: all dates for Stages and Weeks to saleable (U5.1b
+    F15), else the last 12 weeks."""
+    if by in (Growth.STAGE, Growth.SALEABLE):
+        return {"from": "", "to": ""}
+    return twelve_weeks()
+
+
 def table_href(by: By | Growth, picked: Mapping[str, str]) -> str:
     return f"{reverse('metrics')}?{urlencode({'by': by.value, **picked})}"
+
+
+def back_href(by: By | Growth, dates: Mapping[str, str]) -> str:
+    """A list's way back. A list's address always has both dates, so the ones
+    its table opens on are dropped: the person didn't choose them."""
+    return table_href(by, {} if dates == opening_dates(by) else dates)
 
 
 def table_links(

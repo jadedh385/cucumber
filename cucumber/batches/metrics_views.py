@@ -32,11 +32,11 @@ from cucumber.batches.metrics_pages import (
     PAGE_SIZE,
     TABLE_NAMES,
     PeriodForm,
+    back_href,
     chosen_dates,
+    opening_dates,
     picked_dates,
-    table_href,
     table_links,
-    twelve_weeks,
 )
 from cucumber.core.dates import day_words
 from cucumber.core.kit import Column, Empty, Row, Table, item_text
@@ -135,7 +135,7 @@ def metrics(request: HttpRequest) -> HttpResponse:
     if by is By.STAFF:
         staff_seen(user)  # refused even when a bad date means nothing is read
     picked = picked_dates(request)
-    dates = picked or twelve_weeks()
+    dates = picked or opening_dates(by)
     form = PeriodForm(dates)
     period = form.period()
     table = None
@@ -192,6 +192,6 @@ def metrics_batches(request: HttpRequest) -> HttpResponse:
                 for each in page
             ),
             "query": urlencode(query),
-            "back_href": table_href(by, dates),
+            "back_href": back_href(by, dates),
         },
     )

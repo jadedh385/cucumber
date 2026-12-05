@@ -191,7 +191,9 @@ def sessions(first: date | None, last: date | None) -> tuple[SubcultureSession, 
 def stage_events() -> dict[int, tuple[Effective, ...]]:
     """By batch id, oldest first: every effective event with a `stage_to`, and
     every one that brought units in with a medium."""
-    return by_batch(rows(STAGE_EVENTS_SQL, {"batches": None, "actions": None}))
+    # Only these carry a stage or bring units in (`models.SHAPES`, the writers).
+    actions = [Action.INTAKE.value, Action.TRANSFER.value, Action.STAGE_CHANGE.value]
+    return by_batch(rows(STAGE_EVENTS_SQL, {"batches": None, "actions": actions}))
 
 
 def first_intakes() -> dict[int, Effective]:

@@ -204,6 +204,10 @@ def test_the_stage_events_agree_with_the_effective_events(
     tech: User, supervisor: User, plant: int
 ) -> None:
     ids = a_changed_family(tech, supervisor, plant)
+    source = started(tech, plant)
+    [sent] = transfer(uuid.uuid4(), tech, source, a_move(qty=3)).batch_ids
+    log(tech, source, "stage_change", stage_to="A1")
+    ids += [source, sent]
 
     expected = {
         batch_id: tuple(

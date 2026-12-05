@@ -3,7 +3,7 @@ each line (U5.1b design §5, §6). They pick and word what `growth` found;
 `metrics_views` hands these three here.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date
 from typing import Any, assert_never
 from urllib.parse import urlencode
@@ -39,11 +39,11 @@ from cucumber.batches.metrics import Period
 from cucumber.batches.metrics_pages import (
     PAGE_SIZE,
     PeriodForm,
+    back_href,
     chosen_dates,
+    opening_dates,
     picked_dates,
-    table_href,
     table_links,
-    twelve_weeks,
 )
 from cucumber.core.dates import day_words
 from cucumber.core.kit import Column, Empty, Row, Table, item_text
@@ -131,11 +131,27 @@ def weeks_words(cell: SaleableCell) -> str:
     return _("%(weeks)s weeks") % {"weeks": cell.median_weeks}
 
 
-def line_title(by: Growth, found: Counted) -> str:
+def line_title(found: Counted) -> str:
     """What a line is called."""
     if isinstance(found, Stay):
         return item_text(ListName.STAGES, all_items(ListName.STAGES), found.stage)
     return found.plant_label
+
+
+def stage_rows(found: Sequence[Stay], href: Callable[[str], str]) -> tuple[Row, ...]:
+    names = all_items(ListName.STAGES)
+    return tuple(
+        Row(
+            (
+                item_text(ListName.STAGES, names, cell.key),
+                entered_words(cell),
+                moved_words(cell),
+                days_words(cell),
+            ),
+            href(cell.key),
+        )
+        for cell in stage_cells(found)
+    )
 
 
 def growth_table(by: Growth, found: Sequence[Any], dates: dict[str, str]) -> Table:
@@ -166,19 +182,7 @@ def growth_table(by: Growth, found: Sequence[Any], dates: dict[str, str]) -> Tab
             )
         case Growth.STAGE:
             heads = (_("Stage"), _("Batches"), _("Moved on"), _("Median days"))
-            names = all_items(ListName.STAGES)
-            rows = tuple(
-                Row(
-                    (
-                        item_text(ListName.STAGES, names, cell.key),
-                        entered_words(cell),
-                        moved_words(cell),
-                        days_words(cell),
-                    ),
-                    href(cell.key),
-                )
-                for cell in stage_cells(found)
-            )
+            rows = stage_rows(found, href)
         case Growth.SALEABLE:
             heads = (_("Plant"), _("Lines"), _("Median weeks"))
             rows = tuple(
@@ -193,8 +197,7 @@ def growth_table(by: Growth, found: Sequence[Any], dates: dict[str, str]) -> Tab
 
 def table_page(request: HttpRequest, by: Growth) -> HttpResponse:
     picked = picked_dates(request)
-    opens_on = twelve_weeks() if by is Growth.FACTOR else {"from": "", "to": ""}
-    dates = picked or opens_on  # F6, F15
+    dates = picked or opening_dates(by)  # F6, F15
     form = PeriodForm(dates, str(FIRST_LABEL[by]))
     period = form.period()
     table = None
@@ -294,7 +297,7 @@ def list_page(request: HttpRequest, by: Growth, period: Period) -> HttpResponse:
         request,
         "batches/metrics_growth_list.html",
         {
-            "title": line_title(by, found[0]),
+            "title": line_title(found[0]),
             "unit": CountUnit(unit).label if unit else "",
             "summary": summary(by, found),
             "heads": heads,
@@ -308,6 +311,6 @@ def list_page(request: HttpRequest, by: Growth, period: Period) -> HttpResponse:
             "total": total,
             "page": page,
             "query": urlencode(query),
-            "back_href": table_href(by, dates),
+            "back_href": back_href(by, dates),
         },
     )

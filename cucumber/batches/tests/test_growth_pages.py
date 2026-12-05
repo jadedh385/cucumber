@@ -238,6 +238,27 @@ def test_f15_stages_and_saleable_open_on_all_dates(
     assert f"/batches/{old}/" in links(reader.get(lines_with_blanks(page)[0]))
 
 
+@pytest.mark.parametrize("by", ["plant", "factor", "stage", "saleable"])
+@pytest.mark.parametrize(
+    "chosen", [{}, {"from": "2026-01-01", "to": ""}], ids=["opened", "chosen"]
+)
+def test_back_from_a_list_carries_only_chosen_dates(
+    reader: Client, tech: User, plant: int, by: str, chosen: dict[str, str]
+) -> None:
+    top = jars(tech, plant)
+    [child] = subcultured(tech, top)
+    moved(tech, child, "P4")
+
+    page = reader.get(first_list(reader, by, **chosen))
+
+    [back] = [
+        each
+        for each in (html.unescape(link) for link in links(page))
+        if each.startswith(f"{METRICS}?")
+    ]
+    assert query_of(back) == {"by": by, **chosen}
+
+
 @pytest.mark.parametrize("by", ["plant", "factor", "stage"])
 def test_table_links_carry_only_chosen_dates(reader: Client, by: str) -> None:
     chosen = {"from": "2026-11-18", "to": "2026-11-19"}

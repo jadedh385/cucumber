@@ -28,6 +28,7 @@ from cucumber.batches.growth import (
     stays,
 )
 from cucumber.batches.metrics import Period
+from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.tests.conftest import VOID_REASON, started
 from cucumber.batches.tests.growth_measured import (
     ALL_TIME,
@@ -283,6 +284,41 @@ def test_f7_what_a_split_child_does_counts_as_its_parent_s(
 
     assert entrants(supervisor) == {(parent, "P2")}
     assert stay_of(supervisor, parent, "P2").moved_on == ago(0)
+
+
+def test_f7_a_split_child_s_own_move_finishes_its_parent_s_stay(
+    tech: User, supervisor: User, plant: int
+) -> None:
+    parent = jars(tech, plant, days=30)
+    [child] = split(uuid.uuid4(), tech, parent, 10, "shelf").batch_ids
+    moved(tech, child, "A1")
+
+    stay = stay_of(supervisor, parent, "P2")
+
+    assert (stay.end, stay.days) == (StayEnd.FINISHED, 30)
+
+
+def test_f7_a_split_child_s_child_finishes_its_parent_s_stay(
+    tech: User, supervisor: User, plant: int
+) -> None:
+    parent = jars(tech, plant, days=30)
+    [child] = split(uuid.uuid4(), tech, parent, 10, "shelf").batch_ids
+    subcultured(tech, child, stage_code="A1")
+
+    stay = stay_of(supervisor, parent, "P2")
+
+    assert (stay.end, stay.days) == (StayEnd.FINISHED, 30)
+
+
+def test_f7_an_open_split_child_keeps_its_closed_parent_s_stay_running(
+    tech: User, supervisor: User, plant: int
+) -> None:
+    parent = jars(tech, plant)
+    split(uuid.uuid4(), tech, parent, 100, "shelf")
+    close(uuid.uuid4(), supervisor, parent)
+    assert not Batch.objects.filter(pk=parent, status=BatchStatus.OPEN).exists()
+
+    assert stay_of(supervisor, parent, "P2").end is StayEnd.RUNNING
 
 
 def test_f7_children_at_another_stage_are_entrants(

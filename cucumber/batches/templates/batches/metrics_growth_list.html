@@ -16,7 +16,7 @@
   <tbody>
     {% for cells in rows %}
     <tr>
-      {% for head, text, href in cells %}<td data-label="{{ head }}"{% if forloop.first %} class="kit-main"{% endif %}>{% if href %}<a class="{% if not forloop.first %}link {% endif %}whitespace-nowrap" href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}</td>{% endfor %}
+      {% for head, text, href in cells %}<td data-label="{{ head }}"{% if forloop.first %} class="kit-main"{% endif %}>{% if href %}<a class="{% if not forloop.first %}link relative z-10 inline-flex min-h-11 items-center {% endif %}whitespace-nowrap" href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}</td>{% endfor %}
     </tr>
     {% endfor %}
   </tbody>
