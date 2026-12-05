@@ -13,6 +13,8 @@ from the repo root (the number is the batches; today is 1,000, 10× is 10,000)
 
 import sys
 import uuid
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any
 from urllib.parse import urlencode
 
 import timing_u0_10a as t  # noqa: E402  (sets Django up)
@@ -43,7 +45,7 @@ MEDIUM = "M001"
 UNITS = 10  # in each family batch
 TARGET = "< 2 s"  # design §10
 ALL_TIME = {"from": "", "to": ""}
-CELLS = {
+CELLS: dict[growth.Growth, Callable[[Iterable[Any]], Sequence[Any]]] = {
     growth.Growth.FACTOR: growth.factor_cells,
     growth.Growth.STAGE: growth.stage_cells,
     growth.Growth.SALEABLE: growth.saleable_cells,
@@ -109,7 +111,7 @@ def line_size(cell: object) -> int:
     """The rows behind a table's line."""
     for name in ("sessions", "entered", "lines"):
         if hasattr(cell, name):
-            return getattr(cell, name)
+            return int(getattr(cell, name))
     raise TypeError(cell)
 
 
