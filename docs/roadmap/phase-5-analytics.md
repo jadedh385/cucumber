@@ -18,7 +18,7 @@ data entry (SOP §8).
   5 jars used → 55 made in 28 days and 8 → 66 in 21 days. The V.2 baselines
   (`PHL001`, `PHL003`) are notes only: V.2 history has no subcultures (U5.1 Q5).
 - **Split (U5.1 Q1):** U5.1a contamination and output (M) · U5.1b growth (M).
-- **Unit files:** [spec (G0 passed)](units/u5.1-spec.md) · [U5.1a design (G1 passed)](units/u5.1a-design.md)
+- **Unit files:** [spec (G0 passed)](units/u5.1-spec.md) · [U5.1a design (G1 passed)](units/u5.1a-design.md) · [U5.1b design (G1 passed)](units/u5.1b-design.md)
 - **Gate focus:** G2 each formula tested against a hand-calculated fixture ·
   G4 query performance review.
 - **From the U5.1a G4 review (2026-12-04), for G5:** `timing_10x.py` loads no media codes, so Metrics would be timed on empty pages: load with media, several codes, splits and contamination; time the default 12 weeks, "all time" (`?by=week&from=&to=`) and a batch list. §10's "no dates" means the default period (§15.3).
