@@ -143,8 +143,8 @@ def test_f5_put_on_is_the_latest_medium_entry_before_the_session(
         a_move(qty=3, destination_id=parent),
     )  # fmt: skip
     move_in = Event.objects.get(batch_id=parent, action=Action.TRANSFER).pk
+    event_on(move_in, ago(10))  # first: the correction keeps the date
     correct(supervisor, move_in, "correction_wrong_media_code", media_code="M003")
-    event_on(move_in, ago(10))
     subcultured(tech, parent)
 
     assert session_of(supervisor, parent).cycle_days == 10
@@ -308,7 +308,7 @@ def test_f8_a_transfer_into_an_existing_batch_credits_nothing(
 def test_ac15_through_a_grandchild_and_a_skipped_stage(
     tech: User, supervisor: User, plant: int
 ) -> None:
-    parent = jars(tech, plant, stage_code="P1")
+    parent = jars(tech, plant, days=10, stage_code="P1")
     [child] = subcultured(tech, parent, per_child=10, days=8, stage_code="P1")
     moved(tech, child, "A1", days=3)
 
@@ -324,7 +324,7 @@ def test_f8_the_order_is_the_current_sort_order(
     batch = started(tech, plant, stage_code="P1")
     moved(tech, batch, "P2")
     with as_system():  # only a migration may reorder stages (U0.9)
-        run("UPDATE stages SET sort_order = 90 WHERE code = 'P1'", [])
+        run("UPDATE stages SET sort_order = -1 WHERE code = 'P2'", [])
 
     assert stay_of(supervisor, batch, "P1").moved_on is None
 

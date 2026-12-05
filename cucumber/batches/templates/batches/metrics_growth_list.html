@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  What is behind one growth line (U5.1b §5, AC7), 50 a page; the factor's
+  total is over all pages. Never cached.
+{% endcomment %}
+{% block title %}{{ title }} · {% translate "Batches" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ back_href }}">← {% translate "Metrics" %}</a></p>
+<h1 class="text-2xl font-semibold">{{ title }}</h1>
+{% if unit %}<p class="mt-2 font-medium">{{ unit }}</p>{% endif %}
+{% for each in summary %}<p class="text-sm text-base-content/70">{{ each }}</p>{% endfor %}
+
+{# The house table (cards on a phone), written out here for its second link and total row. #}
+<table class="kit-table table mt-4">
+  <thead><tr>{% for head in heads %}<th scope="col">{{ head }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for cells in rows %}
+    <tr>
+      {% for head, text, href in cells %}<td data-label="{{ head }}"{% if forloop.first %} class="kit-main"{% endif %}>{% if href %}<a class="{% if not forloop.first %}link {% endif %}whitespace-nowrap" href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% if total %}<tfoot><tr><th scope="row" colspan="2">{% translate "Total" %}</th><td data-label="{{ heads.2 }}">{{ total.used }}</td><td data-label="{{ heads.3 }}">{{ total.made }}</td><td class="max-lg:hidden"></td></tr></tfoot>{% endif %}
+</table>
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn" href="?{{ query }}&amp;page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% else %}<span></span>{% endif %}
+  <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="btn" href="?{{ query }}&amp;page={{ page.next_page_number }}">{% translate "Next" %}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

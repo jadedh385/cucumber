@@ -50,5 +50,5 @@
     <li>{% blocktranslate %}A figure shows once {{ min_batches }} batches are behind it.{% endblocktranslate %}</li>
   </ul>
 </details>
-<p class="mt-2 text-sm text-base-content/70">{% translate "Multiplication: after U5.1." %}</p>
+<p class="mt-2 text-sm text-base-content/70"><a class="link" href="{% url 'metrics' %}?by=factor">{% translate "Multiplication by plant: Metrics" %}</a></p>
 {% endblock %}
