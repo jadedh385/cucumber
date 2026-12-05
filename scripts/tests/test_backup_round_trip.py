@@ -91,10 +91,10 @@ def restored(tmp_path: Path) -> Iterator[str]:
         yield target
     finally:
         with owner_connection() as admin:
+            # No WITH (FORCE): it fails if autovacuum is in the copy, which our
+            # role may not terminate. A plain drop stops autovacuum itself.
             admin.execute(
-                sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(
-                    sql.Identifier(target)
-                )
+                sql.SQL("DROP DATABASE IF EXISTS {}").format(sql.Identifier(target))
             )
 
 
