@@ -138,9 +138,11 @@ def test_ac18_no_multiplication_figure_only_a_note(
 ) -> None:
     on_code(tech, plant)
 
-    page_words = words(reader.get(RESULTS))
+    page = reader.get(RESULTS)
+    page_words = words(page)
 
-    assert "Multiplication: after U5.1." in page_words
+    assert "Multiplication by plant: Metrics" in page_words
+    assert "/metrics/?by=factor" in links(page)
     assert "per unit used" not in page_words
 
 

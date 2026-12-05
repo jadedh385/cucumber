@@ -1,0 +1,19 @@
+{% extends "batches/metrics.html" %}{% load i18n %}
+{% comment %}The three growth tables (U5.1b §5): the Metrics page with its own notes.{% endcomment %}
+{% block counted %}
+    {% if by == "factor" %}
+    <li>{% translate "The factor is all units made divided by all units used, over the sessions whose new batches have the same count unit as the parent. Germinations count seed or mg, so they are left out." %}</li>
+    <li>{% translate "The cycle runs from the day the parent was last put on a medium to the day it was subcultured. A split or quarantine batch uses its parent's day. Batches imported from V.2 give no cycle, as their dates are the V.2 sheet's." %}</li>
+    <li>{% blocktranslate %}A figure shows from {{ min_batches }} sessions.{% endblocktranslate %}</li>
+    {% elif by == "stage" %}
+    <li>{% translate "A batch moved on when it, or a batch descended from it, later reached a higher stage. Units moved into an existing batch are not followed." %}</li>
+    <li>{% translate "Days in a stage end at the batch's own stage change, or its first direct new batch, at a higher stage." %}</li>
+    <li>{% translate "Split and quarantine batches, and units transferred out at the same stage, count with their parent." %}</li>
+    <li>{% translate "Batches not moved on and still open are counted, so recent dates read low. Batches imported from V.2, and all made from them, are left out." %}</li>
+    <li>{% blocktranslate %}A figure shows from {{ min_batches }} batches or finished stays.{% endblocktranslate %}</li>
+    {% else %}
+    <li>{% translate "A line is an intake batch and everything made from it. Weeks run from the intake to the first time any of it reached a saleable stage." %}</li>
+    <li>{% translate "Lines already saleable when they came in are left out, and so are lines imported from V.2." %}</li>
+    <li>{% blocktranslate %}A figure shows from {{ min_batches }} lines that got there.{% endblocktranslate %}</li>
+    {% endif %}
+{% endblock %}

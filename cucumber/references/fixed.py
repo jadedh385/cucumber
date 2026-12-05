@@ -46,6 +46,9 @@ SEED_STAGE = "S0"
 # U1.6 F3 (U0.2 §3): a Lab batch before this stage grows on a medium.
 MEDIUM_UNTIL_STAGE = "P4"
 
+# U5.1b F16: a batch at this stage or higher can be sold.
+SALEABLE_STAGE = "P4"
+
 
 def count_words(unit: str, qty: int) -> str:
     """A count with its unit's words: `1 plant`, `12 vessels`, `250 mg` (U1.3 §5)."""

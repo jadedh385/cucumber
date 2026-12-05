@@ -8,7 +8,7 @@ can't disagree (AC7).
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
@@ -33,6 +33,7 @@ from cucumber.batches.models import BatchOrigin
 from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
 from cucumber.events.models import Action, Event
 from cucumber.events.projection import Effective
+from cucumber.events.totals import midnight
 from cucumber.ids.formats import plant_id
 from cucumber.v2import.plan import KEY_PREFIX
 
@@ -191,10 +192,6 @@ def event_bounds(period: Period) -> dict[str, object]:
     if period.last is not None:
         bounds["events__occurred_at__lt"] = midnight(period.last + timedelta(days=1))
     return bounds
-
-
-def midnight(day: date) -> datetime:
-    return datetime.combine(day, time.min, tzinfo=BANGKOK)
 
 
 def key_of(each: MetricBatch, by: By) -> str:
