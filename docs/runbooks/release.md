@@ -231,6 +231,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U5.1a: code only, no migration, no flag.** Deploy as usual; adds the Metrics page (Home tile) and the `V2 ` note refusal ([U5.1a G6](../roadmap/units/u5.1a-g6-release.md)).
 
+**U5.1b: code only, no migration, no flag.** Deploy as usual; adds the Multiplication, Stages and Weeks to saleable tables to Metrics ([U5.1b G6](../roadmap/units/u5.1b-g6-release.md)).
+
 **U3.4a too: stop the app before the deploy** (`dc stop app`), staging first. Migrations `references 0013`, `0014` and `media 0001` add four empty tables; no flag. Their undo refuses once a component, unit or recipe exists, and briefly locks `auth_user` and the lists: undo in a quiet window ([U3.4a G6](../roadmap/units/u3.4a-g6-release.md#the-way-back)).
 
 **U0.7 only: everyone is signed out once.** The new login backend
