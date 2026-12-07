@@ -1,0 +1,21 @@
+{% load i18n %}
+{# What can be sold now (U5.2 §5): a list, not a table, so it reads on a phone. #}
+<section id="availability" class="mt-8">
+  <h2 class="mb-2 text-xl font-semibold">{% translate "Availability" %}</h2>
+  <p class="font-medium">{{ availability.summary }}</p>
+  {% if availability.reason %}<p>{{ availability.reason }}</p>{% endif %}
+  <ul class="mt-2 list-disc ps-6">
+    {% for condition in availability.conditions %}
+      <li><span>{{ condition.label }}</span> <strong>{% if condition.is_met %}{% translate "Met" %}{% else %}{% translate "Not met" %}{% endif %}</strong>{% if condition.note %} <span>({{ condition.note }})</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <h3 class="mt-4 font-medium">{% blocktranslate with stage=availability.first_stage %}Batches counted (open, not quarantined, in plants, at {{ stage }} or later){% endblocktranslate %}</h3>
+  {% if availability.batches %}
+  <ul>
+    {% for line in availability.batches %}
+      <li><a class="link inline-flex min-h-11 items-center gap-2" href="{{ line.url }}"><span>{{ line.text }}</span> <span class="shrink-0">{{ line.count }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>{% translate "No batch is counted." %}</p>{% endif %}
+  <p class="mt-2">{% translate "Every other batch is in the list below." %}</p>
+</section>

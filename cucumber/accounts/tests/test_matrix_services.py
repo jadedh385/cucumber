@@ -30,6 +30,7 @@ from cucumber.accounts.services import (
     reactivate,
     set_role,
 )
+from cucumber.batches.availability import sellable_detail
 from cucumber.batches.container import ContainerChange, change_container
 from cucumber.batches.metrics import By, Period, behind, metric_batches
 from cucumber.core.audit import Reason
@@ -245,6 +246,8 @@ PROBES: dict[Permission, Probe] = {
     Permission.VIEW_OWN_STAFF_CONTAMINATION: Probe(
         lambda who, s, _: metric_batches(who, By.STAFF, Period(None, None))
     ),
+    # U5.2 design §7: the availability detail checks `view_plants` itself.
+    Permission.VIEW_PLANTS: Probe(lambda who, s, _: sellable_detail(who, [s.plant])),
     Permission.MANAGE_USERS: Probe(
         lambda who, s, _: add_account(who, "Mali", "mali@example.com", Role.TECH)
     ),
@@ -264,6 +267,7 @@ READ_ROWS = {  # U5.1a: allowed means answered; nothing is ever written
     Permission.VIEW_DASHBOARDS,
     Permission.VIEW_STAFF_CONTAMINATION,
     Permission.VIEW_OWN_STAFF_CONTAMINATION,
+    Permission.VIEW_PLANTS,  # U5.2
 }
 
 WRITTEN_TABLES = [

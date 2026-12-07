@@ -36,7 +36,7 @@ from cucumber.plants.models import Plant, PlantStatus
 from cucumber.references.fixed import count_words
 from cucumber.references.lists import ListName
 from cucumber.references.models import Stage
-from cucumber.references.reading import item
+from cucumber.references.reading import Item, item
 
 WHEN_FORMAT = "%Y-%m-%d %H:%M"
 NOON = time(12)
@@ -67,7 +67,7 @@ def occurred_at(day: date) -> datetime | None:
     return datetime.combine(day, NOON, tzinfo=BANGKOK)
 
 
-def stage_text(stage: Stage | None) -> str:
+def stage_text(stage: Stage | Item | None) -> str:
     if stage is None:
         return "—"
     return stage.code if stage.label == stage.code else f"{stage.code} · {stage.label}"

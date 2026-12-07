@@ -1,0 +1,173 @@
+"""What can be sold, worked out from batches: the one place the rule lives
+(U5.2, D-34; design §4.2).
+
+Reads only. Nothing is stored or cached, so the next answer already reflects
+the last event (AC6). `sellable` takes no user and returns the number only
+(spec Q3 a); `sellable_detail` checks `view_plants` and returns the three
+conditions and the batches behind the number (AC9).
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from enum import StrEnum
+
+from django.contrib.auth.models import User
+
+from cucumber.accounts.permissions import Permission, require
+from cucumber.batches.models import Batch, BatchStatus
+from cucumber.core.refusals import refuse
+from cucumber.plants.models import Plant, PlantStatus
+from cucumber.references.fixed import (
+    DEFAULT_MIN_SALEABLE_QTY,
+    SALEABLE_STAGE,
+    CountUnit,
+)
+from cucumber.references.reading import stages_from
+
+
+@dataclass(frozen=True)
+class SellingUnit:
+    """What one sold item holds: `per_unit` units of `count_unit`, from
+    `first_stage` on. `ValueError` for `per_unit < 1` or an unknown unit."""
+
+    count_unit: CountUnit
+    per_unit: int
+    first_stage: str
+
+    def __post_init__(self) -> None:
+        if self.count_unit not in CountUnit.values:
+            raise ValueError(f"count_unit {self.count_unit!r} is not a count unit")
+        if self.per_unit < 1:
+            raise ValueError(f"per_unit must be at least 1, not {self.per_unit}")
+
+
+SINGLE = SellingUnit(CountUnit.PLANT, 1, SALEABLE_STAGE)
+
+
+class Why(StrEnum):
+    """Why a plant is not available, in the order they are checked (F7)."""
+
+    NOT_PORTFOLIO = "not_portfolio"
+    NO_STOCK = "no_stock"
+    BELOW_MINIMUM = "below_minimum"
+
+
+@dataclass(frozen=True)
+class Sellable:
+    """What any caller may see (spec Q3 a)."""
+
+    plant_id: int
+    selling_unit: SellingUnit
+    units_available: int
+
+
+@dataclass(frozen=True)
+class CountedBatch:
+    """One batch behind the number."""
+
+    batch_id: int
+    plant_seq: int  # the Bnnn
+    location_id: str
+    stage_id: str
+    live_count: int
+
+
+@dataclass(frozen=True)
+class SellableDetail:
+    """Staff: the three conditions and the batches (AC9)."""
+
+    sellable: Sellable
+    why: Why | None  # None = available
+    is_portfolio: bool
+    units: int  # base units, before dividing by per_unit
+    minimum: int
+    batches: tuple[CountedBatch, ...]
+
+    @property
+    def meets_minimum(self) -> bool:
+        return _meets_minimum(self.units, self.minimum)
+
+    @property
+    def has_counted_batch(self) -> bool:
+        return _has_counted_batch(len(self.batches))
+
+
+def _meets_minimum(units: int, minimum: int) -> bool:
+    return units >= minimum
+
+
+def _has_counted_batch(counted: int) -> bool:
+    return counted > 0
+
+
+def decide(is_portfolio: bool, units: int, minimum: int, counted: int) -> Why | None:
+    """The rule (AC1): `None` when all three hold, else the first reason."""
+    if not is_portfolio:
+        return Why.NOT_PORTFOLIO
+    if not _has_counted_batch(counted):
+        return Why.NO_STOCK
+    return None if _meets_minimum(units, minimum) else Why.BELOW_MINIMUM
+
+
+def _work_out(plant_ids: Iterable[int], unit: SellingUnit) -> dict[int, SellableDetail]:
+    """The one calculation (AC8): three queries, whatever the number of plants."""
+    asked = set(plant_ids)
+    if not asked:
+        return {}
+    plants = {
+        pk: (status, own_minimum)
+        for pk, status, own_minimum in Plant.objects.filter(pk__in=asked).values_list(
+            "pk", "status", "min_saleable_qty"
+        )
+    }
+    if plants.keys() != asked:
+        raise refuse("id_not_found")
+    counted = Batch.objects.filter(
+        plant_id__in=asked,
+        status=BatchStatus.OPEN,
+        quarantined=False,
+        count_unit=unit.count_unit,
+        stage_id__in=stages_from(unit.first_stage),
+        live_count__gt=0,
+    ).order_by("plant_seq")
+    by_plant: dict[int, list[CountedBatch]] = {pk: [] for pk in asked}
+    for batch in counted.values_list(
+        "pk", "plant_id", "plant_seq", "location_id", "stage_id", "live_count"
+    ):
+        by_plant[batch[1]].append(CountedBatch(batch[0], *batch[2:]))
+    return {
+        pk: _detail(pk, status, own_minimum, tuple(by_plant[pk]), unit)
+        for pk, (status, own_minimum) in plants.items()
+    }
+
+
+def _detail(
+    plant_id: int,
+    status: str,
+    own_minimum: int | None,
+    batches: tuple[CountedBatch, ...],
+    unit: SellingUnit,
+) -> SellableDetail:
+    is_portfolio = status == PlantStatus.PORTFOLIO
+    units = sum(batch.live_count for batch in batches)
+    minimum = own_minimum if own_minimum is not None else DEFAULT_MIN_SALEABLE_QTY
+    why = decide(is_portfolio, units, minimum, len(batches))
+    available = units // unit.per_unit if why is None else 0
+    return SellableDetail(
+        Sellable(plant_id, unit, available), why, is_portfolio, units, minimum, batches
+    )
+
+
+def sellable(
+    plant_ids: Iterable[int], unit: SellingUnit = SINGLE
+) -> dict[int, Sellable]:
+    """Units available per plant, for any caller. Three queries."""
+    return {pk: found.sellable for pk, found in _work_out(plant_ids, unit).items()}
+
+
+def sellable_detail(
+    by_user: User, plant_ids: Iterable[int], unit: SellingUnit = SINGLE
+) -> dict[int, SellableDetail]:
+    """The same answer with its conditions and batches, for staff. Four queries."""
+    require(by_user, Permission.VIEW_PLANTS)
+    return _work_out(plant_ids, unit)

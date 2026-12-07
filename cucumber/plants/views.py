@@ -26,12 +26,14 @@ from cucumber.accounts.permissions import (
     standing,
 )
 from cucumber.accounts.views import signed_in_user
+from cucumber.batches.availability import sellable, sellable_detail
 from cucumber.batches.pages import plant_batches
 from cucumber.core.answers import answer_refused, refused_on
 from cucumber.core.refusals import Refused
 from cucumber.core.requests import redirect_to
 from cucumber.ids.formats import plant_id
 from cucumber.plants import pages
+from cucumber.plants.availability_pages import availability_section
 from cucumber.plants.forms import CorrectForm, MoveForm, RegisterForm
 from cucumber.plants.lifecycle import (
     Move,
@@ -92,7 +94,9 @@ def plants(request: HttpRequest) -> HttpResponse:
     may_register = may_add_plants(signed_in_user(request))
     empty = pages.nothing_found(typed, results.genus_code, may_register)
     page = Paginator(results.hits, PAGE_SIZE).get_page(request.GET.get("page"))
-    table = pages.plants_table(list(page.object_list), empty)
+    shown = list(page.object_list)
+    available = sellable(hit.plant.pk for hit in shown)
+    table = pages.plants_table(shown, empty, available)
     context = {
         "q": typed,
         "table": table,
@@ -213,6 +217,9 @@ def plant(request: HttpRequest, plant_id: int) -> HttpResponse:
         "edit_url": pages.plant_url(found.pk, "edit"),
         "buttons": pages.move_buttons(found, moves_for(user, found)),
         "history": pages.status_history(found),
+        "availability": availability_section(
+            found, sellable_detail(user, [found.pk])[found.pk]
+        ),
         "batches": plant_batches(found, open_only=is_open_only),
         "is_open_only": is_open_only,
         "start_url": reverse("batch_start", args=[found.pk]),

@@ -40,7 +40,10 @@ data entry (SOP §8).
   unit, in its count unit, at its own eligible stages.
 - **Acceptance:** no input field for availability anywhere; changes as soon as the
   underlying events change.
+- **Unit files:** [spec (G0 passed)](units/u5.2-spec.md) · [design (G1 passed)](units/u5.2-design.md) · [G5 verify (in progress)](units/u5.2-g5-verify.md)
 - **Gate focus:** G2 truth-table test of the three conditions.
+- **U5.2 follow-ups (G4 MEDIUM, logged):** the AC8 scan only looks for three names in `.py` files, so it cannot prove no other module repeats the rule (reviewers check it); the plant page's counted-batch list has no limit (synthetic: p95 217 ms and 400 KB at 500 batches, 1.06 s and 2.3 MB at 3,000; cap it if a real plant reaches a few hundred).
+- **U5.2 follow-ups (G4 LOW):** for U5.7, a pack larger than the stock reads "Yes, 0" on the plant page and "No" on the list, and counts are worded in plants, not packs; the AC7 form scan reads only `*forms.py`; the relaxed paging test does not bound the number of IDs; the stage list is read twice on the plant page; batch rows are read by column position.
 
 ### U5.3 · Dashboard & charts
 - **Size:** M · **Deps:** U5.1, U5.2

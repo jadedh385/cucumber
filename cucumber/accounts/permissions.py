@@ -168,9 +168,7 @@ MATRIX: tuple[Row, ...] = (
         ADMIN_ONLY,
         built=Built.SERVICES,
     ),
-    Row(
-        Permission.VIEW_PLANTS, "View and search plants", EVERY_ROLE, built=Built.PAGES
-    ),
+    Row(Permission.VIEW_PLANTS, "View and search plants", EVERY_ROLE, built=Built.BOTH),
     Row(
         Permission.EDIT_PLANT_NOTES,
         "Change a plant's notes, source note and source",

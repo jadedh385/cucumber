@@ -13,6 +13,7 @@
 </div>
 {% endif %}
 {% if can_correct %}<a class="btn btn-primary btn-block mt-6" href="{{ edit_url }}">{% translate "Correct" %}</a>{% endif %}
+{% include "plants/_availability.html" %}
 <div class="mt-8 mb-2 flex flex-wrap items-baseline justify-between gap-2">
   <h2 class="text-xl font-semibold">{% translate "Batches" %}</h2>
   {% if is_open_only %}<a class="link min-h-11 inline-flex items-center" href="?batches=all">{% translate "Show all batches" %}</a>
