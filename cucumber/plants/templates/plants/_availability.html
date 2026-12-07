@@ -13,7 +13,7 @@
   {% if availability.batches %}
   <ul>
     {% for line in availability.batches %}
-      <li><a class="link inline-flex min-h-11 items-center gap-2" href="{{ line.url }}"><span>{{ line.text }}</span> <span>{{ line.count }}</span></a></li>
+      <li><a class="link inline-flex min-h-11 items-center gap-2" href="{{ line.url }}"><span>{{ line.text }}</span> <span class="shrink-0">{{ line.count }}</span></a></li>
     {% endfor %}
   </ul>
   {% else %}<p>{% translate "No batch is counted." %}</p>{% endif %}
