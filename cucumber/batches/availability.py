@@ -83,14 +83,30 @@ class SellableDetail:
     minimum: int
     batches: tuple[CountedBatch, ...]
 
+    @property
+    def meets_minimum(self) -> bool:
+        return _meets_minimum(self.units, self.minimum)
+
+    @property
+    def has_counted_batch(self) -> bool:
+        return _has_counted_batch(len(self.batches))
+
+
+def _meets_minimum(units: int, minimum: int) -> bool:
+    return units >= minimum
+
+
+def _has_counted_batch(counted: int) -> bool:
+    return counted > 0
+
 
 def decide(is_portfolio: bool, units: int, minimum: int, counted: int) -> Why | None:
     """The rule (AC1): `None` when all three hold, else the first reason."""
     if not is_portfolio:
         return Why.NOT_PORTFOLIO
-    if counted == 0:
+    if not _has_counted_batch(counted):
         return Why.NO_STOCK
-    return Why.BELOW_MINIMUM if units < minimum else None
+    return None if _meets_minimum(units, minimum) else Why.BELOW_MINIMUM
 
 
 def _work_out(plant_ids: Iterable[int], unit: SellingUnit) -> dict[int, SellableDetail]:

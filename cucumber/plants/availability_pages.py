@@ -38,6 +38,7 @@ class Availability:
     reason: str
     conditions: tuple[Condition, ...]
     batches: tuple[CountedLine, ...]
+    first_stage: str
 
 
 def list_cell(found: Sellable) -> str:
@@ -72,12 +73,12 @@ def _conditions(found: SellableDetail) -> tuple[Condition, ...]:
         Condition(
             _("At least %(amount)s counted")
             % {"amount": count_words(unit, found.minimum)},
-            found.units >= found.minimum,
+            found.meets_minimum,
             _("%(n)d counted") % {"n": found.units},
         ),
         Condition(
             _("At least one batch counted"),
-            batches > 0,
+            found.has_counted_batch,
             ngettext("%(n)d batch", "%(n)d batches", batches) % {"n": batches},
         ),
     )
@@ -106,4 +107,10 @@ def availability_section(plant: Plant, found: SellableDetail) -> Availability:
         )
         for batch in found.batches
     )
-    return Availability(summary, _reason(plant, found), _conditions(found), lines)
+    return Availability(
+        summary,
+        _reason(plant, found),
+        _conditions(found),
+        lines,
+        found.sellable.selling_unit.first_stage,
+    )

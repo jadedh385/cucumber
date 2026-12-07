@@ -15,6 +15,7 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
 from cucumber.accounts.tests.helpers import Response, text
+from cucumber.batches.availability import SellableDetail
 from cucumber.batches.tests.available_stock import (
     plants_at,
     portfolio,
@@ -282,3 +283,27 @@ def test_the_plant_page_s_queries_do_not_grow_with_counted_batches(
 
     assert len(re.findall(r'href="/batches/\d+/"', section_of(response))) == 6
     assert len(six) == len(one)
+
+
+@pytest.mark.parametrize(
+    ("flag", "label"),
+    [
+        ("meets_minimum", "At least 1 plant"),
+        ("has_counted_batch", "At least one batch"),
+    ],
+)
+def test_a_condition_s_met_comes_from_the_service(
+    tech: User,
+    user: int,
+    monkeypatch: pytest.MonkeyPatch,
+    flag: str,
+    label: str,
+) -> None:
+    """G4 (AC8): the page repeats no condition, so it follows the service's."""
+    plant = portfolio(user)
+    plants_at(tech, plant, 12)
+    monkeypatch.setattr(SellableDetail, flag, property(lambda _: False))
+
+    section = words(section_of(plant_page(tech, plant)))
+
+    assert re.search(rf"{label} [^()]*Not met", section)

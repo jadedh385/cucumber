@@ -29,7 +29,7 @@ def test_a_counted_batch_is_followed_from_the_plants_list(
     sign_in_as(Role.READ_ONLY, page, site_url, account)
 
     page.goto(f"{site_url}/plants/")
-    expect(page.locator("main")).to_contain_text("Yes · 12 plants")
+    expect(page.get_by_text("Yes · 12 plants")).to_be_visible()
     fits_one_hand(page)
 
     tap(page, page.locator(f'main a[href="/plants/{plant}/"]').first)

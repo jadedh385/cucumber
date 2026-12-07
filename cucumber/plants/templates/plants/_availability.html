@@ -9,7 +9,7 @@
       <li><span>{{ condition.label }}</span> <strong>{% if condition.is_met %}{% translate "Met" %}{% else %}{% translate "Not met" %}{% endif %}</strong>{% if condition.note %} <span>({{ condition.note }})</span>{% endif %}</li>
     {% endfor %}
   </ul>
-  <h3 class="mt-4 font-medium">{% translate "Batches counted (open, not quarantined, in plants, at P4 or later)" %}</h3>
+  <h3 class="mt-4 font-medium">{% blocktranslate with stage=availability.first_stage %}Batches counted (open, not quarantined, in plants, at {{ stage }} or later){% endblocktranslate %}</h3>
   {% if availability.batches %}
   <ul>
     {% for line in availability.batches %}
