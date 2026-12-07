@@ -13,9 +13,16 @@ from enum import StrEnum
 
 from django.contrib.auth.models import User
 
-from cucumber.references.fixed import SALEABLE_STAGE, CountUnit
-
-G3 = "U5.2 G3"
+from cucumber.accounts.permissions import Permission, require
+from cucumber.batches.models import Batch, BatchStatus
+from cucumber.core.refusals import refuse
+from cucumber.plants.models import Plant, PlantStatus
+from cucumber.references.fixed import (
+    DEFAULT_MIN_SALEABLE_QTY,
+    SALEABLE_STAGE,
+    CountUnit,
+)
+from cucumber.references.reading import stages_from
 
 
 @dataclass(frozen=True)
@@ -26,6 +33,12 @@ class SellingUnit:
     count_unit: CountUnit
     per_unit: int
     first_stage: str
+
+    def __post_init__(self) -> None:
+        if self.count_unit not in CountUnit.values:
+            raise ValueError(f"count_unit {self.count_unit!r} is not a count unit")
+        if self.per_unit < 1:
+            raise ValueError(f"per_unit must be at least 1, not {self.per_unit}")
 
 
 SINGLE = SellingUnit(CountUnit.PLANT, 1, SALEABLE_STAGE)
@@ -73,18 +86,72 @@ class SellableDetail:
 
 def decide(is_portfolio: bool, units: int, minimum: int, counted: int) -> Why | None:
     """The rule (AC1): `None` when all three hold, else the first reason."""
-    raise NotImplementedError(G3)
+    if not is_portfolio:
+        return Why.NOT_PORTFOLIO
+    if counted == 0:
+        return Why.NO_STOCK
+    return Why.BELOW_MINIMUM if units < minimum else None
+
+
+def _work_out(plant_ids: Iterable[int], unit: SellingUnit) -> dict[int, SellableDetail]:
+    """The one calculation (AC8): three queries, whatever the number of plants."""
+    asked = set(plant_ids)
+    if not asked:
+        return {}
+    plants = {
+        pk: (status, own_minimum)
+        for pk, status, own_minimum in Plant.objects.filter(pk__in=asked).values_list(
+            "pk", "status", "min_saleable_qty"
+        )
+    }
+    if plants.keys() != asked:
+        raise refuse("id_not_found")
+    counted = Batch.objects.filter(
+        plant_id__in=asked,
+        status=BatchStatus.OPEN,
+        quarantined=False,
+        count_unit=unit.count_unit,
+        stage_id__in=stages_from(unit.first_stage),
+        live_count__gt=0,
+    ).order_by("plant_seq")
+    by_plant: dict[int, list[CountedBatch]] = {pk: [] for pk in asked}
+    for batch in counted.values_list(
+        "pk", "plant_id", "plant_seq", "location_id", "stage_id", "live_count"
+    ):
+        by_plant[batch[1]].append(CountedBatch(batch[0], *batch[2:]))
+    return {
+        pk: _detail(pk, status, own_minimum, tuple(by_plant[pk]), unit)
+        for pk, (status, own_minimum) in plants.items()
+    }
+
+
+def _detail(
+    plant_id: int,
+    status: str,
+    own_minimum: int | None,
+    batches: tuple[CountedBatch, ...],
+    unit: SellingUnit,
+) -> SellableDetail:
+    is_portfolio = status == PlantStatus.PORTFOLIO
+    units = sum(batch.live_count for batch in batches)
+    minimum = own_minimum if own_minimum is not None else DEFAULT_MIN_SALEABLE_QTY
+    why = decide(is_portfolio, units, minimum, len(batches))
+    available = units // unit.per_unit if why is None else 0
+    return SellableDetail(
+        Sellable(plant_id, unit, available), why, is_portfolio, units, minimum, batches
+    )
 
 
 def sellable(
     plant_ids: Iterable[int], unit: SellingUnit = SINGLE
 ) -> dict[int, Sellable]:
     """Units available per plant, for any caller. Three queries."""
-    raise NotImplementedError(G3)
+    return {pk: found.sellable for pk, found in _work_out(plant_ids, unit).items()}
 
 
 def sellable_detail(
     by_user: User, plant_ids: Iterable[int], unit: SellingUnit = SINGLE
 ) -> dict[int, SellableDetail]:
     """The same answer with its conditions and batches, for staff. Four queries."""
-    raise NotImplementedError(G3)
+    require(by_user, Permission.VIEW_PLANTS)
+    return _work_out(plant_ids, unit)

@@ -175,7 +175,17 @@ def stages_from(code: str) -> frozenset[str]:
     stage is never in it; `list_item_unknown` for a code that is not a stage.
     One query.
     """
-    raise NotImplementedError("U5.2 G3")
+    stages = all_items(ListName.STAGES)
+    if code not in stages:
+        raise refuse("list_item_unknown")
+    place = stages[code].sort_order
+    if place is None:
+        return frozenset()
+    return frozenset(
+        each.code
+        for each in stages.values()
+        if each.sort_order is not None and each.sort_order >= place
+    )
 
 
 def needs_medium(location_code: str, stage_code: str | None) -> bool:

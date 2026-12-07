@@ -136,7 +136,9 @@ def test_q3_a_page_reads_only_its_own_fifty_rows(
         for sql in queries.captured_queries
         if sql["sql"].startswith("SELECT") and 'FROM "plants"' in sql["sql"]
     ]
-    assert reads and all("COUNT(" in sql or "LIMIT" in sql for sql in reads), reads
+    # U5.2: the Available column reads the shown plants' own rows by id.
+    bounded = ("COUNT(", "LIMIT", '"plants"."id" IN (')
+    assert reads and all(any(b in sql for b in bounded) for sql in reads), reads
 
 
 def test_q3_paging_keeps_the_search(tech_client: Client, user: int) -> None:

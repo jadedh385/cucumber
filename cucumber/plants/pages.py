@@ -14,8 +14,10 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from cucumber.batches.availability import Sellable
 from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
 from cucumber.ids.formats import plant_id
+from cucumber.plants.availability_pages import list_cell
 from cucumber.plants.lifecycle import (
     Move,
     Outcome,
@@ -69,8 +71,11 @@ def hit_note(hit: Hit) -> str:
     return _("Close match") if hit.close else hit.reason
 
 
-def plants_table(hits: list[Hit], empty: Empty) -> Table:
-    """Label (main, a link), Genus, Name, Status, and why it matched if it did."""
+def plants_table(
+    hits: list[Hit], empty: Empty, available: dict[int, Sellable]
+) -> Table:
+    """Label (main, a link), Genus, Name, Status, why it matched if it did, and
+    Available (U5.2 Q2 a, always last)."""
     with_note = any(hit_note(hit) for hit in hits)
     columns = (
         Column(_("Label"), is_main=True),
@@ -78,6 +83,7 @@ def plants_table(hits: list[Hit], empty: Empty) -> Table:
         Column(_("Name")),
         Column(_("Status")),
         *((Column(_("Match")),) if with_note else ()),
+        Column(_("Available")),
     )
     rows = tuple(
         Row(
@@ -87,6 +93,7 @@ def plants_table(hits: list[Hit], empty: Empty) -> Table:
                 hit.plant.full_name,
                 status_text(hit.plant),
                 *((hit_note(hit),) if with_note else ()),
+                list_cell(available[hit.plant.pk]),
             ),
             href=plant_url(hit.plant.pk),
         )
