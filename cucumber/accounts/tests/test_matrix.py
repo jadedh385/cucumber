@@ -38,7 +38,7 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.PLANT_LIFECYCLE, {A}, Built.BOTH),  # U1.2 design §9
     (Permission.RECLASSIFY_GENUS, {A}, Built.SERVICES),
     # U1.1 design §12: four rows, after the other plant rows (G2's order).
-    (Permission.VIEW_PLANTS, {A, S, T, R}, Built.PAGES),
+    (Permission.VIEW_PLANTS, {A, S, T, R}, Built.BOTH),  # U5.2 §7: sellable_detail
     (Permission.EDIT_PLANT_NOTES, {A, S, T}, Built.SERVICES),
     (Permission.CORRECT_PLANT_NAME, {A}, Built.SERVICES),
     (Permission.FIX_OWN_PLANT, {A, S, T}, Built.SERVICES),

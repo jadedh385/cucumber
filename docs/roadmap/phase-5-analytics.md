@@ -40,6 +40,7 @@ data entry (SOP §8).
   unit, in its count unit, at its own eligible stages.
 - **Acceptance:** no input field for availability anywhere; changes as soon as the
   underlying events change.
+- **Unit files:** [spec (G0 passed)](units/u5.2-spec.md) · [design (G1 in progress)](units/u5.2-design.md)
 - **Gate focus:** G2 truth-table test of the three conditions.
 
 ### U5.3 · Dashboard & charts

@@ -168,6 +168,16 @@ def stage_at_or_after(code: str, than: str) -> bool:
     return place >= than_place
 
 
+def stages_from(code: str) -> frozenset[str]:
+    """Every stage at or after `code` in the sort order (U5.2 F4).
+
+    The same answer as `stage_at_or_after`, for all stages at once: a reserved
+    stage is never in it; `list_item_unknown` for a code that is not a stage.
+    One query.
+    """
+    raise NotImplementedError("U5.2 G3")
+
+
 def needs_medium(location_code: str, stage_code: str | None) -> bool:
     """A new batch needs a medium: in the Lab, at a stage, not `S0`, before P4
     (U1.7 F11). Used by the Start page and the Transfer page."""
