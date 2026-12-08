@@ -45,7 +45,11 @@ from cucumber.plants.lifecycle import (
     preview_sku,
 )
 from cucumber.plants.models import Plant, PlantStatus
-from cucumber.plants.search import likely_duplicates, search_plants
+from cucumber.plants.search import (
+    LISTED_STATUSES,
+    likely_duplicates,
+    search_plants,
+)
 from cucumber.plants.services import (
     GenusWordRefused,
     NameTaken,
@@ -80,9 +84,12 @@ FIELD_NAMES = tuple(field.value for field in PlantField)
 @never_cache
 @require_safe
 def plants(request: HttpRequest) -> HttpResponse:
-    """`/plants/`: the list, or the search with `?q=` (AC1–AC4)."""
+    """`/plants/`: the list, or the search with `?q=` (AC1–AC4), narrowed by
+    `?status=` (I-2)."""
     typed = request.GET.get("q", "")[:MOST_SEARCH_SHOWN]
-    results = search_plants(typed)
+    asked = request.GET.get("status")
+    status = next((s for s in LISTED_STATUSES if s == asked), None)
+    results = search_plants(typed, status)
     if results.opens is not None:
         if results.former_sku:
             now = pages.label_of(results.opens)
@@ -92,13 +99,16 @@ def plants(request: HttpRequest) -> HttpResponse:
             )
         return redirect(pages.plant_url(results.opens.pk))
     may_register = may_add_plants(signed_in_user(request))
-    empty = pages.nothing_found(typed, results.genus_code, may_register)
+    empty = pages.nothing_found(typed, results.genus_code, may_register, status)
     page = Paginator(results.hits, PAGE_SIZE).get_page(request.GET.get("page"))
     shown = list(page.object_list)
     available = sellable(hit.plant.pk for hit in shown)
     table = pages.plants_table(shown, empty, available)
     context = {
         "q": typed,
+        "status": status,
+        "filters": pages.status_filters(typed, status),
+        "query": pages.list_query(typed, status),
         "table": table,
         "page": page,
         "may_register": may_register,

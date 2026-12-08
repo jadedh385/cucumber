@@ -33,7 +33,7 @@ from cucumber.plants.models import (
     Sku,
 )
 from cucumber.plants.names import genus_word_fix
-from cucumber.plants.search import Hit
+from cucumber.plants.search import LISTED_STATUSES, Hit
 from cucumber.plants.services import GENUS_RECLASSIFIED, former_skus
 from cucumber.references.models import Genus
 
@@ -102,11 +102,45 @@ def plants_table(
     return Table(columns=columns, rows=rows, empty=empty)
 
 
-def nothing_found(typed: str, genus_code: str | None, may_register: bool) -> Empty:
-    if not typed.strip():
-        message = _("No plants yet.")
+def list_query(typed: str, status: PlantStatus | None) -> str:
+    """The Plants page's query string for this search and filter."""
+    asked = {"q": typed, "status": status or ""}
+    return urlencode({key: value for key, value in asked.items() if value})
+
+
+def status_filters(
+    typed: str, picked: PlantStatus | None
+) -> list[tuple[str, str, bool]]:
+    """(label, href, is picked) for each filter; the picked one's link clears it."""
+    return [
+        (
+            str(status.label),
+            "?" + list_query(typed, None if status == picked else status),
+            status == picked,
+        )
+        for status in LISTED_STATUSES
+    ]
+
+
+def nothing_found(
+    typed: str,
+    genus_code: str | None,
+    may_register: bool,
+    status: PlantStatus | None,
+) -> Empty:
+    words = {"typed": typed, "status": status.label if status else ""}
+    if typed.strip():
+        message = (
+            _("No %(status)s plant matches %(typed)s.")
+            if status
+            else _("No plant matches %(typed)s.")
+        ) % words
     else:
-        message = _("No plant matches %(typed)s.") % {"typed": typed}
+        message = (
+            _("No %(status)s plants yet.")
+            if status
+            else _("No Collection or Portfolio plants yet.")
+        ) % words
     if not may_register:
         return Empty(message)
     link = register_link(typed, genus_code) if typed.strip() else reverse("plant_new")

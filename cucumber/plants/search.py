@@ -27,6 +27,8 @@ LONGEST_SEARCH = 200  # characters of `q` kept (review F3)
 WORDS_TRIED_AS_IDS = 3  # review F3
 SPACE_LIKE = ("Zs", "Cc")
 PLANT_ORDER = ("genus__name", "name_key", "id")
+# The list with nothing typed (I-3), and the statuses that can be picked (I-2).
+LISTED_STATUSES = (PlantStatus.COLLECTION, PlantStatus.PORTFOLIO)
 
 
 @dataclass(frozen=True)
@@ -117,19 +119,25 @@ def _found(text: str) -> Found | None:
     return look_up(text)
 
 
-def _id_hit(found: Found, genus: Genus | None) -> Hit | None:
-    """The row for a plant an ID word names, or none (voided, other genus)."""
+def _id_hit(
+    found: Found, genus: Genus | None, status: PlantStatus | None
+) -> Hit | None:
+    """The row for a plant an ID word names, or none (voided, filtered out)."""
     plant = found.record
     if not isinstance(plant, Plant) or plant.status == PlantStatus.VOIDED:
         return None
     if genus is not None and plant.genus_id != genus.code:
+        return None
+    if status is not None and plant.status != status:
         return None
     if found.former_sku:
         return Hit(plant, f"Matched former SKU {found.former_sku}")
     return Hit(plant, f"Matched {plant_label(plant.pk)}")
 
 
-def _split_ids(text: str, genus: Genus | None) -> tuple[list[Hit], str]:
+def _split_ids(
+    text: str, genus: Genus | None, status: PlantStatus | None
+) -> tuple[list[Hit], str]:
     """The plants that the first words name as IDs, and the text left over.
 
     A word is tried with the next word first (`PLT 0042`), then alone. An ID
@@ -150,25 +158,30 @@ def _split_ids(text: str, genus: Genus | None) -> tuple[list[Hit], str]:
         if found is None:
             rest.append(words[i])
         else:
-            hit = _id_hit(found, genus)
+            hit = _id_hit(found, genus, status)
             hits += [hit] if hit else []
         i += used
     return hits, " ".join(rest)
 
 
-def search_plants(text: str) -> Results:
+def search_plants(text: str, status: PlantStatus | None = None) -> Results:
+    """`status` narrows the list and the search; an exact ID opens regardless.
+    A search with no `status` covers every status but Voided, so nobody
+    registers a plant that exists as Candidate or Retired (I-3)."""
     tidy = _tidy(text)
+    plants = _visible() if status is None else _visible().filter(status=status)
     if not tidy:
-        return Results(hits=Rows(_visible()))
+        listed_now = plants.filter(status__in=LISTED_STATUSES)
+        return Results(hits=Rows(listed_now))
     found = _found(tidy)
     if found is not None and found.kind is Kind.PLANT:
         return Results(opens=found.record, former_sku=found.former_sku)  # type: ignore[arg-type]
     genus, rest = _leading_genus(tidy)
     code = genus.code if genus else None
-    scope = _visible() if genus is None else _visible().filter(genus=genus)
+    scope = plants if genus is None else plants.filter(genus=genus)
     if not rest:
         return Results(genus_code=code, hits=Rows(scope))
-    id_hits, rest = _split_ids(rest, genus)
+    id_hits, rest = _split_ids(rest, genus, status)
     hits: list[Hit] = []
     if rest:
         key = name_key_of(Value(rest))
