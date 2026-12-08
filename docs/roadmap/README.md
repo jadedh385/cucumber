@@ -24,6 +24,7 @@ No implementation starts until **U0.1** (decisions & stack) passes G0.
 | **Size** | S ≈ days · M ≈ 1 week · L ≈ 2+ weeks (split at G0 if bigger). |
 
 Progress for every unit × gate is tracked in [tracker.md](tracker.md).
+Small changes that aren't units are listed in [improvements.md](improvements.md).
 
 ## Non-negotiable principles (from SOP §2)
 

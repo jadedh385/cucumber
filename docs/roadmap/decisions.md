@@ -78,6 +78,12 @@ From the Owner's request to let the team build, manage and improve media togethe
 | D-41 | **Which results are shown per medium.** Contamination is recorded as quarantine splits and losses (D-02); subcultures record units used and units made (U0.2b). How "multiplication" is measured is still D-24 (set for U5.1). | Resolved 2026-11-23 (Jade): contamination % only; multiplication waits for U5.1 (D-24 stays open). Options were: **Decide at U3.4 G0, together with D-24.** To decide: the figures (proposed: contamination % and units made per unit used per subculture, per recipe version, D-37); counted separately per count unit (D-22), since jars and plants don't add up; the period (each version's life, or the last 90 days); the smallest number of batches before a figure is shown; whether stage is a filter (a P0 medium and a P2 medium are not comparable). If D-24 is not settled here, U3.4 shows contamination only and multiplication waits for U5.1. | U3.4, U5.1 | Resolved |
 | D-42 | **Who may promote a plant to the Portfolio** (Owner, 2026-12-03). U1.2 made every status move Admin only. | Resolved 2026-12-03 (Jade): Supervisor may **promote only**, which issues the SKU. Demote, retire, bring back and void stay Admin only, as does completing the Zoho link. | — | Resolved |
 
+## Added 2026-12-08
+
+| ID | Question | Options | Blocks | Status |
+|---|---|---|---|---|
+| D-43 | **Should a bought plant still need its vendor and Zoho reference before it joins the Portfolio?** (Owner, 2026-12-08.) SOP §5 rule 4 and U0.2 Q2 require both; U1.2 Q6 made bought plants wait for U1.9. U1.9 and U3.2 are not built, so those plants cannot be promoted today. The database enforces the rule (`plant_portfolio_needs_zoho_link`). | Options were: a) Remove the block only: keep the `vendor_id` and `zoho_ref` columns, the "only bought plants have them" rule and U1.9. b) Also drop the Zoho link (U1.9, SOP-8, the "Zoho link missing" list); stored fields stay unused. c) Keep the rule and build U3.2 and U1.9 sooner. a and b need a migration, an SOP §5 rule 4 amendment and a tracker unit. The Owner's request to remove the "purchase" rule on registration is read as this same rule; registration itself has none. | The unit that removes the rule; U1.9 | Resolved 2026-12-08 (Jade): a). |
+
 ## Open items carried from SOP §9
 
 | ID | Question | Blocks | Status |
@@ -138,3 +144,4 @@ From the Owner's request to let the team build, manage and improve media togethe
 | 2026-12-03 | D-42 | Supervisor may promote a plant to the Portfolio (new matrix row `PROMOTE_PLANT`). The other status moves stay Admin only. | Jade |
 | 2026-12-03 | D-24 | Resolved at U5.1 G0 (Q2–Q4), all as recommended (see the row). | Jade |
 | 2026-12-07 | D-34 | Resolved at U5.2 G0 (Q1, Q3), as recommended. D-23 points 1.2–1.5: no table in U5.2, shared minimum, default 1 (T-2); flask, cutting and seed rules wait for U5.7. | Jade |
+| 2026-12-08 | D-43 | Option a: a bought plant no longer needs its vendor and Zoho reference to join the Portfolio. The fields, the "only bought plants have them" rule and U1.9 stay. SOP §5 rule 4 is amended by the unit that removes the block. | Jade |
