@@ -41,6 +41,7 @@ from cucumber.core.tests.rows import (
     fetch_one,
     give_sku,
     make_plant,
+    make_vendor,
     refused_by,
     run,
     update,
@@ -346,6 +347,16 @@ def test_0007_changes_no_row() -> None:
     restore_reference_rows()
     maker = make_staff("maker_kept", None)
     make_plant(maker.pk, full_name="Kept", source="purchase")  # in Collection
+    # At 0006 a Portfolio plant can only be linked (bought) or not bought at all.
+    linked = make_plant(maker.pk, full_name="Linked", source="purchase")
+    gift = make_plant(maker.pk, full_name="Gift", source="gift")
+    for sku, plant, extra in (
+        ("PHL001", linked, {"vendor_id": make_vendor(), "zoho_ref": "EXP-0001"}),
+        ("PHL002", gift, {}),
+    ):
+        give_sku(plant, sku, maker.pk)
+        with as_system():
+            update("plants", plant, {"status": "portfolio", **extra})
     rows = "SELECT * FROM plants ORDER BY id"
     before = fetch_all(rows)
 
