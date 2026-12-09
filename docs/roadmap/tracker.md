@@ -44,7 +44,7 @@ Gate log: [Phase 0](gate-log/phase-0.md)
 | U1.10a | V.2 data migration: importer and dry run | L | T-1, T-5 | 11-19 | 11-19 | 11-19 | 11-20 | 11-20 | 11-22 | 11-22 |
 | U1.10b | V.2 data migration: production load | S | U1.10a | 11-22 | 11-22 | 11-22 | 11-22 | 11-22 | 11-22 | 11-22 |
 | U1.11 | Correct a batch's container | S | | 12-02 | 12-02 | 12-02 | 12-03 | 12-03 | 12-03 | 12-08 |
-| U1.12 | Bought plants join the Portfolio without a Zoho link | S | D-43; U1.2 | 12-08 | 12-08 | · | · | · | · | · |
+| U1.12 | Bought plants join the Portfolio without a Zoho link | S | D-43; U1.2 | 12-08 | 12-08 | 12-09 | 12-09 | 12-09 | 12-10 | 12-10 |
 | **R1** | **MVP go-live** | | D-10 | | | | | | | · |
 
 Gate log: [Phase 1](gate-log/phase-1.md)

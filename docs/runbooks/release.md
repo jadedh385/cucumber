@@ -121,6 +121,38 @@ a signed-in browser: View Page Source on the Log in page and search for
 https://cucumber-staging.southeastcanopy.com/accounts/login/ | grep -c cloudflareinsights`
 prints `0`.)
 
+## Rolling back a migration that only loosens a rule (U1.12)
+
+`plants 0007_purchase_link_rule` drops the database rule that a bought plant in
+the Portfolio needs a Zoho link. It changes no row, and the previous release
+runs fine on the looser database: its start-up and deploy guards don't check
+check constraints (U1.12 design §1). So here, and only here, the rollback is
+the previous tag and **the database stays as it is**.
+
+- **Release:** stop the app first, as for any release with a migration. The
+  migration takes a lock on `plants` for well under a second (5 s limit, then
+  it gives up and changes nothing). Release it apart from PR #148's
+  `plants 0008` (before or after, never together): that one deletes a flag
+  that older code reads as off, so rolling back past both would switch
+  registration off.
+- **Roll back:** in an `ssh -t` session, `uv run --no-dev python -m
+  scripts.deploy production <previous tag>`. Step 3 says the database has 1
+  change this version doesn't know (`plants.0007_purchase_link_rule`).
+  **Type yes only if that is the whole list;** otherwise answer no and stop.
+  This is the one planned "yes" at that question.
+- **Then check:** `/health/` answers and `cucumber_check_guards` passes.
+- **Do not** run `migrate plants 0006` (it refuses once an unlinked bought
+  plant is in the Portfolio) and **do not restore a copy** (it loses the day's
+  work). A deploy of the release again later says "Updating the database (no
+  changes)": 0007 is already recorded.
+- **What the old release does on the looser database:** it refuses a new
+  unlinked promotion and bringing back a retired unlinked plant; plants
+  already promoted stay sellable, and a source corrected to `purchase` is no
+  longer refused by the database (U1.12 design F4).
+- **Rehearsal:** on staging, deploy the tag, then the previous tag (typing yes
+  as above), then the tag again; all three end in `Done`. Recorded in the
+  unit's G6 note.
+
 ## 1. Draft (Claude)
 
 ```bash
@@ -156,8 +188,10 @@ on staging". If a step fails, stop: the draft stays a draft.
 doesn't know the new migrations, so the second command stops at "The database
 has N changes this version doesn't know … Restore an older copy instead, or
 type yes to go on". Don't type yes: the old code would run on a database it
-doesn't fit (for U0.7, whose audit triggers refuse its writes). Rehearse the
-restore instead, with the copy the first command took:
+doesn't fit (for U0.7, whose audit triggers refuse its writes). The one
+exception is a migration that only loosens a rule: see
+[Rolling back a migration that only loosens a rule](#rolling-back-a-migration-that-only-loosens-a-rule-u112).
+Otherwise rehearse the restore instead, with the copy the first command took:
 [Restore a copy](#restore-a-copy-production) with `staging` in place of
 `production`, then deploy the release forward again. (U0.7 shipped without
 this rehearsal, as an Owner exception: [U0.7 G6](../roadmap/units/u0.7-g6-release.md);
@@ -235,6 +269,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U5.2: code only, no migration, no flag.** Deploy as usual; adds the Available column on the Plants list and the Availability section on the plant page ([U5.2 G6](../roadmap/units/u5.2-g6-release.md)).
 
+**U1.12 too: stop the app before the deploy** (`dc stop app`), staging first. Migration `plants 0007` drops a check constraint and changes no row. Rollback is the previous tag with one yes, database left as it is ([rolling back](#rolling-back-a-migration-that-only-loosens-a-rule-u112); [U1.12 G6](../roadmap/units/u1.12-g6-release.md)).
+
 **U3.4a too: stop the app before the deploy** (`dc stop app`), staging first. Migrations `references 0013`, `0014` and `media 0001` add four empty tables; no flag. Their undo refuses once a component, unit or recipe exists, and briefly locks `auth_user` and the lists: undo in a quiet window ([U3.4a G6](../roadmap/units/u3.4a-g6-release.md#the-way-back)).
 
 **U0.7 only: everyone is signed out once.** The new login backend
@@ -297,6 +333,8 @@ staff note by hand.
 - **Deploy stopped and says to restore:** the migrations no longer match the
   previous version. Restore the copy from step 4 with
   [the restore command](#restore-a-copy-production).
+- **Rolling back U1.12's migration:** yes at the deploy question is right, once:
+  see [Rolling back a migration that only loosens a rule](#rolling-back-a-migration-that-only-loosens-a-rule-u112).
 - **Wrong wording after publishing:** edit the release on GitHub; Discord
   keeps the first post, so post a short correction there.
 - **Deploy stopped at "The database's protections are not all on"**: see
