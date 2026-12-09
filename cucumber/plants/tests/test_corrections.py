@@ -17,9 +17,14 @@ from datetime import timedelta
 import pytest
 from django.contrib.auth.models import User
 
-from cucumber.core.tests.rows import fetch_one
+from cucumber.core.tests.rows import fetch_one, give_sku, update
 from cucumber.core.tests.stock import not_allowed, refused
-from cucumber.core.tests.trail import audit_mark, audit_rows_since, only_row
+from cucumber.core.tests.trail import (
+    as_system,
+    audit_mark,
+    audit_rows_since,
+    only_row,
+)
 from cucumber.plants.models import Plant
 from cucumber.plants.services import (
     FIX_WINDOW,
@@ -242,6 +247,22 @@ def test_ac14_the_database_s_source_rule_holds_for_the_admin(admin: User) -> Non
 
     with refused("plant_vendor_only_if_purchased"):
         correct_plant(admin, plant, PlantChanges(source="gift"))
+
+
+@pytest.mark.parametrize("who", ["admin", "tech"])
+def test_u1_12_ac4_a_portfolio_plant_s_source_can_become_purchase_without_a_link(
+    request: pytest.FixtureRequest, admin: User, who: str
+) -> None:
+    """The Tech did not register it, so the plant is outside their window."""
+    person: User = request.getfixturevalue(who)
+    plant = plant_made_by(admin, LATE, source="gift")
+    give_sku(plant, "PHL001", admin.pk)
+    with as_system():
+        update("plants", plant, {"status": "portfolio"})
+
+    correct_plant(person, plant, PlantChanges(source="purchase"))
+
+    assert Plant.objects.get(pk=plant).source == "purchase"
 
 
 def test_ac14_a_collection_plant_can_t_lose_its_source(admin: User) -> None:

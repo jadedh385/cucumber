@@ -133,8 +133,8 @@ subculture) — depth features follow in Phase 2.
 Now built with the vendor sync, see [Phase 3](phase-3-media-materials.md#u19--zoho-books-reference-link-moved-from-phase-1).
 Why: the vendor list stays empty until U3.2, and neither the V.2 sheets nor Zoho hold
 vendors or references for today's plants, so there is nothing to link at R1.
-Until then purchased plants are accepted and listed as "Zoho link missing" but stay
-`Collection` (U1.2 Q6; the database refuses a `Portfolio` purchase without both).
+Until then purchased plants are accepted and listed as "Zoho link missing"; since U1.12
+they can be promoted without the link.
 
 ### U1.10a / U1.10b · V.2 data migration
 - **Size:** L · **Deps:** U1.1–U1.8 · **Decisions:** T-1, T-5

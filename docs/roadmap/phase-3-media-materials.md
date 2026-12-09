@@ -34,9 +34,9 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 - **Scope:** store `zoho_ref` on plants with `source = Purchase`; Owner-only visibility.
   **No amounts stored.**
 - **Acceptance:** Purchase without vendor or `zoho_ref` is accepted and listed on
-  "Zoho link missing"; promotion to Portfolio is refused until both are set
+  "Zoho link missing"; promotion to Portfolio no longer waits for them (U1.12)
   (U0.2 Q2); non-Owner never sees `zoho_ref` in UI or API.
-- **From U1.2 G0 (2026-11-06):** linking a vendor and Zoho reference to a plant whose source is not `Purchase` switches it to `Purchase` in the same step. The database refuses a `Portfolio` Purchase plant without both, so this cannot be two steps. Plants marked `Unknown` or `Gift` can be promoted in U1.2 with no link.
+- **From U1.2 G0 (2026-11-06):** linking a vendor and Zoho reference to a plant whose source is not `Purchase` switches it to `Purchase` in the same step. U1.12 dropped the database rule that refused a `Portfolio` Purchase plant without both, so this is no longer forced; U1.9 settles it at its G0. Plants marked `Unknown` or `Gift` can be promoted in U1.2 with no link.
 - **G0 to settle:** convention when one Zoho expense covers several plants
   (several `PLT-` IDs in the reference field, or one per line item).
 - **Gate focus:** G4 security review on field-level permission.

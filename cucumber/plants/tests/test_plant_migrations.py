@@ -11,6 +11,9 @@ The forward and undo tests migrate the test database itself, so they
 commit, and every app is migrated forward again afterwards. Each first
 looks the migration up by name, so before G3 it stops on "Cannot find".
 
+U1.12 design §3: `0007` drops `plant_portfolio_needs_zoho_link`; its undo
+refuses while an unlinked bought plant is in the Portfolio.
+
 Contracts G2 fixed: `0005`'s step is `add_flag(apps, schema_editor)` and
 its undo `remove_flag(apps, schema_editor)`, refusing with `RuntimeError`
 as references `0008` does.
@@ -31,13 +34,16 @@ from waffle.models import Flag
 from cucumber.core import guards
 from cucumber.core.audit import SYSTEM_USERNAME
 from cucumber.core.management.commands.cucumber_flag import ALWAYS_OFF
+from cucumber.core.refusals import MESSAGES
 from cucumber.core.tests.rows import (
     AppConnection,
     fetch_all,
     fetch_one,
+    give_sku,
     make_plant,
     refused_by,
     run,
+    update,
 )
 from cucumber.core.tests.stock import make_staff, restore_reference_rows
 from cucumber.core.tests.trail import (
@@ -297,3 +303,83 @@ def test_0006_undo_refuses_while_a_retired_or_voided_plant_has_no_source() -> No
         "SELECT 1 FROM django_migrations WHERE app = 'plants' AND name = %s",
         [PLANTS_0006],
     )
+
+
+# ------------------------------- U1.12 0007 (bought plants need no Zoho link)
+PLANTS_0007 = "0007_purchase_link_rule"
+LINK_RULE = "plant_portfolio_needs_zoho_link"
+
+
+def unlinked_in_portfolio(name: str = "Unlinked") -> int:
+    """A bought Portfolio plant with no vendor or reference, written straight in."""
+    restore_reference_rows()
+    maker = make_staff(f"maker_{name.lower()}", None)
+    plant = make_plant(maker.pk, full_name=name, source="purchase")
+    give_sku(plant, "PHL001", maker.pk)
+    with as_system():
+        update("plants", plant, {"status": "portfolio"})
+    return plant
+
+
+def rule_in_catalogue() -> bool:
+    return bool(
+        fetch_all(
+            "SELECT 1 FROM pg_constraint WHERE conname = %s"
+            " AND connamespace = 'public'::regnamespace",
+            [LINK_RULE],
+        )
+    )
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0007_the_database_no_longer_has_the_link_rule() -> None:
+    migration(PLANTS_0007)
+
+    assert not rule_in_catalogue()
+    assert unlinked_in_portfolio()
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0007_changes_no_row() -> None:
+    migration(PLANTS_0007)
+    migrate(PLANTS_0006)
+    restore_reference_rows()
+    maker = make_staff("maker_kept", None)
+    make_plant(maker.pk, full_name="Kept", source="purchase")  # in Collection
+    rows = "SELECT * FROM plants ORDER BY id"
+    before = fetch_all(rows)
+
+    migrate(PLANTS_0007)
+
+    assert fetch_all(rows) == before
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0007_undo_puts_the_check_back_on_clean_data() -> None:
+    migration(PLANTS_0007)
+    migrate(PLANTS_0006)
+
+    assert rule_in_catalogue()
+    with refused_by(LINK_RULE):
+        unlinked_in_portfolio()
+
+
+@pytest.mark.usefixtures("forward_again")
+def test_0007_undo_refuses_naming_the_count_and_changes_nothing() -> None:
+    migration(PLANTS_0007)
+    plant = unlinked_in_portfolio()
+
+    with pytest.raises(RuntimeError, match="previous release") as caught:
+        migrate(PLANTS_0006)
+
+    assert "1 bought Portfolio plant" in str(caught.value)
+    assert not rule_in_catalogue()
+    assert Plant.objects.get(pk=plant).status == "portfolio"
+    assert fetch_all(
+        "SELECT 1 FROM django_migrations WHERE app = 'plants' AND name = %s",
+        [PLANTS_0007],
+    )
+
+
+def test_0007_both_link_refusals_are_gone() -> None:
+    assert {"plant_needs_zoho_link", LINK_RULE}.isdisjoint(MESSAGES)

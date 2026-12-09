@@ -121,12 +121,6 @@ class Plant(models.Model):
                 name="plant_source_required",
             ),
             CheckConstraint(
-                condition=~Q(status="portfolio")
-                | ~Q(IS_PURCHASE)
-                | Q(vendor__isnull=False, zoho_ref__isnull=False),
-                name="plant_portfolio_needs_zoho_link",
-            ),
-            CheckConstraint(
                 condition=Q(IS_PURCHASE)
                 | Q(vendor__isnull=True, zoho_ref__isnull=True),
                 name="plant_vendor_only_if_purchased",

@@ -38,9 +38,6 @@ MESSAGES: dict[str, str] = {
         "The SKU's first 3 letters must match the plant's genus."
     ),
     "plant_source_required": gettext_noop("Choose where the plant came from."),
-    "plant_portfolio_needs_zoho_link": gettext_noop(
-        "Add the vendor and Zoho reference before this plant can join the Portfolio."
-    ),
     "plant_vendor_only_if_purchased": gettext_noop(
         "Vendor and Zoho reference apply only to purchased plants."
     ),
@@ -87,10 +84,6 @@ MESSAGES: dict[str, str] = {
     ),
     "plant_needs_source": gettext_noop(
         "This plant has no source: set it on the Correct page first."
-    ),
-    "plant_needs_zoho_link": gettext_noop(
-        "This plant was bought: the Admin must add its {missing} first,"
-        " on the Zoho link missing list."
     ),
     "plant_has_open_batch": gettext_noop(
         "Batch {batch} is still open. Close or void it first."
