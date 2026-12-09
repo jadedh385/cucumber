@@ -303,14 +303,47 @@ def test_f3_a_batch_name_among_words_is_dropped(user: int, batch: int) -> None:
     assert names(results, close=False) == ["Stingray"]
 
 
-def test_f14_a_genus_code_or_part_of_an_sku_finds_nothing_by_sku(user: int) -> None:
+def test_f14_part_of_an_sku_or_of_a_code_finds_nothing(user: int) -> None:
     plant = make_plant(user, full_name="gloriosum")
     give_sku(plant, "PHL005", user)
 
-    for typed in ("PHL", "PHL00"):
+    for typed in ("PHL00", "PH", "AL"):
         results = search_plants(typed)
         assert results.opens is None
         assert results.hits == [], typed
+
+
+# ------------------------------------------------- partial genus (I-1)
+@pytest.mark.parametrize("typed", ["ALC", "alc", "alo", "ALOC", "Alocasia"])
+def test_i1_a_code_or_the_first_letters_of_a_name_list_the_genus(
+    v2_plants: dict[str, int], user: int, typed: str
+) -> None:
+    make_plant(user, genus_code="PHL", full_name="alocasia alc")
+
+    results = search_plants(typed)
+
+    assert results.genus_code == "ALC"
+    assert names(results)[:2] == ["Dragon Scale", "Stingray"]
+    assert "alocasia alc" in names(results)  # a name that matches too
+
+
+def test_i1_followed_by_words_it_narrows_to_the_genus(
+    v2_plants: dict[str, int],
+) -> None:
+    results = search_plants("ALC stingray")
+
+    assert names(results, close=False) == ["Stingray"]
+    assert results.genus_code == "ALC"
+
+
+def test_i1_nothing_in_the_genus_searches_the_whole_text_as_a_name(
+    v2_plants: dict[str, int], user: int
+) -> None:
+    make_plant(user, genus_code="HYA", full_name="alo snowball")
+
+    results = search_plants("alo snowball")
+
+    assert names(results, close=False) == ["alo snowball"]
 
 
 # ------------------------------------------------------- the text (F3, F4)

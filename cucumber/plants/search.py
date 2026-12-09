@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from django.contrib.postgres.search import TrigramWordSimilarity
-from django.db.models import Case, F, Func, IntegerField, QuerySet, Value, When
+from django.db.models import Case, F, Func, IntegerField, Q, QuerySet, Value, When
 from django.db.models.functions import Greatest, StrIndex
 
 from cucumber.ids.formats import plant_id as plant_label
@@ -25,6 +25,7 @@ MOST_CLOSE_MATCHES = 20
 MOST_DUPLICATES = 10
 LONGEST_SEARCH = 200  # characters of `q` kept (review F3)
 WORDS_TRIED_AS_IDS = 3  # review F3
+MIN_GENUS_LETTERS = 3  # typed letters that start a genus name (I-1)
 SPACE_LIKE = ("Zs", "Cc")
 PLANT_ORDER = ("genus__name", "name_key", "id")
 # The list with nothing typed (I-3), and the statuses that can be picked (I-2).
@@ -115,18 +116,27 @@ def _leading_genus(text: str) -> tuple[Genus | None, str]:
     return None, text
 
 
+def _genera_started_by(word: str) -> list[Genus]:
+    """Genera whose code is `word`, or whose name starts with it (I-1)."""
+    low = word.lower()
+    by_name = len(low) >= MIN_GENUS_LETTERS
+    return [
+        genus
+        for genus in Genus.objects.all()
+        if genus.code.lower() == low or (by_name and genus.name.lower().startswith(low))
+    ]
+
+
 def _found(text: str) -> Found | None:
     return look_up(text)
 
 
-def _id_hit(
-    found: Found, genus: Genus | None, status: PlantStatus | None
-) -> Hit | None:
+def _id_hit(found: Found, codes: set[str], status: PlantStatus | None) -> Hit | None:
     """The row for a plant an ID word names, or none (voided, filtered out)."""
     plant = found.record
     if not isinstance(plant, Plant) or plant.status == PlantStatus.VOIDED:
         return None
-    if genus is not None and plant.genus_id != genus.code:
+    if codes and plant.genus_id not in codes:
         return None
     if status is not None and plant.status != status:
         return None
@@ -136,7 +146,7 @@ def _id_hit(
 
 
 def _split_ids(
-    text: str, genus: Genus | None, status: PlantStatus | None
+    text: str, codes: set[str], status: PlantStatus | None
 ) -> tuple[list[Hit], str]:
     """The plants that the first words name as IDs, and the text left over.
 
@@ -158,7 +168,7 @@ def _split_ids(
         if found is None:
             rest.append(words[i])
         else:
-            hit = _id_hit(found, genus, status)
+            hit = _id_hit(found, codes, status)
             hits += [hit] if hit else []
         i += used
     return hits, " ".join(rest)
@@ -176,12 +186,48 @@ def search_plants(text: str, status: PlantStatus | None = None) -> Results:
     found = _found(tidy)
     if found is not None and found.kind is Kind.PLANT:
         return Results(opens=found.record, former_sku=found.former_sku)  # type: ignore[arg-type]
-    genus, rest = _leading_genus(tidy)
-    code = genus.code if genus else None
-    scope = plants if genus is None else plants.filter(genus=genus)
+    genera, rest = _leading_genera(tidy)
+    codes = {genus.code for genus in genera}
+    code = genera[0].code if len(genera) == 1 else None
+    scope = plants.filter(genus__in=genera) if genera else plants
     if not rest:
-        return Results(genus_code=code, hits=Rows(scope))
-    id_hits, rest = _split_ids(rest, genus, status)
+        # A lone genus word lists the genus and plants named like the word,
+        # paged from the database (Rows), so the name matches lose their flag.
+        key = name_key_of(Value(tidy))
+        exact = plants.annotate(at=StrIndex("name_key", key)).filter(at__gt=0)
+        close = (
+            plants.annotate(score=word_similarity(key, "name_key"))
+            .filter(score__gte=CLOSE_MATCH)
+            .order_by("-score", "id")[:MOST_CLOSE_MATCHES]
+        )
+        wanted = (
+            Q(genus__in=genera)
+            | Q(pk__in=exact.values("pk"))
+            | Q(pk__in=close.values("pk"))
+        )
+        return Results(genus_code=code, hits=Rows(plants.filter(wanted)))
+    hits = _name_hits(scope, rest, codes, status)
+    if genera and not hits:  # nothing in the genus: the whole text is a name
+        return Results(genus_code=code, hits=_name_hits(plants, tidy, set(), status))
+    return Results(genus_code=code, hits=hits)
+
+
+def _leading_genera(text: str) -> tuple[list[Genus], str]:
+    """The genus (or genera) the text starts with, and the rest: a full genus
+    name, else a first word that is a code or the start of a name (I-1)."""
+    genus, rest = _leading_genus(text)
+    if genus:
+        return [genus], rest
+    first, _, rest = text.partition(" ")
+    genera = _genera_started_by(first)
+    return (genera, rest.strip()) if genera else ([], text)
+
+
+def _name_hits(
+    scope: QuerySet[Plant], rest: str, codes: set[str], status: PlantStatus | None
+) -> list[Hit]:
+    """Plants in `scope` named like `rest` (exact, then IDs, then close)."""
+    id_hits, rest = _split_ids(rest, codes, status)
     hits: list[Hit] = []
     if rest:
         key = name_key_of(Value(rest))
@@ -200,7 +246,7 @@ def search_plants(text: str, status: PlantStatus | None = None) -> Results:
             .order_by("-score", "genus__name", "name_key", "id")[:MOST_CLOSE_MATCHES]
         )
         hits += [Hit(plant, close=True) for plant in close]
-    return Results(genus_code=code, hits=hits)
+    return hits
 
 
 def likely_duplicates(genus_code: str, name: str) -> list[Plant]:
