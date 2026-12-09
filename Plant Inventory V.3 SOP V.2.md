@@ -80,9 +80,9 @@ Flow: `Candidate` → `Collection` ⇄ `Portfolio` → `Retired`. A plant can al
 registered straight into `Collection`.
 
 **Plant source:** `Purchase` | `Gift` | `Propagated` | `Unknown`. Only
-`Purchase` needs a Zoho link and a vendor (picked from the Zoho vendor list).
-Both can be completed after registration, but must be set before the plant is
-promoted to Portfolio.
+`Purchase` has a Zoho link and a vendor (picked from the Zoho vendor list).
+The Admin completes both when known; they are not needed to promote the plant
+to Portfolio.
 Gifts go straight into inventory with no cost record; who gave it goes in a
 free-text source note.
 
@@ -192,10 +192,9 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
    `promoted_by` and `promoted_at`. Moving a `Candidate` to `Collection` happens
    when its first `Intake` is logged (SOP-1).
 3. A `Candidate` plant can't have batches or events.
-4. `source = Purchase` → `zoho_ref` and `vendor_id` are required **before the
-   plant can be promoted to Portfolio**. They may be missing at registration; the
-   plant then shows on the "Zoho link missing" list until the Admin completes
-   both. Other sources can't have either. Vendors come
+4. `source = Purchase` → `zoho_ref` and `vendor_id` are completed by the Admin when
+   known. Until both are set the plant shows on the "Zoho link missing" list. They
+   are not needed for promotion. Other sources can't have either. Vendors come
    only from the Zoho copy; they can't be created or edited in Cucumber (D-04).
 5. A lab batch created from a subculture must have a `parent_batch_id`.
 6. Every `Lab` batch has a stage (D-15).
@@ -421,6 +420,7 @@ its stage's default interval (D-11).
 |---|---|---|
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
+| V.2 (amended) | 2026-12-09 | A bought plant joins the Portfolio without a vendor or Zoho reference; the "Zoho link missing" list stays (D-43, U1.12). §3, §5 rule 4. |
 | V.2 (amended) | 2026-12-03 | A wrongly picked container type can be corrected on the batch page, with a reason: Supervisor and Admin any time, the person who saved the batch within 10 minutes (U1.11). SOP-10, §7. |
 | V.2 (amended) | 2026-12-02 | Recipe versions carry an "in use from" date (up to 7 days back); Tech, Supervisor and Admin post append-only comments on a medium; contamination % per version on the medium page, shown from 5 batches (U3.4b). §3, §7. |
 | V.2 (amended) | 2026-11-27 | Media recipes with numbered versions; Tech, Supervisor and Admin edit them and add media codes, components and units; switching off stays Admin only (D-35 to D-39, U3.4a). §3, §7. |

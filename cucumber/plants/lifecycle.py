@@ -21,7 +21,7 @@ from cucumber.core.refusals import database_refusals, refuse, said
 from cucumber.ids.formats import batch_id
 from cucumber.ids.formats import plant_id as plant_label
 from cucumber.ids.issuing import issue_next_sku, issue_sku, next_sku
-from cucumber.plants.models import Plant, PlantSource, PlantStatus, PlantStatusChange
+from cucumber.plants.models import Plant, PlantStatus, PlantStatusChange
 from cucumber.plants.services import tidy_text
 from cucumber.references.labels import has_hidden_character
 from cucumber.references.models import Reason as ListedReason
@@ -203,22 +203,6 @@ def check_source(plant: Plant, target: PlantStatus) -> None:
         raise refuse("plant_needs_source")
 
 
-def check_link(plant: Plant) -> None:
-    """AC4: a purchase joins the Portfolio only with its vendor and Zoho reference."""
-    if plant.source != PlantSource.PURCHASE:
-        return
-    missing = [
-        label
-        for label, value in (
-            (_("vendor"), plant.vendor_id),
-            (_("Zoho reference"), plant.zoho_ref),
-        )
-        if value is None
-    ]
-    if missing:
-        raise said("plant_needs_zoho_link", missing=_(" and ").join(missing))
-
-
 def check_batches(plant: Plant, move: Move) -> None:
     """AC7, AC10: Retire waits for open batches, Void for any batch."""
     batches = Batch.objects.filter(plant_id=plant.pk).order_by("id")
@@ -262,8 +246,6 @@ def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
         check_open(plant, change.move)
         target = target_of(plant, change.move)
         check_source(plant, target)
-        if target is PlantStatus.PORTFOLIO:
-            check_link(plant)
         check_batches(plant, change.move)
         issued = None
         if change.move is Move.PROMOTE and plant.sku_id is None:
