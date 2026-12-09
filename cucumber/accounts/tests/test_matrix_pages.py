@@ -122,13 +122,14 @@ PAGE_ROWS = {
     "plant": Permission.VIEW_PLANTS,
     "plant_edit": Permission.VIEW_PLANTS,
     "plant_new": Permission.LOG_WORK,
-    "plant_move": Permission.PLANT_LIFECYCLE,  # U1.2 design §9 (review F3)
+    "plant_move": Permission.PROMOTE_PLANT,  # D-42; other moves need more
     # U1.3 design §10: the batch pages.
     "batch": Permission.VIEW_PLANTS,
     "batch_start": Permission.LOG_WORK,
     "batch_split": Permission.SPLIT_CLOSE_LOSS,
     "batch_close": Permission.SPLIT_CLOSE_LOSS,
     "batch_reopen": Permission.UNDO_OWN,
+    "batch_container": Permission.FIX_OWN_BATCH_CONTAINER,  # U1.11 design §5
     "empty_batches": Permission.SEE_EMPTY_BATCHES,
     # U1.4a design §5.1, §7: the log pages.
     "batch_count": Permission.LOG_WORK,
@@ -160,6 +161,21 @@ PAGE_ROWS = {
     "staff_new_password": Permission.MANAGE_USERS,
     "staff_role": Permission.MANAGE_USERS,
     "staff_unlock": Permission.MANAGE_USERS,
+    # U3.4a design §5: reading is for everyone, changing for workers.
+    "media": Permission.VIEW_MEDIA,
+    "medium": Permission.VIEW_MEDIA,
+    "medium_version": Permission.VIEW_MEDIA,
+    "medium_compare": Permission.VIEW_MEDIA,
+    "medium_new": Permission.EDIT_MEDIA,
+    "medium_edit": Permission.EDIT_MEDIA,
+    # U3.4b design §5, §7: comments and results read by all, posted by workers.
+    "medium_comments": Permission.VIEW_MEDIA,
+    "medium_comment_new": Permission.EDIT_MEDIA,
+    "medium_results": Permission.VIEW_MEDIA,
+    "medium_results_batches": Permission.VIEW_MEDIA,
+    # U5.1a design §5: one row opens both; the staff rows are the service's.
+    "metrics": Permission.VIEW_DASHBOARDS,
+    "metrics_batches": Permission.VIEW_DASHBOARDS,
     # U0.10b §11: the six list pages, Admin only.
     **dict.fromkeys(
         [

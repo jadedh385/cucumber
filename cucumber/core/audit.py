@@ -214,6 +214,10 @@ AUDITED = frozenset(
         "reasons",
         "container_types",  # U0.9
         "sale_channels",  # U1.4a
+        "media_components",  # U3.4a
+        "media_units",  # U3.4a
+        "media_recipe_versions",  # U3.4a (the lines are their own record)
+        "media_comments",  # U3.4b
         "vendors",
         "auth_user",
         "auth_user_groups",
@@ -228,6 +232,7 @@ NOT_AUDITED = {  # table: why
     "operations": OWN_RECORD,
     "event_reviews": OWN_RECORD,
     "plant_status_changes": OWN_RECORD,
+    "media_recipe_lines": OWN_RECORD,  # U3.4a: append-only, the version is audited
     "skus": OWN_RECORD,
     "audit_log": "the trail itself",
     "django_session": "housekeeping",

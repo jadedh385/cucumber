@@ -1,9 +1,10 @@
 """U1.1 AC1–AC4, AC15, design §3, §10, §11, Q1 and Q3: the Plants page.
 
-`/plants/` lists every non-voided plant, 50 a page (Q3 a), and searches
-with `?q=`; a plant ID redirects to its page. The search box is in the top
-bar on a desktop and an icon to the Plants page on a phone (Q1 a). Plus
-the Admin page the menu fold needs (Q2 a, review F7).
+`/plants/` lists Collection and Portfolio plants (I-3), 50 a page (Q3 a),
+narrows by `?status=` (I-2) and searches with `?q=`; a plant ID redirects
+to its page. The search box is in the top bar on a desktop and an icon to
+the Plants page on a phone (Q1 a). Plus the Admin page the menu fold needs
+(Q2 a, review F7).
 
 Contracts G2 fixed: the box is a GET form to `/plants/` with one field `q`
 inside the top bar's `kit-search` place; the phone icon is a link to
@@ -23,6 +24,7 @@ from django.utils.html import escape
 from cucumber.accounts.tests.helpers import HOME, Response, text
 from cucumber.core.tests.rows import give_sku, issue_sku, make_plant
 from cucumber.ids.formats import plant_id
+from cucumber.plants.tests.conftest import plant_in
 
 pytestmark = pytest.mark.django_db
 
@@ -74,20 +76,109 @@ def test_the_page_answers_only_get(tech_client: Client) -> None:
 
 
 # ------------------------------------------------------------ the list (AC3)
-def test_ac3_the_list_is_every_non_voided_plant_by_genus_then_name(
+def listed_plants(user: int) -> dict[str, int]:
+    """One plant of every status, named by it."""
+    made = {
+        status: make_plant(user, full_name=f"velvet {status}", status=status)
+        for status in ("candidate", "collection", "retired", "voided")
+    }
+    portfolio = plant_in("portfolio", user, full_name="velvet portfolio")
+    return {**made, "portfolio": portfolio}
+
+
+def links_to(made: dict[str, int], *statuses: str) -> set[str]:
+    return {str(made[status]) for status in statuses}
+
+
+def test_i3_the_list_is_collection_and_portfolio_by_genus_then_name(
     tech_client: Client, user: int
 ) -> None:
-    b = make_plant(user, genus_code="PHL", full_name="b gloriosum")
-    a = make_plant(user, genus_code="PHL", full_name="a melanochrysum")
-    alc = make_plant(user, genus_code="ALC", full_name="Stingray")
-    retired = make_plant(user, genus_code="HYA", full_name="kerrii", status="retired")
-    voided = make_plant(user, genus_code="HYA", full_name="Gone", status="voided")
+    b = make_plant(user, full_name="b gloriosum", status="collection")
+    a = make_plant(user, full_name="a melanochrysum", status="collection")
+    alc = make_plant(user, genus_code="ALC", full_name="Z", status="collection")
+    for status in ("candidate", "retired", "voided"):
+        make_plant(user, full_name=status, status=status)
 
-    response = tech_client.get(PLANTS)
+    assert plant_links(tech_client.get(PLANTS)) == [str(alc), str(a), str(b)]
 
-    assert plant_links(response) == [str(alc), str(retired), str(a), str(b)]
-    assert str(voided) not in plant_links(response)
-    assert "Retired" in text(response)
+
+def test_i3_a_search_still_finds_candidate_and_retired(
+    tech_client: Client, user: int
+) -> None:
+    made = listed_plants(user)
+
+    found = set(plant_links(tech_client.get(PLANTS, {"q": "velvet"})))
+
+    assert found == links_to(made, "candidate", "collection", "portfolio", "retired")
+
+
+@pytest.mark.parametrize("status", ["collection", "portfolio"])
+@pytest.mark.parametrize("typed", ["", "velvet", "Philodendron"])
+def test_i2_a_picked_status_lists_only_that_status(
+    status: str, typed: str, tech_client: Client, user: int
+) -> None:
+    made = listed_plants(user)
+
+    response = tech_client.get(PLANTS, {"q": typed, "status": status})
+
+    assert set(plant_links(response)) == links_to(made, status)
+
+
+def test_i2_an_id_word_outside_the_picked_status_is_not_listed(
+    tech_client: Client, user: int
+) -> None:
+    made = listed_plants(user)
+    typed = f"{plant_id(made['retired'])} velvet"
+
+    response = tech_client.get(PLANTS, {"q": typed, "status": "collection"})
+
+    assert set(plant_links(response)) == links_to(made, "collection")
+
+
+@pytest.mark.parametrize("status", ["retired", "voided", "nonsense"])
+def test_i2_any_other_status_is_no_filter(
+    status: str, tech_client: Client, user: int
+) -> None:
+    made = listed_plants(user)
+
+    response = tech_client.get(PLANTS, {"status": status})
+
+    assert set(plant_links(response)) == links_to(made, "collection", "portfolio")
+
+
+def test_i2_the_filter_links_keep_the_search_and_toggle_off(
+    tech_client: Client,
+) -> None:
+    html = text(tech_client.get(PLANTS, {"q": "velvet", "status": "collection"}))
+
+    assert 'href="?q=velvet"' in html  # the picked one: tap again to clear
+    assert 'href="?q=velvet&amp;status=portfolio"' in html
+    assert '<input type="hidden" name="status" value="collection">' in html
+
+
+def test_i2_paging_keeps_the_filter(tech_client: Client, user: int) -> None:
+    for number in range(PAGE_SIZE + 1):
+        make_plant(user, full_name=f"Velvet {number:02}", status="collection")
+
+    html = text(tech_client.get(PLANTS, {"status": "collection"}))
+
+    assert 'href="?status=collection&amp;page=2"' in html
+
+
+@pytest.mark.parametrize(
+    ("query", "message"),
+    [
+        ({}, "No Collection or Portfolio plants yet."),
+        ({"status": "portfolio"}, "No Portfolio plants yet."),
+        ({"q": "kerrii", "status": "portfolio"}, "No Portfolio plant matches kerrii."),
+    ],
+)
+def test_i3_the_empty_list_says_what_was_looked_at(
+    query: dict[str, str], message: str, tech_client: Client, user: int
+) -> None:
+    make_plant(user, full_name="kerrii", status="candidate")
+
+    assert message in text(tech_client.get(PLANTS, query))
 
 
 def test_ac1_a_row_shows_the_sku_else_the_plt_number(
@@ -135,7 +226,9 @@ def test_q3_a_page_reads_only_its_own_fifty_rows(
         for sql in queries.captured_queries
         if sql["sql"].startswith("SELECT") and 'FROM "plants"' in sql["sql"]
     ]
-    assert reads and all("COUNT(" in sql or "LIMIT" in sql for sql in reads), reads
+    # U5.2: the Available column reads the shown plants' own rows by id.
+    bounded = ("COUNT(", "LIMIT", '"plants"."id" IN (')
+    assert reads and all(any(b in sql for b in bounded) for sql in reads), reads
 
 
 def test_q3_paging_keeps_the_search(tech_client: Client, user: int) -> None:

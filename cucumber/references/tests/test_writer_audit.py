@@ -43,6 +43,13 @@ pytestmark = pytest.mark.django_db
 M = ListName.MEDIA_CODES
 SHELL_VIA = "manage.py shell by jade (no ssh connection)"
 WRITERS = ["add_item", "edit_label", "switch_off", "switch_on"]
+# The row each writer checks on media codes: a worker adds (U3.4a §4.3, AC20).
+ROW_CHECKED = {
+    "add_item": "edit_media",
+    "edit_label": "edit_reference_lists",
+    "switch_off": "edit_reference_lists",
+    "switch_on": "edit_reference_lists",
+}
 
 
 def only_audit_row(mark: int, name: ListName) -> AuditRow:
@@ -336,7 +343,7 @@ def test_a_writer_checks_the_permission_then_opens_audited_then_saves(
 
     change()
 
-    assert order[0] == "require edit_reference_lists"
+    assert order[0] == f"require {ROW_CHECKED[writer]}"
     assert order[1] == "audited entered"
     assert order[-1] == "audited left"
     assert len(order) == 4
@@ -357,10 +364,24 @@ def test_audited_is_given_a_reason_for_a_switch_off_and_none_for_a_switch_on(
 
 @pytest.mark.parametrize("writer", WRITERS)
 def test_a_refused_person_never_gets_as_far_as_audited(
+    read_only: User, order: list[str], writer: str
+) -> None:
+    change = each_change(read_only)[writer]
+    order.clear()  # set-up above may have used the spies
+
+    with pytest.raises(NotAllowed):
+        change()
+
+    assert order == [f"require {ROW_CHECKED[writer]}"]
+
+
+@pytest.mark.parametrize("writer", ["edit_label", "switch_off", "switch_on"])
+def test_u34a_a_tech_still_meets_the_admin_row_for_every_change_but_an_add(
     tech: User, order: list[str], writer: str
 ) -> None:
+    """U3.4a §4.3: only ADD on a media list moved to `edit_media`."""
     change = each_change(tech)[writer]
-    order.clear()  # set-up above may have used the spies
+    order.clear()
 
     with pytest.raises(NotAllowed):
         change()
@@ -369,18 +390,44 @@ def test_a_refused_person_never_gets_as_far_as_audited(
 
 
 @pytest.mark.parametrize(
-    ("call", "rule"),
+    "name", [ListName.GENERA, ListName.SALE_CHANNELS, ListName.CONTAINER_TYPES]
+)
+def test_u34a_a_tech_adding_to_any_other_list_meets_the_admin_row_first(
+    tech: User, order: list[str], name: ListName
+) -> None:
+    """§4.3, AC20: only the media lists name `edit_media` for an add."""
+    with pytest.raises(NotAllowed):
+        add_item(tech, name, ADDABLE[name], "New")
+
+    assert order == ["require edit_reference_lists"]
+
+
+@pytest.mark.parametrize(
+    ("call", "rule", "row"),
     [
-        (lambda who: edit_label(who, ListName.ACTIONS, "intake", "X"), "list_fixed"),
-        (lambda who: add_item(who, M, "m777", "X"), "media_codes_code_format"),
-        (lambda who: switch_off(who, M, "M001", None), "reason_required"),
+        (
+            lambda who: edit_label(who, ListName.ACTIONS, "intake", "X"),
+            "list_fixed",
+            "edit_reference_lists",
+        ),
+        # U3.4a §4.3: a worker may add a media code, so its row is `edit_media`.
+        (
+            lambda who: add_item(who, M, "m777", "X"),
+            "media_codes_code_format",
+            "edit_media",
+        ),
+        (
+            lambda who: switch_off(who, M, "M001", None),
+            "reason_required",
+            "edit_reference_lists",
+        ),
     ],
 )
 def test_a_rule_checked_before_the_save_never_gets_as_far_as_audited(
-    admin: User, order: list[str], call: Callable[[User], object], rule: str
+    admin: User, order: list[str], call: Callable[[User], object], rule: str, row: str
 ) -> None:
     with pytest.raises(Refused) as refused:
         call(admin)
 
     assert refused.value.rule == rule
-    assert order == ["require edit_reference_lists"]
+    assert order == [f"require {row}"]

@@ -104,6 +104,7 @@ INSTALLED_APPS = [
     "cucumber.core",
     "cucumber.accounts",
     "cucumber.references",
+    "cucumber.media",  # U3.4a: culture media recipes
     "cucumber.plants",
     "cucumber.batches",
     "cucumber.events",

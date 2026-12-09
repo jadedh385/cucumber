@@ -18,11 +18,13 @@ from cucumber.references.reading import FIXED, Item, all_items
 # Every list, in the page's order (design §3): the enum's order.
 TITLES: dict[ListName, Promise] = {
     ListName.STAGES: gettext_lazy("Stages"),
-    ListName.MEDIA_CODES: gettext_lazy("Media codes"),
+    ListName.MEDIA_CODES: gettext_lazy("Media"),
     ListName.LOCATIONS: gettext_lazy("Locations"),
     ListName.GENERA: gettext_lazy("Genera"),
     ListName.CONTAINER_TYPES: gettext_lazy("Container types"),
     ListName.SALE_CHANNELS: gettext_lazy("Sale channels"),
+    ListName.MEDIA_COMPONENTS: gettext_lazy("Media components"),
+    ListName.MEDIA_UNITS: gettext_lazy("Media units"),
     ListName.ACTIONS: gettext_lazy("Event actions"),
     ListName.COUNT_UNITS: gettext_lazy("Count units"),
 }
@@ -58,6 +60,20 @@ def state_text(found: Item) -> str:
     return _("On") if found.active else _("Off")
 
 
+def table_columns(name: ListName) -> tuple[Column, ...]:
+    """A made key is not a column: staff see the label only (U3.4a F7)."""
+    state = Column(_("State"))
+    if LIST_RULES[name].key_made:
+        return (Column(label_title(name), is_main=True), state)
+    return (Column(_("Code"), is_main=True), Column(label_title(name)), state)
+
+
+def row_cells(name: ListName, found: Item) -> tuple[str, ...]:
+    if LIST_RULES[name].key_made:
+        return (found.label, state_text(found))
+    return (found.code, found.label, state_text(found))
+
+
 def sections() -> list[Section]:
     return [section(name) for name in ListName]
 
@@ -69,14 +85,10 @@ def section(name: ListName) -> Section:
         reverse("list_item_new", args=[name.value]) if can(name, Change.ADD) else ""
     )
     table = Table(
-        columns=(
-            Column(_("Code"), is_main=True),
-            Column(label_title(name)),
-            Column(_("State")),
-        ),
+        columns=table_columns(name),
         rows=tuple(
             Row(
-                cells=(found.code, found.label, state_text(found)),
+                cells=row_cells(name, found),
                 href="" if is_fixed else item_url(name, found.code),
             )
             for found in all_items(name).values()
@@ -87,8 +99,17 @@ def section(name: ListName) -> Section:
 
 
 def item_detail(name: ListName, found: Item) -> Detail:
-    """An item's page: its label, then `M001 · Media codes`, then the facts."""
+    """An item's page: its label, then `M001 · Media`, then the facts.
+
+    A made key is never shown (U3.4a F7): the line and the facts leave it out.
+    """
     title = str(TITLES[name])
+    if LIST_RULES[name].key_made:
+        return Detail(
+            title=found.label,
+            line=title,
+            facts=(Fact(_("List"), title), Fact(_("State"), state_text(found))),
+        )
     return Detail(
         title=found.label,
         line=f"{found.code} · {title}",

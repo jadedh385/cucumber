@@ -23,6 +23,10 @@ U07 = "core.0006_audit_trail"
 U08 = "core.0007_id_sequences"
 U09 = "references.0007_container_type_rules"
 U14 = "references.0011_sale_channel_rules"
+U34_0014 = "references.0014_media_list_rules"  # U3.4a: the media lists
+MEDIA_0001 = "media.0001_recipes"  # U3.4a: the recipe tables
+MEDIA_0002 = "media.0002_in_use_from"  # U3.4b: the new in-order rule
+MEDIA_0003 = "media.0003_comments"  # U3.4b: the comments
 EVENTS_0002 = "events.0002_rules"
 PLANTS_0002 = "plants.0002_rules"
 BATCHES_0002 = "batches.0002_rules"
@@ -70,6 +74,8 @@ APPEND_ONLY_BY = {
     "event_reviews": EVENTS_0002,
     "skus": PLANTS_0002,
     "plant_status_changes": PLANTS_0002,
+    **dict.fromkeys(db_rules.U34_RECIPE_TABLES, MEDIA_0001),  # U3.4a
+    db_rules.U34_COMMENTS: MEDIA_0003,  # U3.4b
 }
 NO_DELETE_BY = {
     "plants": PLANTS_0002,
@@ -78,11 +84,13 @@ NO_DELETE_BY = {
     "auth_user": U07,
     **dict.fromkeys(db_rules.U09_REFERENCE_LISTS, U09),
     **dict.fromkeys(db_rules.U14_REFERENCE_LISTS, U14),
+    **dict.fromkeys(db_rules.U34_REFERENCE_LISTS, U34_0014),
 }
 CODE_RENAME_BY = {
     **dict.fromkeys(db_rules.REFERENCE_LISTS, REFERENCES_0003),
     **dict.fromkeys(db_rules.U09_REFERENCE_LISTS, U09),
     **dict.fromkeys(db_rules.U14_REFERENCE_LISTS, U14),
+    **dict.fromkeys(db_rules.U34_REFERENCE_LISTS, U34_0014),
 }
 
 
@@ -200,6 +208,31 @@ TRIGGERS: dict[str, tuple[Trigger, str]] = {
     **audit_triggers(db_rules.U14_AUDITED, U14),
     **reason_triggers(db_rules.U14_SWITCH_OFFS, U14),
     **truncate_triggers(db_rules.U14_TRUNCATE_NOTICED, U14),
+    # U3.4a §3.1–3.2: the media lists like the other lists, and the recipe tables.
+    **audit_triggers(db_rules.U34_AUDITED, U34_0014),
+    **reason_triggers(db_rules.U34_SWITCH_OFFS, U34_0014),
+    **truncate_triggers(db_rules.U34_TRUNCATE_NOTICED, U34_0014),
+    **audit_triggers([db_rules.U34_VERSION_AUDIT], MEDIA_0001),
+    **truncate_triggers(db_rules.U34_RECIPE_TABLES, MEDIA_0001),
+    "media_recipe_versions_in_order": (
+        Trigger(
+            db_rules.U34_VERSIONS, "cucumber_recipe_version_in_order", BEFORE_INSERT
+        ),
+        MEDIA_0001,
+    ),
+    "media_recipe_lines_with_version": (
+        Trigger(db_rules.U34_LINES, "cucumber_recipe_line_with_version", BEFORE_INSERT),
+        MEDIA_0001,
+    ),
+    # U3.4b §3.2: comments (append-only above).
+    **audit_triggers([db_rules.U34_COMMENT_AUDIT], MEDIA_0003),
+    **truncate_triggers([db_rules.U34_COMMENTS], MEDIA_0003),
+    "media_comments_as_posted": (
+        Trigger(
+            db_rules.U34_COMMENTS, "cucumber_media_comment_as_posted", BEFORE_INSERT
+        ),
+        MEDIA_0003,
+    ),
     **{
         spec.rule: (
             Trigger(
@@ -272,6 +305,18 @@ FUNCTIONS: dict[str, tuple[Function, str]] = {
         Function("51b70124f5392b176207eded77e15704", FIXED_SEARCH_PATH),
         BATCHES_0003,
     ),
+    "cucumber_recipe_version_in_order": (
+        Function("3a71a0005f2a71c0515e47a0d0b5d2e5", FIXED_SEARCH_PATH),
+        MEDIA_0002,
+    ),
+    "cucumber_recipe_line_with_version": (
+        Function("bf49d46e5880af70aa108d199155441c", FIXED_SEARCH_PATH),
+        MEDIA_0001,
+    ),
+    "cucumber_media_comment_as_posted": (
+        Function("9dd70df607e334667913a1549e25ec3b", FIXED_SEARCH_PATH),
+        MEDIA_0003,
+    ),
 }
 
 # ----------------------------------------------------------------- sequences
@@ -330,6 +375,10 @@ PRIVILEGES: dict[str, tuple[frozenset[str], str]] = {
     # U0.9 §2.3: an explicit grant, not the default privileges (U0.8 L2).
     **dict.fromkeys(db_rules.U09_REFERENCE_LISTS, (ADD_CHANGE, U09)),
     **dict.fromkeys(db_rules.U14_REFERENCE_LISTS, (ADD_CHANGE, U14)),
+    # U3.4a: the lists may be changed by the app; the recipe tables only added to.
+    **dict.fromkeys(db_rules.U34_REFERENCE_LISTS, (ADD_CHANGE, U34_0014)),
+    **dict.fromkeys(db_rules.U34_RECIPE_TABLES, (ADD, MEDIA_0001)),
+    db_rules.U34_COMMENTS: (ADD, MEDIA_0003),
 }
 
 # ------------------------------------------------------------------ app role

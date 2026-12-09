@@ -33,6 +33,11 @@ from django.db import connection  # noqa: E402
 
 from cucumber.accounts.permissions import Role  # noqa: E402
 from cucumber.accounts.services import replace_role  # noqa: E402
+from cucumber.batches.container import (  # noqa: E402
+    ContainerChange,
+    change_container,
+    container_changes,
+)
 from cucumber.core.audit import SYSTEM, audited  # noqa: E402
 from cucumber.env import env  # noqa: E402
 from cucumber.events.reviews import review, review_queue, waiting_for_review  # noqa: E402
@@ -48,11 +53,12 @@ from cucumber.events.services import (  # noqa: E402
 DATABASE = "cucumber_timing"
 APP_ROLE = "cucumber_app"
 RUNS = 30
+MANY_CHANGES = 50  # one batch changed this often (U1.11)
 GENUS = "PHL"
 COUNT_EVERY = 10  # every 10th entry after the intake is a count
 P95 = 95
 AppConnection = psycopg.Connection[tuple[object, ...]]
-SqlParams = dict[str, int | str]
+SqlParams = dict[str, int | str | None]
 
 LABELS = (
     "Save an entry, typical batch",
@@ -63,6 +69,9 @@ LABELS = (
     "Correction",
     "Mark one queue item reviewed",
     "Review queue, whole backlog",
+    "Change a batch's container (U1.11)",
+    "Container changes list, batch with none (U1.11)",
+    "Container changes list, batch with 50 (U1.11)",
     "Register a plant (plain SQL as the app)",
     "Find a plant by name (plain SQL as the app)",
     "One batch's history (plain SQL as the app)",
@@ -178,7 +187,8 @@ def seed_reference_rows() -> None:
             ON CONFLICT DO NOTHING;
         INSERT INTO locations (code, label, active) VALUES ('nursery', 'Nursery', true)
             ON CONFLICT DO NOTHING;
-        INSERT INTO container_types (code, label, active) VALUES ('jar', 'Jar', true)
+        INSERT INTO container_types (code, label, active) VALUES
+            ('jar', 'Jar', true), ('box', 'Box', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO reasons (code, label, applies_to, active) VALUES
             ('void_test_entry', 'Test entry', 'void', true),
@@ -199,12 +209,19 @@ def load_plants(scale: Scale, tech: User) -> None:
     )
 
 
-def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -> None:
+def load_batches(
+    first: int,
+    last: int,
+    events: int,
+    scale: Scale,
+    tech: User,
+    medium: str | None = None,
+) -> None:
     """Batches `first`…`last`, each an intake then `events - 1` outs and counts.
 
     One operation per entry; ids are md5 uuids of the batch and entry number,
     so each step can find the last one's rows. Dates run oldest first from 6
-    days ago.
+    days ago. `medium` is the code each intake puts its batch on, if any.
     """
     params: SqlParams = {
         "first": first,
@@ -216,6 +233,7 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
         "every": COUNT_EVERY,
         "step": f"{5 * 24 * 3600 / events} seconds",
         "tech": tech.pk,
+        "medium": medium,
     }
     entries = """FROM generate_series(%(first)s, %(last)s) AS n
                  CROSS JOIN generate_series(0, %(last_k)s) AS k"""
@@ -242,7 +260,7 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
     run_sql(
         f"""INSERT INTO events (action, qty_in, qty_out, counted_qty, occurred_at,
                                 batch_id, recorded_by, staff_id, operation_id,
-                                reason_code)
+                                reason_code, media_code)
             SELECT CASE WHEN k = 0 THEN 'intake'
                         WHEN k %% %(every)s = 0 THEN 'count' ELSE 'out' END,
                    CASE WHEN k = 0 THEN %(start)s ELSE 0 END,
@@ -252,7 +270,8 @@ def load_batches(first: int, last: int, events: int, scale: Scale, tech: User) -
                    now() - interval '6 days' + k * %(step)s::interval,
                    b.id, %(tech)s, %(tech)s, {operation},
                    CASE WHEN k > 0 AND k %% %(every)s <> 0
-                        THEN 'out_given_away' END
+                        THEN 'out_given_away' END,
+                   CASE WHEN k = 0 THEN %(medium)s END
             {entries}
             JOIN batches AS b ON b.created_operation_id = md5('b' || n)::uuid""",
         params,
@@ -311,10 +330,39 @@ def entry(by: User, batch_id: int) -> object:
     )
 
 
+def flip_container(sup: User, batch_id: int, now: str) -> str:
+    """Move the batch between Jar and Box (U1.11); returns the new code."""
+    new = "box" if now == "jar" else "jar"
+    change = ContainerChange(new, None, "timing", seen_container_code=now)
+    change_container(sup, batch_id, change)
+    return new
+
+
+def container_timings(sup: User, spare: Sequence[int], runs: int) -> list[Summary]:
+    """U1.11: the change, and the batch page's list with none and with many."""
+    changing, quiet, many = spare[:runs], spare[runs], spare[runs + 1]
+    now = {batch_id: "jar" for batch_id in (*changing, many)}
+    change = timed(
+        lambda n: now.update({changing[n]: flip_container(sup, changing[n], "jar")}),
+        runs,
+    )
+    for _ in range(MANY_CHANGES):
+        now[many] = flip_container(sup, many, now[many])
+    return [
+        change,
+        timed(lambda n: container_changes(quiet), runs),
+        timed(lambda n: container_changes(many), runs),
+    ]
+
+
 def service_timings(staff: Staff, runs: int) -> list[Summary]:
     """The writes through the event services, as staff save them."""
     tech, sup, admin = staff.tech, staff.supervisor, staff.admin
     typical = column("SELECT id FROM batches ORDER BY id LIMIT %s", [runs * 3])
+    # Batches the entries and splits above leave alone, for the container timings.
+    spare = column(
+        "SELECT id FROM batches ORDER BY id OFFSET %s LIMIT %s", [runs * 3, runs + 2]
+    )
     busy = column("SELECT id FROM batches ORDER BY id DESC LIMIT 1")[0]
     plant = column("SELECT id FROM plants ORDER BY id LIMIT 1")[0]
     # Reviewed outs, one per batch, from batches nothing else here touches.
@@ -354,6 +402,7 @@ def service_timings(staff: Staff, runs: int) -> list[Summary]:
         ),
         timed(lambda n: review(sup, waiting[n]), runs),
         timed(lambda n: review_queue(sup), runs),
+        *container_timings(sup, spare, runs),
     ]
 
 

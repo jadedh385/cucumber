@@ -42,7 +42,8 @@ number matches what you typed, and the history shows the event under your name.
 
 **Check yourself:** without looking, write down what a Tech can do and cannot
 do (SOP section 7). Then compare. Remember: you **cannot** review, correct or
-void other people's events, promote plants or edit lists.
+void other people's events, promote plants or edit lists (except adding media codes,
+components and units).
 
 ## Session 2 · Register a plant and start a batch (SOP-1, SOP-3)
 

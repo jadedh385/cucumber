@@ -14,10 +14,17 @@ data entry (SOP §8).
 - **Scope:** multiplication factor per SKU per cycle; contamination rate by SKU /
   media / staff / week; media effectiveness; days in stage; stage conversion;
   weeks-to-saleable; weekly lab output.
-- **Acceptance:** reproduces the V.2 baselines (`PHL001` 5 → 55 in ~4 weeks,
-  `PHL003` 8 → 66 in ~3 weeks) from migrated data.
+- **Acceptance:** each formula matches a hand-calculated fixture, including
+  5 jars used → 55 made in 28 days and 8 → 66 in 21 days. The V.2 baselines
+  (`PHL001`, `PHL003`) are notes only: V.2 history has no subcultures (U5.1 Q5).
+- **Split (U5.1 Q1):** U5.1a contamination and output (M) · U5.1b growth (M).
+- **Unit files:** [spec (G0 passed)](units/u5.1-spec.md) · [U5.1a design (G1 passed)](units/u5.1a-design.md) · [U5.1b design (G1 passed)](units/u5.1b-design.md)
 - **Gate focus:** G2 each formula tested against a hand-calculated fixture ·
   G4 query performance review.
+- **From the U5.1a G4 review (2026-12-04), for G5:** `timing_10x.py` loads no media codes, so Metrics would be timed on empty pages: load with media, several codes, splits and contamination; time the default 12 weeks, "all time" (`?by=week&from=&to=`) and a batch list. §10's "no dates" means the default period (§15.3).
+- **U5.1a follow-ups (G4 MEDIUM, logged):** "all time" and its batch lists grow with history (reviewer's synthetic data: 0.9–1.5 s at 10×, 3.0–3.7 s at 30,000 batches; add F10's cache or narrow the batch-list query first); the By plant table has no pagination (about 1 MB of HTML at 10×; Owner to agree).
+- **U5.1a follow-ups (G4 LOW):** `counted_in`'s filter fills a dictionary as a side effect; no output tests for a voided or corrected session, the date range, or a Transfer into a new Lab batch; entry rows take a second query.
+- **U5.1b follow-ups (G4 LOW):** a stage change dated before a batch's first Intake can give negative days (Stages, Weeks to saleable); `put_on_before` recurses once per set-apart level (a chain near 1,000 would fail); `subtrees` grows with the square of chain depth (17 ms at 10×); every growth page reads the whole history, whatever the dates (§11); the Multiplication table has no pagination (about 750 KB at 3,000 plants); the planner badly under-estimates the `sessions` rows (hash join chosen in every range tried: re-check at G5). G5 still needs `uat/timing_u5_1b.py` (§10).
 
 ### U5.2 · Availability calculation
 - **Size:** S · **Deps:** U1.2, U1.4 · **Decisions:** T-2, D-06, D-23 (decided at U1.3 G0), **D-34 (decided here, at G0)**
@@ -33,7 +40,10 @@ data entry (SOP §8).
   unit, in its count unit, at its own eligible stages.
 - **Acceptance:** no input field for availability anywhere; changes as soon as the
   underlying events change.
+- **Unit files:** [spec (G0 passed)](units/u5.2-spec.md) · [design (G1 passed)](units/u5.2-design.md) · [G5 verify (passed)](units/u5.2-g5-verify.md) · [G6 release (passed)](units/u5.2-g6-release.md)
 - **Gate focus:** G2 truth-table test of the three conditions.
+- **U5.2 follow-ups (G4 MEDIUM, logged):** the AC8 scan only looks for three names in `.py` files, so it cannot prove no other module repeats the rule (reviewers check it); the plant page's counted-batch list has no limit (synthetic: p95 217 ms and 400 KB at 500 batches, 1.06 s and 2.3 MB at 3,000; cap it if a real plant reaches a few hundred).
+- **U5.2 follow-ups (G4 LOW):** for U5.7, a pack larger than the stock reads "Yes, 0" on the plant page and "No" on the list, and counts are worded in plants, not packs; the AC7 form scan reads only `*forms.py`; the relaxed paging test does not bound the number of IDs; the stage list is read twice on the plant page; batch rows are read by column position.
 
 ### U5.3 · Dashboard & charts
 - **Size:** M · **Deps:** U5.1, U5.2

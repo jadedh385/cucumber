@@ -34,18 +34,28 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     (Permission.VOID_OR_CORRECT, {A, S}, Built.BOTH),  # U1.4b: Correct page
     (Permission.REVIEW_VOIDS, {A}, Built.SERVICES),
     (Permission.ENTER_FOR_OTHERS, {A, S}, Built.BOTH),  # U1.4b: Done by
+    (Permission.PROMOTE_PLANT, {A, S}, Built.BOTH),  # D-42
     (Permission.PLANT_LIFECYCLE, {A}, Built.BOTH),  # U1.2 design §9
     (Permission.RECLASSIFY_GENUS, {A}, Built.SERVICES),
     # U1.1 design §12: four rows, after the other plant rows (G2's order).
-    (Permission.VIEW_PLANTS, {A, S, T, R}, Built.PAGES),
+    (Permission.VIEW_PLANTS, {A, S, T, R}, Built.BOTH),  # U5.2 §7: sellable_detail
     (Permission.EDIT_PLANT_NOTES, {A, S, T}, Built.SERVICES),
     (Permission.CORRECT_PLANT_NAME, {A}, Built.SERVICES),
     (Permission.FIX_OWN_PLANT, {A, S, T}, Built.SERVICES),
+    # U1.11 design §7: two rows, as the plant ones.
+    (Permission.CORRECT_BATCH_CONTAINER, {A, S}, Built.SERVICES),
+    (Permission.FIX_OWN_BATCH_CONTAINER, {A, S, T}, Built.BOTH),
     (Permission.ZOHO_LINK, {A}, Built.LATER),
     (Permission.EDIT_REFERENCE_LISTS, {A}, Built.SERVICES),
+    # U3.4a design §7: recipes, and adding to the three media lists.
+    (Permission.EDIT_MEDIA, {A, S, T}, Built.BOTH),
+    (Permission.VIEW_MEDIA, {A, S, T, R}, Built.PAGES),
     (Permission.SEE_ZOHO_REFS, {A}, Built.PAGES),  # U1.1: the plant page
     (Permission.SEE_EMPTY_BATCHES, {A, S}, Built.PAGES),  # U1.3 design §9
-    (Permission.VIEW_DASHBOARDS, {A, S, T, R}, Built.LATER),
+    (Permission.VIEW_DASHBOARDS, {A, S, T, R}, Built.BOTH),  # U5.1a: Metrics
+    # U5.1a design §7: the staff table, and a Tech's own row.
+    (Permission.VIEW_STAFF_CONTAMINATION, {A, S}, Built.SERVICES),
+    (Permission.VIEW_OWN_STAFF_CONTAMINATION, {A, S, T}, Built.SERVICES),
     (Permission.MANAGE_USERS, {A}, Built.BOTH),
     (Permission.OWN_ACCOUNT, {A, S, T, R, NO_ROLE}, Built.PAGES),
 ]
@@ -139,6 +149,7 @@ def test_no_role_may_only_use_its_own_account() -> None:
 def test_read_only_may_change_nothing() -> None:
     assert {row.permission for row in MATRIX if may(R, row.permission)} == {
         Permission.VIEW_PLANTS,  # U1.1: viewing, not changing
+        Permission.VIEW_MEDIA,  # U3.4a: reading recipes, not changing them
         Permission.VIEW_DASHBOARDS,
         Permission.OWN_ACCOUNT,
     }
@@ -150,10 +161,21 @@ def test_u11_the_window_row_is_narrowed_by_too_late() -> None:
     assert "plant_fix_too_late" in MESSAGES
 
 
+def test_u1_11_the_own_container_row_is_narrowed_by_too_late() -> None:
+    """U1.11 design §7: as `FIX_OWN_PLANT`, a window the service checks."""
+    row = row_of(Permission.FIX_OWN_BATCH_CONTAINER)
+
+    assert row.narrowed_by == "batch_container_too_late"
+    assert "batch_container_too_late" in MESSAGES
+
+
 def test_u12_the_lifecycle_row_names_bring_back() -> None:
     """U1.2 design §9: the label the roles matrix shows."""
     assert row_of(Permission.PLANT_LIFECYCLE).label == (
-        "Promote / demote / retire / bring back / void a plant, assign SKU"
+        "Demote / retire / bring back / void a plant"
+    )
+    assert row_of(Permission.PROMOTE_PLANT).label == (
+        "Promote a plant to the Portfolio, assign its SKU"
     )
 
 

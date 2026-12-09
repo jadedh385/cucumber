@@ -7,6 +7,18 @@ TABLE_COLUMNS = {
     "locations": {"code", "label", "active"},
     "container_types": {"code", "label", "active"},  # U0.9
     "sale_channels": {"code", "label", "active"},  # U1.4a §3.2
+    "media_components": {"code", "label", "active"},  # U3.4a §3.2
+    "media_units": {"code", "label", "active"},  # U3.4a §3.2
+    "media_recipe_versions": {  # U3.4a §3.1
+        "id", "media_code", "version_no", "base_medium", "target_ph", "note",
+        "reason", "created_by", "created_at", "in_use_from",  # U3.4b AC19
+    },
+    "media_comments": {  # U3.4b §3.2
+        "id", "media_code", "version_id", "body", "created_by", "created_at",
+    },
+    "media_recipe_lines": {
+        "id", "version_id", "position", "component", "amount", "unit",
+    },
     "reasons": {"code", "label", "applies_to", "active"},
     "vendors": {"zoho_contact_id", "name", "active", "synced_at"},
     "plants": {
@@ -66,7 +78,7 @@ CONSTRAINT_NAMES = [
     "plant_status_valid", "plant_portfolio_needs_sku", "plant_sku_format",
     "plant_sku_matches_genus", "plant_sku_unique", "plant_sku_belongs_to_plant",
     "plant_source_valid", "plant_source_required",
-    "plant_portfolio_needs_zoho_link", "plant_vendor_only_if_purchased",
+    "plant_vendor_only_if_purchased",  # U1.12 dropped plant_portfolio_needs_zoho_link
     "plant_min_saleable_positive", "plant_name_valid",
     "plant_name_unique_in_genus",
     "batch_origin_valid", "batch_status_valid", "batch_needs_parent",
@@ -108,7 +120,8 @@ REFERENCE_TABLES = [
     "genera", "stages", "media_codes", "locations", "reasons", "container_types",
     "sale_channels",  # U1.4a §3.2
 ]  # fmt: skip
-NO_DELETE_TABLES = ["plants", "batches", "vendors", *REFERENCE_TABLES]
+MEDIA_LISTS = ["media_components", "media_units"]  # U3.4a §3.2
+NO_DELETE_TABLES = ["plants", "batches", "vendors", *REFERENCE_TABLES, *MEDIA_LISTS]
 
 TRIGGER_NAMES = (
     ["plant_sku_static", "events_recorded_at_now"]
@@ -123,6 +136,8 @@ TRIGGER_NAMES = (
 # every rule above it.
 NULLABLE_COLUMNS = {
     "stages": {"sort_order", "default_subculture_days"},
+    "media_recipe_versions": {"target_ph"},  # U3.4a §3.1: no pH is a recipe
+    "media_comments": {"version_id"},  # U3.4b §3.2: no recipe yet, no version
     "plants": {"sku", "source", "source_note", "vendor_id", "zoho_ref",
                "min_saleable_qty"},
     "plant_status_changes": {"sku_assigned", "reason"},

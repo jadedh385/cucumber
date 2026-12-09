@@ -80,9 +80,9 @@ Flow: `Candidate` → `Collection` ⇄ `Portfolio` → `Retired`. A plant can al
 registered straight into `Collection`.
 
 **Plant source:** `Purchase` | `Gift` | `Propagated` | `Unknown`. Only
-`Purchase` needs a Zoho link and a vendor (picked from the Zoho vendor list).
-Both can be completed after registration, but must be set before the plant is
-promoted to Portfolio.
+`Purchase` has a Zoho link and a vendor (picked from the Zoho vendor list).
+The Admin completes both when known; they are not needed to promote the plant
+to Portfolio.
 Gifts go straight into inventory with no cost record; who gave it goes in a
 free-text source note.
 
@@ -120,8 +120,10 @@ are not compared alphabetically.
   (D-11). A per-protocol override can be added later (roadmap U4.2).
 
 **Media codes:** `M001`–`M004`, `G001`, `G002`, `R001`, managed as a list in the
-app. A media code names a medium recipe. Later, each code gets a versioned
-recipe (U3.4), and staff can log prepared media lots made from it (U3.5).
+app. A media code names a medium recipe. Each code has a recipe with numbered
+versions: saving a change adds a version with a reason, and old versions stay
+readable (U3.4a). Each version has an "in use from" date (today, or up to 7 days back). Workers can post comments on a medium; comments can't be edited or deleted. The medium page shows contamination % for each version, worked out from recorded events, once 5 batches are behind a figure (U3.4b). Components and units are managed lists too. Later, staff can
+log prepared media lots made from a recipe (U3.5).
 
 **Counting** (D-22, D-23; the convention from the
 [Shopify decisions](docs/research/shopify-decisions.md#1-what-a-count-means-and-what-is-sold-d-22--d-23-together),
@@ -144,8 +146,9 @@ confirmed at U1.3 G0)
   it describes the batch and never changes what is counted.
 
 **Reference lists** (stages, media codes, locations, genus codes, container
-types) are edited by the Admin. Items are **deactivated, never deleted**: hidden
-from dropdowns, still shown on history.
+types, media components and units) are edited by the Admin; Tech and Supervisor
+may also **add** media codes, components and units. Items are **deactivated,
+never deleted**: hidden from dropdowns, still shown on history.
 
 ## 4. Data Model
 
@@ -184,14 +187,14 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
    genus code must match `genus`. **Only exception:** if the Admin reclassifies
    the genus, the plant gets a new SKU for the new genus; the old one is kept as
    a former SKU (still searchable, never reused).
-2. Only the Admin can promote, demote or retire a plant. Each change stamps
+2. A Supervisor or the Admin can promote a plant (D-42); only the Admin can
+   demote or retire one. Each change stamps
    `promoted_by` and `promoted_at`. Moving a `Candidate` to `Collection` happens
    when its first `Intake` is logged (SOP-1).
 3. A `Candidate` plant can't have batches or events.
-4. `source = Purchase` → `zoho_ref` and `vendor_id` are required **before the
-   plant can be promoted to Portfolio**. They may be missing at registration; the
-   plant then shows on the "Zoho link missing" list until the Admin completes
-   both. Other sources can't have either. Vendors come
+4. `source = Purchase` → `zoho_ref` and `vendor_id` are completed by the Admin when
+   known. Until both are set the plant shows on the "Zoho link missing" list. They
+   are not needed for promotion. Other sources can't have either. Vendors come
    only from the Zoho copy; they can't be created or edited in Cucumber (D-04).
 5. A lab batch created from a subculture must have a `parent_batch_id`.
 6. Every `Lab` batch has a stage (D-15).
@@ -238,7 +241,7 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 5. Create its first batch at the location where it is held, and log an `Intake`
    event with the quantity.
 
-**SOP-2 · Promote to Portfolio** (Admin only, at the Admin's judgement)
+**SOP-2 · Promote to Portfolio** (Supervisor or Admin, at their judgement)
 1. Open the plant and choose *Promote*. If the plant already has an SKU from an
    earlier promotion, it is reused; otherwise the app proposes the next SKU for
    that genus.
@@ -314,6 +317,11 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 - Event happened but a number or code is wrong: add a **Correction**, with a reason.
   Correcting a Split or Transfer quantity changes both batches together.
 - Plant or batch created by mistake: set it to `Voided` (Admin).
+- Wrong container type picked for a batch: use **Change container** on the batch
+  page and say why. Supervisor or Admin at any time; the person who saved the
+  batch, within 10 minutes. Open and closed batches. The batch page lists each
+  change; batches split from it keep their own container. This fixes a mistake
+  only; it does not record repotting.
 - Batch closed by mistake: **Undo** within 10 minutes, or ask a reviewer to
   **Void** the Close. The batch reopens.
 
@@ -349,9 +357,14 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 |---|:-:|:-:|:-:|:-:|
 | Register plant, create batch, log events | ✅ | ✅ | ✅ | — |
 | Undo own event (10 min) | ✅ | ✅ | ✅ | — |
+| Change any batch's container type, any time | ✅ | ✅ | — | — |
+| Change the container of a batch they saved, within 10 minutes | ✅ | ✅ | ✅ | — |
 | Review / correct / void others' events | ✅ | ✅ (not own) | — | — |
-| Promote / demote / retire / void a plant, assign SKU | ✅ | — | — | — |
-| Edit reference lists (stages, media, locations) | ✅ | — | — | — |
+| Promote a plant to the Portfolio, assign its SKU (D-42) | ✅ | ✅ | — | — |
+| Demote / retire / bring back / void a plant | ✅ | — | — | — |
+| Edit reference lists (stages, media, locations), switch items off | ✅ | — | — | — |
+| Edit media recipes, set "in use from", post media comments; add media codes, components, units | ✅ | ✅ | ✅ | — |
+| View media recipes | ✅ | ✅ | ✅ | ✅ |
 | See Zoho references | ✅ | — | — | — |
 | View dashboards | ✅ | ✅ | ✅ | ✅ |
 
@@ -407,6 +420,10 @@ its stage's default interval (D-11).
 |---|---|---|
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
+| V.2 (amended) | 2026-12-09 | A bought plant joins the Portfolio without a vendor or Zoho reference; the "Zoho link missing" list stays (D-43, U1.12). §3, §5 rule 4. |
+| V.2 (amended) | 2026-12-03 | A wrongly picked container type can be corrected on the batch page, with a reason: Supervisor and Admin any time, the person who saved the batch within 10 minutes (U1.11). SOP-10, §7. |
+| V.2 (amended) | 2026-12-02 | Recipe versions carry an "in use from" date (up to 7 days back); Tech, Supervisor and Admin post append-only comments on a medium; contamination % per version on the medium page, shown from 5 batches (U3.4b). §3, §7. |
+| V.2 (amended) | 2026-11-27 | Media recipes with numbered versions; Tech, Supervisor and Admin edit them and add media codes, components and units; switching off stays Admin only (D-35 to D-39, U3.4a). §3, §7. |
 | V.2 (amended) | 2026-10-25 | New stage `S0 · Seed` (sort order before `P0`) for a seed lot in the Lab, counted in `mg`; reference lists are changed by the Admin only, a switch-off needs a reason (U0.9 Q1–Q3, Q5). §3. |
 | V.2 (amended) | 2026-10-23 | IDs: an SKU grows to 4 digits from the 1 000th in a genus (`PHL1000`), earlier SKUs unchanged; `PLT-` numbers already in use are kept at the V.2 import (U0.8 Q1, Q2). §3. |
 | V.2 (amended) | 2026-10-23 | Counting vocabulary: count units `plant` / `vessel` / `mg` (fixed list; `seed` added at U1.3 G0), a batch holds a count in one unit for life, selling units; container types as an editable reference list; variant SKU `<SKU>-<suffix>`, a label built from SKU + selling unit, not an issued ID (D-22, D-23 as proposed in the Shopify decisions, confirmed at U1.3 G0). §3. |

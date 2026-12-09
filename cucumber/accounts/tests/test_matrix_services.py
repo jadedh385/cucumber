@@ -30,15 +30,26 @@ from cucumber.accounts.services import (
     reactivate,
     set_role,
 )
+from cucumber.batches.availability import sellable_detail
+from cucumber.batches.container import ContainerChange, change_container
+from cucumber.batches.metrics import By, Period, behind, metric_batches
 from cucumber.core.audit import Reason
 from cucumber.core.refusals import Refused
-from cucumber.core.tests.rows import as_int, fetch_one, insert, make_event, make_plant
+from cucumber.core.tests.rows import (
+    as_int,
+    fetch_one,
+    insert,
+    make_batch,
+    make_event,
+    make_plant,
+)
 from cucumber.core.tests.stock import intake_into_new_batch, log, make_staff
 from cucumber.core.tests.trail import LEFT_THE_COMPANY, NO_LONGER_USED, as_system
 from cucumber.events.models import Event
 from cucumber.events.reviews import review
 from cucumber.events.services import close, correct, split, void
 from cucumber.ids.issuing import issue_next_sku
+from cucumber.media.services import Recipe, save_version
 from cucumber.plants.lifecycle import Move, change_status
 from cucumber.plants.services import (
     NewPlant,
@@ -49,7 +60,13 @@ from cucumber.plants.services import (
 )
 from cucumber.plants.tests.conftest import FROM_FOR, a_change
 from cucumber.references.lists import ListName
-from cucumber.references.services import add_item, edit_label, switch_off, switch_on
+from cucumber.references.services import (
+    add_item,
+    add_named,
+    edit_label,
+    switch_off,
+    switch_on,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -112,6 +129,23 @@ def own_plant(who: User, stock: Stock) -> int:
     return make_plant(who.pk, full_name="Own plant")
 
 
+def own_batch(who: User, stock: Stock) -> int:
+    """A Nursery batch in jars `who` saved just now, written straight into the
+    table, so a person who may not save still has one inside the 10 minutes."""
+    return make_batch(stock.plant, who.pk)
+
+
+def others_lab_batch(who: User, stock: Stock) -> int:
+    """A batch another Tech put on a medium, so the staff table has their line."""
+    other = User.objects.get(username=OTHER_TECH)
+    return intake_into_new_batch(other, stock.plant, 5, location="lab", stage="P2")
+
+
+def another_s_figure(who: User, stock: Stock, _: int) -> object:
+    other = User.objects.get(username=OTHER_TECH)
+    return behind(who, By.STAFF, Period(None, None), str(other.pk), "plant")
+
+
 def own_entry(who: User, stock: Stock) -> int:
     """An entry `who` did and saved just now, written straight into the table,
     so a person who may not save still has one to try to undo."""
@@ -164,8 +198,15 @@ PROBES: dict[Permission, Probe] = {
     Permission.ENTER_FOR_OTHERS: Probe(
         entered_for_another, needs=(Permission.LOG_WORK,)
     ),
-    Permission.PLANT_LIFECYCLE: Probe(
+    Permission.PROMOTE_PLANT: Probe(
         lambda who, s, _: issue_next_sku(s.plant, "PHL", who)
+    ),
+    # A plant with no batch, so Retire is open on it.
+    Permission.PLANT_LIFECYCLE: Probe(
+        lambda who, s, own: change_status(
+            who, own, a_change(Move.RETIRE, "collection")
+        ),
+        prepare=own_plant,
     ),
     Permission.RECLASSIFY_GENUS: Probe(
         lambda who, s, _: reclassify_genus(who, s.plant, "ANT")
@@ -182,6 +223,31 @@ PROBES: dict[Permission, Probe] = {
         lambda who, s, own: correct_plant(who, own, PlantChanges(full_name="Own fix")),
         prepare=own_plant,
     ),
+    # U1.11 design §7: the stock batch is the Admin's, so only the row decides;
+    # an own batch is written straight into the table, saved just now.
+    Permission.CORRECT_BATCH_CONTAINER: Probe(
+        lambda who, s, _: change_container(
+            who, s.batch, ContainerChange("tray", None, "Wrong size", "jar")
+        )
+    ),
+    Permission.FIX_OWN_BATCH_CONTAINER: Probe(
+        lambda who, s, own: change_container(
+            who, own, ContainerChange("tray", None, "Wrong size", "jar")
+        ),
+        prepare=own_batch,
+    ),
+    # U5.1a design §7: reads. Another Tech's line, so only "everyone's" opens it.
+    Permission.VIEW_DASHBOARDS: Probe(
+        lambda who, s, _: metric_batches(who, By.PLANT, Period(None, None))
+    ),
+    Permission.VIEW_STAFF_CONTAMINATION: Probe(
+        another_s_figure, prepare=others_lab_batch
+    ),
+    Permission.VIEW_OWN_STAFF_CONTAMINATION: Probe(
+        lambda who, s, _: metric_batches(who, By.STAFF, Period(None, None))
+    ),
+    # U5.2 design §7: the availability detail checks `view_plants` itself.
+    Permission.VIEW_PLANTS: Probe(lambda who, s, _: sellable_detail(who, [s.plant])),
     Permission.MANAGE_USERS: Probe(
         lambda who, s, _: add_account(who, "Mali", "mali@example.com", Role.TECH)
     ),
@@ -189,6 +255,19 @@ PROBES: dict[Permission, Probe] = {
     Permission.EDIT_REFERENCE_LISTS: Probe(
         lambda who, s, _: edit_label(who, ListName.MEDIA_CODES, "M001", "Half MS")
     ),
+    # U3.4a design §7: a first recipe needs no component, only a base medium.
+    Permission.EDIT_MEDIA: Probe(
+        lambda who, s, _: save_version(
+            who, "M001", Recipe("MS", "", "", ()), reason="First", based_on=None
+        )
+    ),
+}
+
+READ_ROWS = {  # U5.1a: allowed means answered; nothing is ever written
+    Permission.VIEW_DASHBOARDS,
+    Permission.VIEW_STAFF_CONTAMINATION,
+    Permission.VIEW_OWN_STAFF_CONTAMINATION,
+    Permission.VIEW_PLANTS,  # U5.2
 }
 
 WRITTEN_TABLES = [
@@ -250,10 +329,15 @@ def test_each_person_may_do_exactly_what_their_row_allows(
     got = outcome(probe, who, stock, prepared)
 
     assert got == want
-    if want == SAVED:
+    if want == SAVED and row.permission not in READ_ROWS:
         assert written() != before, "allowed, yet nothing was written"
     else:
         assert written() == before
+
+
+ROW_OF = {move: Permission.PLANT_LIFECYCLE for move in Move} | {
+    Move.PROMOTE: Permission.PROMOTE_PLANT
+}
 
 
 def a_move(move: Move) -> Probe:
@@ -277,11 +361,8 @@ OTHER_WAYS_IN: dict[str, tuple[Permission, Probe]] = {
             )
         ),
     ),
-    # U1.2 design §9: each move is another way into PLANT_LIFECYCLE (AC11).
-    **{
-        f"change_status {move}": (Permission.PLANT_LIFECYCLE, a_move(move))
-        for move in Move
-    },
+    # U1.2 design §9: each move is another way into its row (AC11, D-42).
+    **{f"change_status {move}": (ROW_OF[move], a_move(move)) for move in Move},
     "split": (
         Permission.SPLIT_CLOSE_LOSS,
         Probe(lambda who, s, _: split(uuid.uuid4(), who, s.batch, 1, note="sold")),
@@ -322,6 +403,17 @@ OTHER_WAYS_IN: dict[str, tuple[Permission, Probe]] = {
     "add_item": (
         Permission.EDIT_REFERENCE_LISTS,
         Probe(lambda who, s, _: add_item(who, ListName.GENERA, "XYZ", "Xyzia")),
+    ),
+    # U3.4a design §4.3: a worker adds to the three media lists.
+    "add_item media code": (
+        Permission.EDIT_MEDIA,
+        Probe(lambda who, s, _: add_item(who, ListName.MEDIA_CODES, "M777", "New")),
+    ),
+    "add_named component": (
+        Permission.EDIT_MEDIA,
+        Probe(
+            lambda who, s, _: add_named(who, ListName("media_components"), "Kinetin")
+        ),
     ),
     "switch_off": (
         Permission.EDIT_REFERENCE_LISTS,

@@ -38,9 +38,6 @@ MESSAGES: dict[str, str] = {
         "The SKU's first 3 letters must match the plant's genus."
     ),
     "plant_source_required": gettext_noop("Choose where the plant came from."),
-    "plant_portfolio_needs_zoho_link": gettext_noop(
-        "Add the vendor and Zoho reference before this plant can join the Portfolio."
-    ),
     "plant_vendor_only_if_purchased": gettext_noop(
         "Vendor and Zoho reference apply only to purchased plants."
     ),
@@ -87,10 +84,6 @@ MESSAGES: dict[str, str] = {
     "plant_needs_source": gettext_noop(
         "This plant has no source: set it on the Correct page first."
     ),
-    "plant_needs_zoho_link": gettext_noop(
-        "This plant was bought: add its {missing} first,"
-        " from the Zoho link missing list."
-    ),
     "plant_has_open_batch": gettext_noop(
         "Batch {batch} is still open. Close or void it first."
     ),
@@ -110,6 +103,17 @@ MESSAGES: dict[str, str] = {
     "batch_count_unit_valid": gettext_noop("Choose what this batch counts."),
     "batch_estimate_vessel_only": gettext_noop(
         "Plants per vessel is only for batches counted in vessels, from 1 to 10,000."
+    ),
+    # U1.11 (design §9)
+    "batch_container_too_late": gettext_noop(
+        "The 10 minutes to change this have passed. Ask a Supervisor or the Admin."
+    ),
+    "batch_container_voided": gettext_noop(
+        "This batch is voided, so its container can't be changed."
+    ),
+    "batch_container_unchanged": gettext_noop("This batch is already in {container}."),
+    "batch_container_changed": gettext_noop(
+        "This batch was changed by someone else. Check again."
     ),
     "batch_seed_lot_unit": gettext_noop(
         "A seed lot at S0 counts in mg (weighed) or seeds (counted)."
@@ -147,6 +151,9 @@ MESSAGES: dict[str, str] = {
     ),
     "split_note_chars": gettext_noop(
         "This note has a hidden or control character. Remove it and try again."
+    ),
+    "note_reserved_start": gettext_noop(
+        "A note can't start with 'V2 '. That start is kept for imported history."
     ),
     "batch_still_has": gettext_noop(
         "This batch still has {count}. It can be closed only at 0."
@@ -339,6 +346,84 @@ MESSAGES: dict[str, str] = {
         "A sale channel code is small letters, digits and _, starting with a"
         " letter, e.g. shopify."
     ),
+    # U3.4a: a media item's key is made from its name (F7); this is the safety net.
+    "media_components_label_off": gettext_noop(
+        "That name is on the list but switched off. Ask an Admin to switch it on."
+    ),
+    "media_components_code_format": gettext_noop(
+        "A media item code is small letters, digits and _, starting with a letter."
+    ),
+    "media_units_label_off": gettext_noop(
+        "That name is on the list but switched off. Ask an Admin to switch it on."
+    ),
+    "media_units_code_format": gettext_noop(
+        "A media item code is small letters, digits and _, starting with a letter."
+    ),
+    # U3.4a design §6: the recipe rules.
+    "recipe_reason_missing": gettext_noop("Say why you are changing the recipe."),
+    "recipe_reason_too_long": gettext_noop(
+        "The reason is too long (500 characters at most)."
+    ),
+    "recipe_note_too_long": gettext_noop(
+        "The note is too long (1000 characters at most)."
+    ),
+    "recipe_base_too_long": gettext_noop(
+        "The base medium is too long (100 characters at most)."
+    ),
+    "recipe_text_chars": gettext_noop("That text has a character that can't be saved."),
+    "recipe_empty": gettext_noop("Add a base medium or at least one component."),
+    "recipe_too_many_lines": gettext_noop("A recipe can have 30 rows at most."),
+    "recipe_line_incomplete": gettext_noop(
+        "Each row needs a component, an amount and a unit."
+    ),
+    "recipe_amount_invalid": gettext_noop(
+        "The amount must be a number above 0 and up to 999,999, with up to 4 decimals."
+    ),
+    "recipe_component_repeated": gettext_noop(
+        "That component is listed twice. Use one row."
+    ),
+    "recipe_ph_invalid": gettext_noop(
+        "Target pH must be between 0 and 14, with one decimal."
+    ),
+    "recipe_item_off": gettext_noop(
+        "That component or unit is switched off. Pick another, or ask an Admin."
+    ),
+    "recipe_nothing_changed": gettext_noop(
+        "Nothing has changed from the current recipe. Nothing was saved."
+    ),
+    "recipe_changed_meanwhile": gettext_noop(
+        "Someone saved a new version while you were editing. Nothing was saved."
+        " Look at the new version, then change it again."
+    ),
+    "media_code_off": gettext_noop(
+        "That medium is switched off. Ask an Admin to switch it on first."
+    ),
+    # U3.4b design §6: the in-use date and comments.
+    "recipe_in_use_invalid": gettext_noop("Enter the date as day, month and year."),
+    "recipe_in_use_too_early": gettext_noop(
+        "The in-use date can be from {earliest} to today."
+    ),
+    "recipe_in_use_future": gettext_noop("The in-use date can't be after today."),
+    "media_recipe_versions_in_use_window": gettext_noop(
+        "The in-use date can be in the last 7 days, and not after today."
+    ),
+    "media_recipe_versions_in_use_order": gettext_noop(
+        "The in-use date can't be before the current version's date."
+    ),
+    "comment_blank": gettext_noop("Write something before posting."),
+    "comment_too_long": gettext_noop("A comment can be 2000 characters at most."),
+    "comment_text_chars": gettext_noop(
+        "That text has a character that can't be saved."
+    ),
+    "comment_too_fast": gettext_noop(
+        "You have posted a lot in the last minute. Wait a moment and try again."
+    ),
+    "comment_busy": gettext_noop(
+        "Someone is saving this recipe right now. Try again in a moment."
+    ),
+    "media_comments_body_valid": gettext_noop(
+        "A comment needs some text, 2000 characters at most."
+    ),
     "genera_name_unique": gettext_noop("Another genus already has that name."),
     "list_item_unknown": gettext_noop("That choice isn't on the list. Choose another."),
     "list_item_inactive": gettext_noop("That choice is switched off. Choose another."),
@@ -379,14 +464,22 @@ class Refused(Exception):
 
     `rule` is the §7.1 name. `event_ids` lists the events the refusal is
     about, when there are any (e.g. the later events that block a void).
+    `row` is the index of the recipe row it is about, when it is about one.
     """
 
-    def __init__(self, rule: str, message: str, event_ids: Sequence[int] = ()) -> None:
+    def __init__(
+        self,
+        rule: str,
+        message: str,
+        event_ids: Sequence[int] = (),
+        row: int | None = None,
+    ) -> None:
         # Only the message: a printed refusal never shows the rule name.
         super().__init__(message)
         self.rule = rule
         self.message = message
         self.event_ids = tuple(event_ids)
+        self.row = row
 
 
 class PageRefused(PermissionDenied):

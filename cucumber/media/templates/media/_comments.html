@@ -1,0 +1,20 @@
+{% load i18n %}{% comment %}
+  The medium page's comments (U3.4b §5.1), alone for htmx: the post box for
+  workers, the newest comments, and the link to all of them.
+{% endcomment %}
+<section id="comments" class="mt-6">
+  <h2 class="text-lg font-semibold">{% translate "Comments" %}</h2>
+  {% if "edit_media" in allowed %}
+  <form method="post" action="{% url 'medium_comment_new' medium.code %}" novalidate class="mt-2" hx-post="{% url 'medium_comment_new' medium.code %}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="#comments" hx-swap="outerHTML">
+    {% csrf_token %}
+    <div class="kit-field">
+      <label class="mb-1 block font-medium" for="id_body">{% translate "Write a comment" %}</label>
+      <textarea id="id_body" class="textarea w-full" name="body" rows="3" maxlength="{{ comment_max }}">{{ comment_body }}</textarea>
+      {% if comment_error %}<p class="kit-error mt-1 text-error" role="alert">{{ comment_error }}</p>{% endif %}
+    </div>
+    <div class="mt-2 flex justify-end"><button type="submit" class="btn btn-primary">{% translate "Post" %}</button></div>
+  </form>
+  {% endif %}
+  {% include "media/_comment_list.html" %}
+  {% if more_comments %}<p class="mt-2"><a class="link" href="{% url 'medium_comments' medium.code %}">{% blocktranslate with n=comment_total %}Show all {{ n }} comments{% endblocktranslate %}</a></p>{% endif %}
+</section>

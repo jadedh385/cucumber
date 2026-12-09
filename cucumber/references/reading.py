@@ -25,6 +25,8 @@ from cucumber.references.models import (
     Genus,
     Location,
     MediaCode,
+    MediaComponent,
+    MediaUnit,
     Reason,
     ReasonList,
     SaleChannel,
@@ -38,6 +40,8 @@ TABLES: dict[ListName, type[models.Model]] = {
     ListName.GENERA: Genus,
     ListName.CONTAINER_TYPES: ContainerType,
     ListName.SALE_CHANNELS: SaleChannel,
+    ListName.MEDIA_COMPONENTS: MediaComponent,
+    ListName.MEDIA_UNITS: MediaUnit,
 }
 FIXED: dict[ListName, type[models.TextChoices]] = {
     ListName.ACTIONS: Action,
@@ -162,6 +166,26 @@ def stage_at_or_after(code: str, than: str) -> bool:
     if place is None or than_place is None:
         return False
     return place >= than_place
+
+
+def stages_from(code: str) -> frozenset[str]:
+    """Every stage at or after `code` in the sort order (U5.2 F4).
+
+    The same answer as `stage_at_or_after`, for all stages at once: a reserved
+    stage is never in it; `list_item_unknown` for a code that is not a stage.
+    One query.
+    """
+    stages = all_items(ListName.STAGES)
+    if code not in stages:
+        raise refuse("list_item_unknown")
+    place = stages[code].sort_order
+    if place is None:
+        return frozenset()
+    return frozenset(
+        each.code
+        for each in stages.values()
+        if each.sort_order is not None and each.sort_order >= place
+    )
 
 
 def needs_medium(location_code: str, stage_code: str | None) -> bool:

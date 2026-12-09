@@ -5,6 +5,7 @@ and the batches that are empty but still open.
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -14,6 +15,7 @@ from django.db.models import Max, OuterRef, Subquery
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.refusals import refuse
 from cucumber.events.models import Action, Event
+from cucumber.events.projection import current_medium
 from cucumber.events.services import NewBatch, NewEvent, Saved, save_operation
 from cucumber.events.writing import checked_free_note
 from cucumber.ids.issuing import lock_plants
@@ -41,17 +43,22 @@ class Start:
     note: str = ""  # the V.2 import's repeat key and history; no page sets it (U1.10a)
 
 
+def check_estimate(count_unit: str, plants_per_vessel: int | None) -> None:
+    """An estimate is for a vessel batch only, 1 to 10 000 (U1.3, U1.11 F6)."""
+    if plants_per_vessel is not None and (
+        count_unit != CountUnit.VESSEL
+        or not 1 <= plants_per_vessel <= PLANTS_PER_VESSEL_MAX
+    ):
+        raise refuse("batch_estimate_vessel_only")
+
+
 def check_start(start: Start) -> None:
     """The plain rules, before any write (§4.1); the database checks back them."""
     if not 1 <= start.qty <= START_QTY_MAX:
         raise refuse("start_qty_range")
     if start.count_unit not in CountUnit.values:
         raise refuse("batch_count_unit_valid")
-    if start.plants_per_vessel is not None and (
-        start.count_unit != CountUnit.VESSEL
-        or not 1 <= start.plants_per_vessel <= PLANTS_PER_VESSEL_MAX
-    ):
-        raise refuse("batch_estimate_vessel_only")
+    check_estimate(start.count_unit, start.plants_per_vessel)
     if start.stage_code == SEED_STAGE and start.count_unit not in (
         CountUnit.MG,
         CountUnit.SEED,
@@ -116,6 +123,34 @@ def check_start_reads(start: Start, plant_status: str | None) -> None:
     # a batch at all and are refused in their own words by `take_new_batches`.
     if is_blank_nursery and plant_status == PlantStatus.PORTFOLIO:
         raise refuse("batch_blank_stage_collection_only")
+
+
+# Their units leave the parent as they are, so with no medium of their own
+# they are on the parent's.
+ON_PARENTS_MEDIUM = (BatchOrigin.SPLIT, BatchOrigin.QUARANTINE)
+
+
+def media_of(batches: Iterable[Batch]) -> dict[int, str | None]:
+    """Each batch's medium code by batch id, else None; a Split or Quarantine
+    batch with none of its own has its parent's, however far up that is.
+
+    Two queries per step up the parents, however many batches are asked for.
+    """
+    media: dict[int, str | None] = {}
+    looking_at = {batch.pk: batch for batch in batches}  # asked id -> batch read
+    while looking_at:
+        events = Event.objects.effective_events_of(
+            {batch.pk for batch in looking_at.values()}
+        )
+        inheriting: dict[int, int] = {}  # asked id -> parent to read next
+        for asked, batch in looking_at.items():
+            media[asked] = current_medium(events.get(batch.pk, []))
+            parent = batch.parent_batch_id
+            if not media[asked] and batch.origin in ON_PARENTS_MEDIUM and parent:
+                inheriting[asked] = parent
+        parents = Batch.objects.in_bulk(set(inheriting.values()))
+        looking_at = {asked: parents[pk] for asked, pk in inheriting.items()}
+    return media
 
 
 @dataclass(frozen=True)

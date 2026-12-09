@@ -1,8 +1,10 @@
 """U1.2 AC1–AC4, AC13, AC16, design §4.2 steps 7–10, §4.3: Promote and its SKU.
+U1.12 AC1, AC5: a bought plant joins the Portfolio without a Zoho link.
 
 `next_sku` reads the genus's next number without a lock or an insert; the
 page shows `preview_sku`; `change_status` issues the SKU only for a plant
-that has none (AC3). A purchase needs its vendor and Zoho reference (AC4).
+that has none (AC3). A bought plant is promoted with or without its link
+(U1.12 AC1, AC5).
 (A database rule the service didn't foresee: test_status_race.py, AC13.)
 
 Contracts G2 fixed: `next_sku(genus_code) -> str` lives in `ids.issuing`;
@@ -17,11 +19,11 @@ from cucumber.core.tests.trail import audit_mark, only_row
 from cucumber.ids.issuing import next_sku
 from cucumber.plants.lifecycle import Move, change_status, preview_sku
 from cucumber.plants.models import Plant, Sku
+from cucumber.plants.services import zoho_link_missing
 from cucumber.plants.tests.conftest import (
     a_change,
     history_of,
     plant_in,
-    refusal_of,
     status_of,
 )
 
@@ -153,18 +155,21 @@ def test_a_note_posted_with_a_promote_is_ignored(admin: User, user: int) -> None
     assert history_of(plant)[0].reason is None
 
 
-# --------------------------------------------------------- purchases (AC4)
+# ------------------------------------------- purchases (AC4; U1.12 AC1, AC5)
+@pytest.mark.parametrize("who", ["admin", "supervisor"])
 @pytest.mark.parametrize(
-    ("vendor", "zoho_ref", "missing"),
-    [
-        (False, "ZR-77", "vendor"),
-        (True, None, "Zoho reference"),
-        (False, None, "vendor and Zoho reference"),
-    ],
+    ("vendor", "zoho_ref"),
+    [(False, "ZR-77"), (True, None), (False, None)],
+    ids=["only a reference", "only a vendor", "no link"],
 )
-def test_ac4_a_purchase_without_its_link_is_refused_naming_what_is_missing(
-    admin: User, user: int, vendor: bool, zoho_ref: str | None, missing: str
+def test_u1_12_ac1_a_purchase_without_its_link_is_promoted(
+    request: pytest.FixtureRequest,
+    user: int,
+    who: str,
+    vendor: bool,
+    zoho_ref: str | None,
 ) -> None:
+    person: User = request.getfixturevalue(who)
     plant = plant_in(
         "collection",
         user,
@@ -173,16 +178,22 @@ def test_ac4_a_purchase_without_its_link_is_refused_naming_what_is_missing(
         zoho_ref=zoho_ref,
     )
 
-    got = refusal_of(lambda: change_status(admin, plant, PROMOTE))
+    outcome = change_status(person, plant, PROMOTE)
 
-    assert (got.rule, got.message) == (
-        "plant_needs_zoho_link",
-        f"This plant was bought: add its {missing} first,"
-        " from the Zoho link missing list.",
-    )
-    assert status_of(plant) == ("collection", None)
-    assert sku_count() == 0
-    assert history_of(plant) == []
+    assert outcome.sku_issued is not None
+    assert status_of(plant) == ("portfolio", outcome.sku_issued)
+    assert len(history_of(plant)) == 1
+    assert sku_count() == 1
+
+
+def test_u1_12_ac5_a_promoted_purchase_stays_on_the_zoho_link_missing_list(
+    admin: User, user: int
+) -> None:
+    plant = plant_in("collection", user, source="purchase")
+
+    change_status(admin, plant, PROMOTE)
+
+    assert plant in {p.pk for p in zoho_link_missing()}
 
 
 def test_ac4_a_linked_purchase_is_promoted(admin: User, user: int) -> None:

@@ -1,0 +1,92 @@
+{% load i18n %}{% comment %}
+  The edit form, alone: the edit page includes it, and a refused htmx save
+  answers with it (422). The first button is "Add 3 more rows", so Enter in a
+  text box never saves (F9). Every field is labelled and no state is shown by
+  colour alone. Reason, base medium, pH and note errors show under the field;
+  the rest show at the top, a row error naming its row, and htmx scrolls to
+  them.
+{% endcomment %}
+<form method="post" action="{% url 'medium_edit' medium.code %}" novalidate hx-post="{% url 'medium_edit' medium.code %}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="this" hx-swap="outerHTML">
+  {% csrf_token %}
+  <input type="hidden" name="based_on" value="{{ posted.based_on }}">
+  <input type="hidden" name="shown" value="{{ posted.shown }}">
+
+  {% if top_errors %}<div class="alert alert-error mb-4" role="alert">{% for message in top_errors %}<p>{{ message }}</p>{% endfor %}{% if latest_url %}<p><a class="link" href="{{ latest_url }}">{% translate "Open the newest version" %}</a></p>{% endif %}</div>{% endif %}
+
+  <div class="kit-field mb-4">
+    <label class="mb-1 block font-medium" for="id_base_medium">{% translate "Base medium" %}</label>
+    <input id="id_base_medium" class="input w-full" type="text" name="base_medium" maxlength="100" value="{{ posted.base_medium }}">
+  </div>
+  <div class="kit-field mb-4">
+    <label class="mb-1 block font-medium" for="id_target_ph">{% translate "Target pH" %}</label>
+    <input id="id_target_ph" class="input w-full" type="text" inputmode="decimal" name="target_ph" value="{{ posted.target_ph }}">
+    {% if errors.target_ph %}<p class="kit-error mt-1 text-error">{{ errors.target_ph }}</p>{% endif %}
+  </div>
+  <div class="kit-field mb-4">
+    <label class="mb-1 block font-medium" for="id_note">{% translate "Note" %}</label>
+    <textarea id="id_note" class="textarea w-full" name="note" rows="2" maxlength="1000">{{ posted.note }}</textarea>
+    {% if errors.note %}<p class="kit-error mt-1 text-error">{{ errors.note }}</p>{% endif %}
+  </div>
+
+  <fieldset class="mb-4">
+    <legend class="mb-2 font-medium">{% translate "Rows" %}</legend>
+    {% for row in rows %}
+    <div class="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <p class="text-sm font-medium sm:col-span-3">{% blocktranslate with n=row.number %}Row {{ n }}{% endblocktranslate %}</p>
+      <div>
+        <label class="mb-1 block text-sm" for="id_row_{{ row.index }}_component">{% translate "Component" %}</label>
+        <select id="id_row_{{ row.index }}_component" class="select w-full" name="row_{{ row.index }}_component">{% for option in row.component_options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label class="mb-1 block text-sm" for="id_row_{{ row.index }}_amount">{% translate "Amount" %}</label>
+        <input id="id_row_{{ row.index }}_amount" class="input w-full" type="text" inputmode="decimal" name="row_{{ row.index }}_amount" value="{{ row.amount }}">
+      </div>
+      <div>
+        <label class="mb-1 block text-sm" for="id_row_{{ row.index }}_unit">{% translate "Unit" %}</label>
+        <select id="id_row_{{ row.index }}_unit" class="select w-full" name="row_{{ row.index }}_unit">{% for option in row.unit_options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    {% endfor %}
+    <button type="submit" name="button" value="more_rows" class="btn btn-outline">{% translate "Add 3 more rows" %}</button>
+  </fieldset>
+
+  <div class="kit-field mb-4">
+    <label class="mb-1 block font-medium" for="id_new_component">{% translate "Not in the list? New component" %}</label>
+    <div class="flex gap-2">
+      <input id="id_new_component" class="input flex-1" type="text" name="new_component" maxlength="100" value="{{ posted.new_component }}">
+      <button type="submit" name="button" value="add_component" class="btn btn-outline">{% translate "Add component" %}</button>
+    </div>
+    {% if errors.new_component %}<p class="kit-error mt-1 text-error">{{ errors.new_component }}</p>{% endif %}
+  </div>
+  <div class="kit-field mb-4">
+    <label class="mb-1 block font-medium" for="id_new_unit">{% translate "New unit" %}</label>
+    <div class="flex gap-2">
+      <input id="id_new_unit" class="input flex-1" type="text" name="new_unit" maxlength="100" value="{{ posted.new_unit }}">
+      <button type="submit" name="button" value="add_unit" class="btn btn-outline">{% translate "Add unit" %}</button>
+    </div>
+    {% if errors.new_unit %}<p class="kit-error mt-1 text-error">{{ errors.new_unit }}</p>{% endif %}
+  </div>
+
+  <div class="kit-field mb-4">
+    {% if in_use %}
+    <label class="mb-1 block font-medium" for="id_in_use_from">{% translate "In use from" %}</label>
+    <input type="hidden" name="in_use_default" value="{{ in_use.default }}">
+    <input id="id_in_use_from" class="input w-full" type="date" name="in_use_from" value="{{ in_use.value }}" min="{{ in_use.min }}" max="{{ in_use.max }}" aria-describedby="in_use_help">
+    <p id="in_use_help" class="mt-1 text-sm text-base-content/70">{% blocktranslate with date=in_use.earliest %}Any day from {{ date }} to today. A saved date can't be changed: save a new version with the right date.{% endblocktranslate %}</p>
+    {% else %}
+    <p><span class="font-medium">{% translate "In use from" %}</span> · {% translate "today: first version" %}</p>
+    {% endif %}
+    {% if errors.in_use_from %}<p class="kit-error mt-1 text-error">{{ errors.in_use_from }}</p>{% endif %}
+  </div>
+
+  <div class="kit-field mb-4">
+    <label class="mb-1 block font-medium" for="id_reason">{% translate "Why are you changing it? (required)" %}</label>
+    <input id="id_reason" class="input w-full" type="text" name="reason" maxlength="500" value="{{ posted.reason }}">
+    {% if errors.reason %}<p class="kit-error mt-1 text-error">{{ errors.reason }}</p>{% endif %}
+  </div>
+
+  <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
+    <a class="btn btn-ghost" href="{{ base_url }}">{% translate "Cancel" %}</a>
+    <button type="submit" name="button" value="save" class="btn btn-primary">{% translate "Save new version" %}</button>
+  </div>
+</form>

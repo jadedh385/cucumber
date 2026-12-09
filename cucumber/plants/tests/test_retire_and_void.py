@@ -192,16 +192,15 @@ def test_s4_4_without_history_it_comes_back_by_its_source(
     assert bring_back(admin, plant) == back_to
 
 
-def test_ac8_a_purchase_can_t_come_back_to_portfolio_without_its_link(
+def test_u1_12_ac2_a_purchase_comes_back_to_portfolio_without_its_link(
     admin: User, user: int
 ) -> None:
     plant = plant_in("retired", user, sku="PHL004", source="purchase")
     moved_before(plant, "portfolio", "retired", admin, minutes_ago=60)
 
-    with refused("plant_needs_zoho_link"):
-        change_status(admin, plant, a_change(Move.BRING_BACK, "retired"))
+    change_status(admin, plant, a_change(Move.BRING_BACK, "retired"))
 
-    assert status_of(plant) == ("retired", "PHL004")
+    assert status_of(plant) == ("portfolio", "PHL004")
 
 
 def test_g4_bring_back_refuses_a_plant_whose_source_was_cleared(
@@ -393,11 +392,6 @@ def test_ac16_void_s_trail_row_has_the_reason_code(admin: User, user: int) -> No
             "plant_needs_intake",
             "A Candidate becomes Collection at its first Intake."
             " It can't be promoted before that.",
-        ),
-        (
-            "plant_needs_zoho_link",
-            "This plant was bought: add its {missing} first,"
-            " from the Zoho link missing list.",
         ),
         (
             "plant_has_open_batch",

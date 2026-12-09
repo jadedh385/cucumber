@@ -26,7 +26,7 @@ from cucumber.core.tests.rows import (
 from cucumber.core.tests.stock import restore_reference_rows
 from cucumber.core.tests.trail import as_system, system_id
 from cucumber.references.lists import ListName
-from cucumber.references.tests.support import SEEDED, label_column
+from cucumber.references.tests.support import SEEDED, label_column, seed_media_lists
 from cucumber.references.tests.test_label_rules import is_hidden
 from cucumber.references.tests.test_list_rules_in_the_database import as_app
 from cucumber.references.tests.test_reference_migrations import (
@@ -53,6 +53,8 @@ RESTORED = {
     "genera": "PHL",
     "container_types": "magenta_box",
     "sale_channels": "shopify",
+    "media_components": "cmp_seed",
+    "media_units": "unit_seed",
 }
 
 
@@ -131,6 +133,7 @@ def test_a_case_only_clash_is_refused_by_the_unique_index(table: str) -> None:
 @pytest.mark.django_db(transaction=True)
 def test_the_app_user_is_refused_by_name_on_every_list(app_db: AppConnection) -> None:
     restore_reference_rows()  # an earlier committing test's flush emptied the lists
+    seed_media_lists()  # U3.4a: no migration loads them
     ended = {
         table: as_app(
             app_db,

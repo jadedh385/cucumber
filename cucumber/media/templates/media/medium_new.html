@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Add a medium (U3.4a D-36): a code and a label. A code is never changed or
+  deleted. Saving opens the medium's page.
+{% endcomment %}
+{% block title %}{% translate "Add a medium" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'media' %}">← {% translate "Media" %}</a></p>
+<h1 class="text-2xl font-semibold">{% translate "Add a medium" %}</h1>
+<p class="mb-4 text-base-content/70">{% translate "A code is never changed or deleted." %}</p>
+{% include "kit/form.html" with form=form action=request.path save=_("Add") %}
+{% endblock %}

@@ -42,6 +42,7 @@ class Permission(StrEnum):
     VOID_OR_CORRECT = "void_or_correct"
     REVIEW_VOIDS = "review_voids"
     ENTER_FOR_OTHERS = "enter_for_others"
+    PROMOTE_PLANT = "promote_plant"
     PLANT_LIFECYCLE = "plant_lifecycle"
     RECLASSIFY_GENUS = "reclassify_genus"
     # U1.1 design §12
@@ -49,11 +50,20 @@ class Permission(StrEnum):
     EDIT_PLANT_NOTES = "edit_plant_notes"
     CORRECT_PLANT_NAME = "correct_plant_name"
     FIX_OWN_PLANT = "fix_own_plant"
+    # U1.11 design §7
+    CORRECT_BATCH_CONTAINER = "correct_batch_container"
+    FIX_OWN_BATCH_CONTAINER = "fix_own_batch_container"
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
+    # U3.4a design §7
+    EDIT_MEDIA = "edit_media"
+    VIEW_MEDIA = "view_media"
     SEE_ZOHO_REFS = "see_zoho_refs"
     SEE_EMPTY_BATCHES = "see_empty_batches"  # U1.3 design §9
     VIEW_DASHBOARDS = "view_dashboards"
+    # U5.1a design §7
+    VIEW_STAFF_CONTAMINATION = "view_staff_contamination"
+    VIEW_OWN_STAFF_CONTAMINATION = "view_own_staff_contamination"
     MANAGE_USERS = "manage_users"
     OWN_ACCOUNT = "own_account"
 
@@ -141,8 +151,14 @@ MATRIX: tuple[Row, ...] = (
         built=Built.BOTH,
     ),
     Row(
+        Permission.PROMOTE_PLANT,
+        "Promote a plant to the Portfolio, assign its SKU",
+        REVIEWERS,
+        built=Built.BOTH,
+    ),
+    Row(
         Permission.PLANT_LIFECYCLE,
-        "Promote / demote / retire / bring back / void a plant, assign SKU",
+        "Demote / retire / bring back / void a plant",
         ADMIN_ONLY,
         built=Built.BOTH,
     ),
@@ -152,9 +168,7 @@ MATRIX: tuple[Row, ...] = (
         ADMIN_ONLY,
         built=Built.SERVICES,
     ),
-    Row(
-        Permission.VIEW_PLANTS, "View and search plants", EVERY_ROLE, built=Built.PAGES
-    ),
+    Row(Permission.VIEW_PLANTS, "View and search plants", EVERY_ROLE, built=Built.BOTH),
     Row(
         Permission.EDIT_PLANT_NOTES,
         "Change a plant's notes, source note and source",
@@ -175,6 +189,19 @@ MATRIX: tuple[Row, ...] = (
         built=Built.SERVICES,
     ),
     Row(
+        Permission.CORRECT_BATCH_CONTAINER,
+        "Change any batch's container type, any time",
+        REVIEWERS,
+        built=Built.SERVICES,
+    ),
+    Row(
+        Permission.FIX_OWN_BATCH_CONTAINER,
+        "Change the container of a batch they saved, within 10 minutes",
+        WORKERS,
+        narrowed_by="batch_container_too_late",
+        built=Built.BOTH,
+    ),
+    Row(
         Permission.ZOHO_LINK,
         "Complete the Zoho link (vendor, zoho_ref)",
         ADMIN_ONLY,
@@ -185,6 +212,16 @@ MATRIX: tuple[Row, ...] = (
         ADMIN_ONLY,
         built=Built.SERVICES,
     ),
+    Row(
+        Permission.EDIT_MEDIA,
+        (
+            "Edit media recipes and their in-use dates; add media codes, components"
+            " and units; post comments"
+        ),
+        WORKERS,
+        built=Built.BOTH,
+    ),
+    Row(Permission.VIEW_MEDIA, "View media and recipes", EVERY_ROLE, built=Built.PAGES),
     Row(
         Permission.SEE_ZOHO_REFS,
         "See Zoho references",
@@ -197,7 +234,19 @@ MATRIX: tuple[Row, ...] = (
         REVIEWERS,
         built=Built.PAGES,
     ),
-    Row(Permission.VIEW_DASHBOARDS, "View dashboards", EVERY_ROLE),
+    Row(Permission.VIEW_DASHBOARDS, "View dashboards", EVERY_ROLE, built=Built.BOTH),
+    Row(
+        Permission.VIEW_STAFF_CONTAMINATION,
+        "See contamination figures for every staff member",
+        REVIEWERS,
+        built=Built.SERVICES,
+    ),
+    Row(
+        Permission.VIEW_OWN_STAFF_CONTAMINATION,
+        "See their own contamination figure",
+        WORKERS,
+        built=Built.SERVICES,
+    ),
     Row(
         Permission.MANAGE_USERS,
         "Manage users and give roles",

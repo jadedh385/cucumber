@@ -16,9 +16,17 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
-from cucumber.batches.services import EmptyBatch
+from cucumber.batches.services import EmptyBatch, media_of
 from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
-from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
+from cucumber.core.kit import (
+    Column,
+    Detail,
+    Empty,
+    Fact,
+    Row,
+    Table,
+    item_text,
+)
 from cucumber.core.refusals import Refused, refuse
 from cucumber.events.entries import LogEntry, Outcome
 from cucumber.events.models import Action, Event, EventReview
@@ -26,7 +34,9 @@ from cucumber.events.projection import count_differences
 from cucumber.ids.formats import batch_full_name, batch_short_name, plant_id
 from cucumber.plants.models import Plant, PlantStatus
 from cucumber.references.fixed import count_words
+from cucumber.references.lists import ListName
 from cucumber.references.models import Stage
+from cucumber.references.reading import Item, item
 
 WHEN_FORMAT = "%Y-%m-%d %H:%M"
 NOON = time(12)
@@ -57,7 +67,7 @@ def occurred_at(day: date) -> datetime | None:
     return datetime.combine(day, NOON, tzinfo=BANGKOK)
 
 
-def stage_text(stage: Stage | None) -> str:
+def stage_text(stage: Stage | Item | None) -> str:
     if stage is None:
         return "—"
     return stage.code if stage.label == stage.code else f"{stage.code} · {stage.label}"
@@ -109,6 +119,21 @@ def status_text(batch: Batch) -> str:
 # ------------------------------------------------------------- the batch page
 
 
+def medium_fact(batch: Batch) -> Fact:
+    """`M009 · Banana mix`, the code linked to its recipe page; `—` with none."""
+    code = media_of([batch])[batch.pk]
+    medium = item(ListName.MEDIA_CODES, code) if code else None
+    if medium is None:
+        return Fact(_("Medium"), "—")
+    words = item_text(ListName.MEDIA_CODES, medium, medium.code)
+    return Fact(
+        _("Medium"),
+        medium.code,
+        href=reverse("medium", args=[medium.code]),
+        after=words.removeprefix(medium.code),
+    )
+
+
 def batch_facts(batch: Batch) -> Detail:
     """Title and the plain facts; links to the plant, parent and children are
     drawn by the template."""
@@ -116,6 +141,7 @@ def batch_facts(batch: Batch) -> Detail:
         Fact(_("Plant"), f"{batch.plant.genus.name} {batch.plant.full_name}"),
         Fact(_("Location"), batch.location.label),
         Fact(_("Stage"), stage_text(batch.stage)),
+        medium_fact(batch),
         Fact(_("Counts"), count_text(batch)),
         Fact(_("Container type"), batch.container_type.label),
         *(
@@ -131,7 +157,8 @@ def batch_facts(batch: Batch) -> Detail:
         Fact(_("Status"), status_text(batch)),
         Fact(
             _("Started by"),
-            f"{who_text(batch.created_by)}, {when_text(batch.created_at)}",
+            f"{who_text(batch.created_by)},",
+            moment=when_text(batch.created_at),
         ),
         *([Fact(_("Closed"), when_text(batch.closed_at))] if batch.closed_at else []),
     ]
@@ -446,10 +473,12 @@ def plant_batches(plant: Plant, *, open_only: bool = False) -> Table:
     ordered = sorted(
         found, key=lambda b: (STATUS_ORDER[BatchStatus(b.status)], b.plant_seq)
     )
+    media = media_of(ordered)
     columns = (
         Column(_("Batch"), is_main=True),
         Column(_("Location")),
         Column(_("Stage")),
+        Column(_("Medium")),
         Column(_("Count")),
         Column(_("Status")),
     )
@@ -459,6 +488,7 @@ def plant_batches(plant: Plant, *, open_only: bool = False) -> Table:
                 name_of(batch),
                 batch.location.label,
                 stage_text(batch.stage),
+                media[batch.pk] or "—",
                 count_text(batch),
                 status_text(batch),
             ),

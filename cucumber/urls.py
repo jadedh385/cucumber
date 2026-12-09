@@ -6,13 +6,16 @@ from django.urls import path, register_converter
 from cucumber.accounts import views as accounts
 from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
+from cucumber.batches import container_views as containers
 from cucumber.batches import count_views as counts
 from cucumber.batches import fix_views as fixes
+from cucumber.batches import media_results, metrics_views
 from cucumber.batches import move_views as moves
 from cucumber.batches import review_views as reviews
 from cucumber.batches import subculture_views as subcultures
 from cucumber.batches import views as batches
 from cucumber.core.views import health, practice
+from cucumber.media import views as media
 from cucumber.plants import views as plants
 from cucumber.plants.converters import MoveConverter
 from cucumber.references import views as references
@@ -97,6 +100,11 @@ urlpatterns = [
     path(
         "batches/<int:batch_id>/transfer/", moves.batch_transfer, name="batch_transfer"
     ),
+    path(
+        "batches/<int:batch_id>/container/",
+        containers.batch_container,
+        name="batch_container",
+    ),
     path("batches/<int:batch_id>/close/", batches.batch_close, name="batch_close"),
     path("batches/<int:batch_id>/reopen/", batches.batch_reopen, name="batch_reopen"),
     path("events/<int:event_id>/", fixes.event, name="event"),
@@ -148,4 +156,35 @@ urlpatterns = [
         references.list_item_on,
         name="list_item_on",
     ),
+    # U3.4a §5: media recipes. `new/` before `<code>/`, so it is not a code.
+    path("media/", media.index, name="media"),
+    path("media/new/", media.medium_new, name="medium_new"),
+    path("media/<str:code>/", media.medium, name="medium"),
+    path(
+        "media/<str:code>/v/<int:version_no>/",
+        media.medium_version,
+        name="medium_version",
+    ),
+    path("media/<str:code>/compare/", media.medium_compare, name="medium_compare"),
+    path("media/<str:code>/edit/", media.medium_edit, name="medium_edit"),
+    # U3.4b §5: comments, and the results (in `batches`, design F15).
+    path("media/<str:code>/comments/", media.medium_comments, name="medium_comments"),
+    path(
+        "media/<str:code>/comments/new/",
+        media.medium_comment_new,
+        name="medium_comment_new",
+    ),
+    path(
+        "media/<str:code>/results/",
+        media_results.medium_results,
+        name="medium_results",
+    ),
+    path(
+        "media/<str:code>/results/batches/",
+        media_results.medium_results_batches,
+        name="medium_results_batches",
+    ),
+    # U5.1a §5: Metrics.
+    path("metrics/", metrics_views.metrics, name="metrics"),
+    path("metrics/batches/", metrics_views.metrics_batches, name="metrics_batches"),
 ]

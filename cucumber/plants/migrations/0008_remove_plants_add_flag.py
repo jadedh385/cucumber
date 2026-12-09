@@ -26,6 +26,6 @@ def remove_flag(apps: Apps, schema_editor: BaseDatabaseSchemaEditor | None) -> N
 
 
 class Migration(migrations.Migration):
-    dependencies = [("plants", "0006_source_rule")]
+    dependencies = [("plants", "0007_purchase_link_rule")]
 
     operations = [migrations.RunPython(remove_flag, migrations.RunPython.noop)]

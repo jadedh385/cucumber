@@ -55,8 +55,15 @@ class Table:
 
 @dataclass(frozen=True)
 class Fact:
+    """With an `href`, `value` is a link and `after` follows it as plain text.
+    `moment`, a date and time, follows a space and is never split over lines.
+    """
+
     label: str
     value: str
+    href: str = ""
+    after: str = ""
+    moment: str = ""
 
 
 @dataclass(frozen=True)

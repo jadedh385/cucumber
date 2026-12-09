@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Change a recipe (U3.4a §5.2, F9): the one edit form. It saves a new version,
+  or adds a component or unit by name, or adds rows, and keeps what was typed.
+{% endcomment %}
+{% block title %}{{ medium.code }} · {% translate "Change recipe" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'medium' medium.code %}">← {{ medium.code }} · {{ medium.label }}</a></p>
+<h1 class="text-2xl font-semibold">{% translate "Change recipe" %}{% if current_version %} · {% blocktranslate with n=current_version %}from version {{ n }}{% endblocktranslate %}{% endif %}</h1>
+{% include "media/_edit_form.html" %}
+{% endblock %}

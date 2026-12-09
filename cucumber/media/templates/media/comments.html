@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Every comment on a medium (U3.4b §5, AC12), newest first, 50 a page.
+{% endcomment %}
+{% block title %}{{ medium.code }} · {% translate "Comments" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{% url 'medium' medium.code %}">← {{ medium.code }} · {{ medium.label }}</a></p>
+<h1 class="text-2xl font-semibold">{{ medium.code }} · {% translate "Comments" %}</h1>
+{% include "media/_comment_list.html" %}
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% else %}<span></span>{% endif %}
+  <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="btn" href="?page={{ page.next_page_number }}">{% translate "Next" %}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

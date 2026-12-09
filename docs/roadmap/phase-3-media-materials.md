@@ -34,9 +34,9 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 - **Scope:** store `zoho_ref` on plants with `source = Purchase`; Owner-only visibility.
   **No amounts stored.**
 - **Acceptance:** Purchase without vendor or `zoho_ref` is accepted and listed on
-  "Zoho link missing"; promotion to Portfolio is refused until both are set
+  "Zoho link missing"; promotion to Portfolio no longer waits for them (U1.12)
   (U0.2 Q2); non-Owner never sees `zoho_ref` in UI or API.
-- **From U1.2 G0 (2026-11-06):** linking a vendor and Zoho reference to a plant whose source is not `Purchase` switches it to `Purchase` in the same step. The database refuses a `Portfolio` Purchase plant without both, so this cannot be two steps. Plants marked `Unknown` or `Gift` can be promoted in U1.2 with no link.
+- **From U1.2 G0 (2026-11-06):** linking a vendor and Zoho reference to a plant whose source is not `Purchase` switches it to `Purchase` in the same step. U1.12 dropped the database rule that refused a `Portfolio` Purchase plant without both, so this is no longer forced; U1.9 settles it at its G0. Plants marked `Unknown` or `Gift` can be promoted in U1.2 with no link.
 - **G0 to settle:** convention when one Zoho expense covers several plants
   (several `PLT-` IDs in the reference field, or one per line item).
 - **Gate focus:** G4 security review on field-level permission.
@@ -52,17 +52,29 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
   can't exceed stock; no cost fields.
 - **Gate focus:** G2 expiry and stock-guard tests.
 
-### U3.4 · Media formulation templates
-- **Size:** M · **Deps:** U0.9, U3.3
+### U3.4a · Media formulation: recipes and versions
+- **Size:** M · **Deps:** U0.6, U0.7, U0.9 · **Decisions:** D-35, D-36, D-37, D-38, D-39
 - **Source:** deck 02 "Media Formulations" (tier 1)
-- **Scope:** versioned templates for each media code: basal, PGRs, vitamins, other
-  components with amounts; target pH. Editing creates a new version.
-- **Acceptance:** existing codes `M001–M004, G001, G002, R001` each get a template;
-  old versions stay readable.
-- **Gate focus:** G5 Owner enters the real recipes.
+- **Scope:** each media code gets a recipe: a list of components, each with an amount
+  and unit; base medium; optional target pH; a free note. Editing writes a new numbered
+  version; old versions stay readable and can be compared. Tech, Supervisor and Admin edit
+  recipes and add components and units (lists start empty); Admin alone switches
+  codes off. No starting data is loaded.
+- **Acceptance:** no existing code, label or on/off state changes; every change is audited.
+- **Gate focus:** G2 version and permission tests (Read only refused).
+- **Unit files:** [spec (G0 signed off 2026-11-23)](units/u3.4-spec.md)
+
+### U3.4b · Media formulation: comments and results
+- **Size:** M · **Deps:** U3.4a · **Decisions:** D-40, D-41; D-24 (U5.1) for multiplication
+- **Scope:** an "in use from" date on every version (AC19; a code's first version takes
+  its save date). Append-only comments on a medium, tied to the version current when posted.
+  Contamination % per recipe version over its life, shown only from 5 batches, with stage
+  as a filter. Multiplication waits for U5.1.
+- **Gate focus:** G2 append-only tests; every figure traceable to its batches.
+- **Unit files:** [spec (G0 signed off 2026-11-23)](units/u3.4-spec.md) · [design (G1)](units/u3.4b-design.md)
 
 ### U3.5 · Media batch preparation
-- **Size:** L · **Deps:** U3.3, U3.4, U1.4 · **Decisions:** D-12
+- **Size:** L · **Deps:** U3.3, U3.4a, U1.4 · **Decisions:** D-12
 - **Source:** deck 02 "batch preparation logs" (tier 2)
 - **Scope:** prep log from a template: volume, lots consumed, measured pH, date,
   staff. Creates a prepared-media lot that subculture events can reference.

@@ -24,7 +24,7 @@ pytestmark = pytest.mark.django_db
 
 # Sort order, then the reserved stages (no place in the order) by code.
 STAGE_ORDER = ["S0", "P0", "P1", "P2", "A1", "P4", "C0", "P3", "T1"]
-MEDIA_ORDER = ["G001", "G002", "M001", "M002", "M003", "M004", "R001"]
+MEDIA_CODES_ORDER = ["G001", "G002", "M001", "M002", "M003", "M004", "R001"]
 CONTAINER_LABEL_ORDER = [
     "flask_250ml",
     "pot_4in",
@@ -67,7 +67,7 @@ def reason_switched_off(code: str) -> None:
     ("name", "order"),
     [
         (ListName.STAGES, STAGE_ORDER),
-        (ListName.MEDIA_CODES, MEDIA_ORDER),
+        (ListName.MEDIA_CODES, MEDIA_CODES_ORDER),
         (ListName.LOCATIONS, ["lab", "nursery"]),
         (ListName.GENERA, ["ALC", "HYA", "PHL"]),
         (ListName.CONTAINER_TYPES, CONTAINER_LABEL_ORDER),
@@ -86,7 +86,7 @@ def test_a_switched_off_item_is_kept_in_its_place() -> None:
 
     found = all_items(ListName.MEDIA_CODES)
 
-    assert list(found) == MEDIA_ORDER
+    assert list(found) == MEDIA_CODES_ORDER
     assert found["M003"] == Item("M003", "M003", False)
 
 

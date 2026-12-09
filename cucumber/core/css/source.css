@@ -119,14 +119,15 @@
   }
 
   /* Long emails and names wrap instead of widening the page (§6.3). */
-  .kit-facts dd, .kit-table td { overflow-wrap: anywhere; }
+  .kit-facts dd, .kit-table td, .alert { overflow-wrap: anywhere; }
 
   /* One table (§7.6): from lg up a table; below it each row is a card, the
      main cell first and bold, the others "label value", the whole card a
      link (the main cell's link is stretched over it). */
   @media (max-width: 63.999rem) {
     .kit-table thead { display: none; }
-    .kit-table, .kit-table tbody, .kit-table tr, .kit-table td { display: block; }
+    .kit-table, .kit-table tbody, .kit-table tr, .kit-table td,
+    .kit-table tfoot, .kit-table tfoot th { display: block; }
     .kit-table tr {
       position: relative;
       min-height: 3.5rem;
@@ -135,7 +136,7 @@
       border-radius: var(--radius-box);
       background: var(--color-base-100);
     }
-    .kit-table td { padding: 0; border: 0; font-size: 0.875rem; }
+    .kit-table td, .kit-table tfoot th { padding: 0; border: 0; font-size: 0.875rem; }
     .kit-table td:not(.kit-main)::before {
       content: attr(data-label) " ";
       color: color-mix(in oklab, var(--color-base-content) 60%, transparent);

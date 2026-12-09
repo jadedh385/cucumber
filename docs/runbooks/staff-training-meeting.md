@@ -34,7 +34,7 @@ trainee's phone. **Hand-off document:** [staff-tutorial.md](staff-tutorial.md).
    (Supervisor or Admin) and how to ask.
 10. Switch to the phone and repeat step 3 to show the phone layout.
 
-**Do not demo:** reference lists, Staff, promoting plants (Admin-only), or anything on production.
+**Do not demo:** reference lists, Staff, promoting plants (Supervisor or Admin), or anything on production.
 
 ## Likely questions
 

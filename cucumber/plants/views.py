@@ -18,14 +18,22 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from cucumber.accounts.permissions import Permission, allowed_for, may, standing
+from cucumber.accounts.permissions import (
+    Permission,
+    allowed_for,
+    may,
+    require,
+    standing,
+)
 from cucumber.accounts.views import signed_in_user
+from cucumber.batches.availability import sellable, sellable_detail
 from cucumber.batches.pages import plant_batches
 from cucumber.core.answers import answer_refused, refused_on
 from cucumber.core.refusals import Refused
 from cucumber.core.requests import redirect_to
 from cucumber.ids.formats import plant_id
 from cucumber.plants import pages
+from cucumber.plants.availability_pages import availability_section
 from cucumber.plants.forms import CorrectForm, MoveForm, RegisterForm
 from cucumber.plants.lifecycle import (
     Move,
@@ -33,10 +41,15 @@ from cucumber.plants.lifecycle import (
     change_status,
     check_open,
     moves_for,
+    permission_for,
     preview_sku,
 )
 from cucumber.plants.models import Plant, PlantStatus
-from cucumber.plants.search import likely_duplicates, search_plants
+from cucumber.plants.search import (
+    LISTED_STATUSES,
+    likely_duplicates,
+    search_plants,
+)
 from cucumber.plants.services import (
     GenusWordRefused,
     NameTaken,
@@ -71,9 +84,12 @@ FIELD_NAMES = tuple(field.value for field in PlantField)
 @never_cache
 @require_safe
 def plants(request: HttpRequest) -> HttpResponse:
-    """`/plants/`: the list, or the search with `?q=` (AC1–AC4)."""
+    """`/plants/`: the list, or the search with `?q=` (AC1–AC4), narrowed by
+    `?status=` (I-2)."""
     typed = request.GET.get("q", "")[:MOST_SEARCH_SHOWN]
-    results = search_plants(typed)
+    asked = request.GET.get("status")
+    status = next((s for s in LISTED_STATUSES if s == asked), None)
+    results = search_plants(typed, status)
     if results.opens is not None:
         if results.former_sku:
             now = pages.label_of(results.opens)
@@ -83,11 +99,16 @@ def plants(request: HttpRequest) -> HttpResponse:
             )
         return redirect(pages.plant_url(results.opens.pk))
     may_register = may_add_plants(signed_in_user(request))
-    empty = pages.nothing_found(typed, results.genus_code, may_register)
+    empty = pages.nothing_found(typed, results.genus_code, may_register, status)
     page = Paginator(results.hits, PAGE_SIZE).get_page(request.GET.get("page"))
-    table = pages.plants_table(list(page.object_list), empty)
+    shown = list(page.object_list)
+    available = sellable(hit.plant.pk for hit in shown)
+    table = pages.plants_table(shown, empty, available)
     context = {
         "q": typed,
+        "status": status,
+        "filters": pages.status_filters(typed, status),
+        "query": pages.list_query(typed, status),
         "table": table,
         "page": page,
         "may_register": may_register,
@@ -204,6 +225,9 @@ def plant(request: HttpRequest, plant_id: int) -> HttpResponse:
         "edit_url": pages.plant_url(found.pk, "edit"),
         "buttons": pages.move_buttons(found, moves_for(user, found)),
         "history": pages.status_history(found),
+        "availability": availability_section(
+            found, sellable_detail(user, [found.pk])[found.pk]
+        ),
         "batches": plant_batches(found, open_only=is_open_only),
         "is_open_only": is_open_only,
         "start_url": reverse("batch_start", args=[found.pk]),
@@ -241,11 +265,12 @@ def change_posted(form: MoveForm, move: Move) -> StatusChange:
     )
 
 
-@allowed_for(Permission.PLANT_LIFECYCLE)
+@allowed_for(Permission.PROMOTE_PLANT)  # the widest move row
 @never_cache
 @require_http_methods(["GET", "POST"])
 def plant_move(request: HttpRequest, plant_id: int, move: Move) -> HttpResponse:
     """`/plants/<id>/<move>/`: the confirm page and the move (U1.2 §5.2)."""
+    require(request.user, permission_for(move))  # before the 404 and the form
     found = get_object_or_404(Plant.objects.select_related("genus"), pk=plant_id)
     if request.method != "POST":
         try:

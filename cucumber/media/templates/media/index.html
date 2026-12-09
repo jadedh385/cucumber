@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}
+  Media (U3.4a §5, AC1): every medium with its state and current version. A
+  worker sees "Add a medium". Never cached.
+{% endcomment %}
+{% block title %}{% translate "Media" %}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold">{% translate "Media" %}</h1>
+{% if "edit_media" in allowed %}<p class="mt-3"><a class="btn btn-primary" href="{% url 'medium_new' %}">{% translate "Add a medium" %}</a></p>{% endif %}
+<ul class="mt-4 flex flex-col gap-2">
+  {% for row in rows %}
+  <li class="card bg-base-100 p-4 shadow-sm">
+    <a class="link font-semibold" href="{{ row.href }}">{{ row.code }} · {{ row.label }}</a>
+    <p class="mt-1 text-sm text-base-content/70">{{ row.state }} · {{ row.version_text }}{% if row.saved %} · {{ row.saved }}{% endif %}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

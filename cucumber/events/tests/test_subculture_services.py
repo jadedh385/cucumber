@@ -33,7 +33,7 @@ from cucumber.core.tests.stock import (
     refused,
 )
 from cucumber.events import services
-from cucumber.events.models import Event, Operation
+from cucumber.events.models import Action, Event, Operation
 from cucumber.events.services import (
     NewBatch,
     NewEvent,
@@ -235,6 +235,23 @@ def test_ac1_the_note_goes_on_every_event_of_the_session(
 
     notes = Event.objects.filter(operation_id__in=session_ids(operation))
     assert set(notes.values_list("note", flat=True)) == {"jar 4 cracked"}
+
+
+@pytest.mark.parametrize("note", ["V2 PHL001 Kim", "  V2 PHL001 Kim"])
+def test_a_note_cannot_start_like_an_imported_intake(
+    tech: User, parent: int, note: str
+) -> None:
+    """Metrics reads an Intake note starting "V2 " as imported (U5.1a F4)."""
+    refused_session(tech, parent, contaminated(note=note), "note_reserved_start")
+
+
+def test_a_note_that_only_looks_like_the_key_is_saved(tech: User, parent: int) -> None:
+    operation = run_session(tech, parent, contaminated(note="v2 shelf"))
+
+    intakes = Event.objects.filter(
+        operation_id__in=session_ids(operation), action=Action.INTAKE
+    )
+    assert set(intakes.values_list("note", flat=True)) == {"v2 shelf"}
 
 
 # ------------------------------------------------------------- numbers (AC2)

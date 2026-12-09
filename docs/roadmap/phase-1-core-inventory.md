@@ -133,8 +133,8 @@ subculture) — depth features follow in Phase 2.
 Now built with the vendor sync, see [Phase 3](phase-3-media-materials.md#u19--zoho-books-reference-link-moved-from-phase-1).
 Why: the vendor list stays empty until U3.2, and neither the V.2 sheets nor Zoho hold
 vendors or references for today's plants, so there is nothing to link at R1.
-Until then purchased plants are accepted and listed as "Zoho link missing" but stay
-`Collection` (U1.2 Q6; the database refuses a `Portfolio` purchase without both).
+Until then purchased plants are accepted and listed as "Zoho link missing"; since U1.12
+they can be promoted without the link.
 
 ### U1.10a / U1.10b · V.2 data migration
 - **Size:** L · **Deps:** U1.1–U1.8 · **Decisions:** T-1, T-5
@@ -161,3 +161,22 @@ Until then purchased plants are accepted and listed as "Zoho link missing" but s
   import at a time; take `LOCK TABLE plants, batches, events IN SHARE ROW
   EXCLUSIVE MODE` at the start of the import's transaction (the app's lock
   order) so it waits instead of deadlocking ([U0.8 design §16](units/u0.8-design.md#16-g4-review-2026-10-24)).
+
+---
+
+### U1.11 · Correct a batch's container
+- **Size:** S · **Deps:** U1.3, U0.7, U0.9 · **Status:** G0–G6 passed by 2026-12-08 ([design](units/u1.11-design.md), [G5](units/u1.11-g5-verify.md), [G6](units/u1.11-g6-release.md))
+- **Source:** Owner, 2026-11-26: a batch was created with the wrong container and had history before it was seen
+- **Scope:** change a batch's container type to fix a mistake, keeping its entries; record old, new,
+  who, when and why. Supervisor, Admin, and the worker who created it within 10 minutes;
+  required free-text reason. Real repotting is out of scope.
+- **Acceptance:** AC1–AC9 in the [spec](units/u1.11-spec.md); Q4–Q8 answered.
+- **Gate focus:** G2 permission and 10-minute tests, audit row with a note and no reason code.
+
+### U1.12 · Bought plants join the Portfolio without a Zoho link
+- **Size:** S · **Deps:** U1.2 · **Decisions:** D-43
+- **Source:** Owner, 2026-12-08; amends SOP §5 rule 4
+- **Scope:** remove the promotion block in the service and the database; the fields, the
+  "only bought plants have them" rule, the list and U1.9 stay.
+- **Acceptance:** AC1–AC8 in the [spec](units/u1.12-spec.md).
+- **Gate focus:** G1 rollback · G2 old refusal tests turned round · G6 SOP amended.

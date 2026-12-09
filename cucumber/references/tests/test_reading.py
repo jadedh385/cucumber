@@ -19,13 +19,14 @@ from cucumber.references.reading import (
     check_active,
     item,
     stage_at_or_after,
+    stages_from,
 )
 from cucumber.references.tests.support import switched_off
 
 pytestmark = pytest.mark.django_db
 
 STAGE_ORDER = ["S0", "P0", "P1", "P2", "A1", "P4"]
-MEDIA_ORDER = ["G001", "G002", "M001", "M002", "M003", "M004", "R001"]
+MEDIA_CODES_ORDER = ["G001", "G002", "M001", "M002", "M003", "M004", "R001"]
 CONTAINER_LABEL_ORDER = [
     "flask_250ml",  # 250 ml flask
     "pot_4in",  # 4-inch pot
@@ -60,7 +61,7 @@ def test_a1_sits_between_p2_and_p4() -> None:
 
 
 def test_media_codes_are_read_by_code() -> None:
-    assert codes(ListName.MEDIA_CODES) == MEDIA_ORDER
+    assert codes(ListName.MEDIA_CODES) == MEDIA_CODES_ORDER
 
 
 def test_genera_are_read_by_code() -> None:
@@ -333,6 +334,55 @@ def test_a_stage_in_another_letter_case_is_refused_as_unknown() -> None:
         stage_at_or_after("p4", "A1")
 
     assert caught.value.rule == "list_item_unknown"
+
+
+# ---------------------------------------------------------- stages_from (U5.2 F4)
+ALL_STAGES = [*STAGE_ORDER, "P3", "T1", "C0"]  # the ordered ones, then the reserved
+
+
+@pytest.mark.parametrize("than", STAGE_ORDER)
+def test_stages_from_agrees_with_stage_at_or_after_on_every_pair(than: str) -> None:
+    expected = {code for code in ALL_STAGES if stage_at_or_after(code, than)}
+
+    assert stages_from(than) == expected
+
+
+def test_stages_from_p4_is_p4_alone() -> None:
+    assert stages_from("P4") == {"P4"}
+
+
+def test_stages_from_a1_has_a1_and_p4() -> None:
+    assert stages_from("A1") == {"A1", "P4"}
+
+
+def test_a_switched_off_stage_keeps_its_place_in_stages_from() -> None:
+    switched_off(ListName.STAGES, "A1")
+
+    assert stages_from("P2") == {"P2", "A1", "P4"}
+
+
+@pytest.mark.parametrize("reserved", ["P3", "T1", "C0"])
+def test_a_reserved_stage_is_in_no_stages_from(reserved: str) -> None:
+    assert reserved not in stages_from("S0")
+    assert stages_from(reserved) == frozenset()
+
+
+@pytest.mark.parametrize("code", ["P5", "p4", ""])
+def test_stages_from_a_code_that_is_not_a_stage_is_refused_as_unknown(
+    code: str,
+) -> None:
+    with pytest.raises(Refused) as caught:
+        stages_from(code)
+
+    assert caught.value.rule == "list_item_unknown"
+
+
+def test_stages_from_is_one_query_and_a_frozenset() -> None:
+    with CaptureQueriesContext(connection) as queries:
+        found = stages_from("P2")
+
+    assert isinstance(found, frozenset)
+    assert len(queries) == 1
 
 
 # --------------------------------------------------------------- fixed lists

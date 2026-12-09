@@ -34,6 +34,20 @@ EMPTY_LIST = {"/batches/empty/"}
 COUNT_SHEET = {"/batches/count/"}  # U1.7 Q1 a: a Home tile for Tech and above
 REGISTER_PLANT = {"/plants/new/"}  # the Register button on the plants list (U1.1)
 REVIEW_QUEUE = {"/review/"}  # U1.8 Q3 a: a Home tile for the reviewers
+# U3.4a G2 (Owner 2026-11-25): Media is a Home tile for every role, not a
+# menu item; a medium's page is the second tap, and Add a medium for workers.
+MEDIA = {"/media/", "/media/<code>/"}
+ADD_A_MEDIUM = {"/media/new/"}
+# U5.1a Q4 a: Metrics is a Home tile for every role.
+METRICS = {"/metrics/"}
+# Two taps away only while there is something to open: an entry waiting for
+# review (U1.8), an open batch at 0 (U1.3). Staging may have either.
+ONLY_WITH_DATA = {
+    "/events/<id>/",
+    "/events/<id>/correct/",
+    "/batches/<id>/close/",
+    "/metrics/batches/",  # U5.1a: a line to open
+}
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
 CHECKED = "Checked. Nothing was saved (practice page)."
@@ -81,15 +95,28 @@ def log_out(page: Page) -> None:
 
 def pages_for(role: Role | None) -> set[str]:
     # U1.3: the empty-but-open list is a tile on the reviewers' Home or Admin page.
+    worker = MEDIA | ADD_A_MEDIUM | METRICS
     if role is Role.ADMIN:
-        return ADMIN_S_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | REGISTER_PLANT
+        return (
+            ADMIN_S_PAGES
+            | EMPTY_LIST
+            | COUNT_SHEET
+            | REVIEW_QUEUE
+            | REGISTER_PLANT
+            | worker
+        )
     if role is Role.SUPERVISOR:
         return (
-            WITH_A_ROLE_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | REGISTER_PLANT
+            WITH_A_ROLE_PAGES
+            | EMPTY_LIST
+            | COUNT_SHEET
+            | REVIEW_QUEUE
+            | REGISTER_PLANT
+            | worker
         )
     if role is Role.TECH:
-        return WITH_A_ROLE_PAGES | COUNT_SHEET | REGISTER_PLANT
-    return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES
+        return WITH_A_ROLE_PAGES | COUNT_SHEET | REGISTER_PLANT | worker
+    return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES | MEDIA | METRICS
 
 
 def is_staging(site_url: str) -> bool:
@@ -114,9 +141,11 @@ def sign_in_as(
 
 # ------------------------------------------------------------- AC6 taps
 def page_kind(path: str) -> str:
-    """One name for every person's, plant's and list item's page."""
+    """One name for every person's, plant's, batch's, entry's and list item's page."""
+    path = re.sub(r"^/(batches|events)/\d+/", r"/\1/<id>/", path)
     path = re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
     path = re.sub(r"^/plants/\d+/$", "/plants/<id>/", path)
+    path = re.sub(r"^/media/(?!new/)[^/]+/$", "/media/<code>/", path)
     path = re.sub(r"^/lists/[a-z_]+/new-item/$", "/lists/<list>/new-item/", path)
     return re.sub(
         r"^/lists/[a-z_]+/(?!new-item/)[^/]+/$", "/lists/<list>/<code>/", path

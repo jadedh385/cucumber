@@ -15,6 +15,7 @@ from cucumber.references.lists import (
     GENUS_CODE_PATTERN,
     LABEL_MAX_LENGTH,
     MEDIA_CODE_PATTERN,
+    MEDIA_KEY_PATTERN,
     SALE_CHANNEL_PATTERN,
 )
 
@@ -179,6 +180,50 @@ class SaleChannel(models.Model):
             ),
             label_valid("label", "sale_channels_label_valid"),
             label_unique("label", "sale_channels_label_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return self.label
+
+
+class MediaItem(models.Model):
+    """A media component or unit (U3.4a design §3.2): listed by label; its key
+    is made from the label when a worker adds it (F7), never typed."""
+
+    code = models.TextField(primary_key=True)
+    label = models.TextField()
+    active = models.BooleanField(db_default=True)
+
+    class Meta:
+        abstract = True
+
+
+class MediaComponent(MediaItem):
+    class Meta(MediaItem.Meta):
+        db_table = "media_components"
+        constraints = [
+            CheckConstraint(
+                condition=Q(code__regex=MEDIA_KEY_PATTERN),
+                name="media_components_code_format",
+            ),
+            label_valid("label", "media_components_label_valid"),
+            label_unique("label", "media_components_label_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return self.label
+
+
+class MediaUnit(MediaItem):
+    class Meta(MediaItem.Meta):
+        db_table = "media_units"
+        constraints = [
+            CheckConstraint(
+                condition=Q(code__regex=MEDIA_KEY_PATTERN),
+                name="media_units_code_format",
+            ),
+            label_valid("label", "media_units_label_valid"),
+            label_unique("label", "media_units_label_unique"),
         ]
 
     def __str__(self) -> str:

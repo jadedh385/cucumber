@@ -10,10 +10,12 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from cucumber.accounts.permissions import Role
-from cucumber.core.tests.stock import make_staff, restore_reference_rows
+from cucumber.core.tests.stock import make_staff
+from cucumber.media.tests.support import restore_media_rows
 from e2e.conftest import E2E_PASSWORD
 from e2e.pages import (
     DESKTOP,
+    ONLY_WITH_DATA,
     ROLES,
     pages_for,
     pages_within_two_taps,
@@ -55,9 +57,10 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     name: str, site_url: str, page: Page, account: tuple[str, str]
 ) -> None:
     role = ROLES[name]
-    if role is Role.ADMIN and not site_url.startswith("https://"):
-        make_staff("gene", "tech", E2E_PASSWORD)  # a person's page to reach
-        restore_reference_rows()  # and list items: a flush emptied the lists
+    if not site_url.startswith("https://"):
+        restore_media_rows()  # a flush emptied the lists and the media codes
+        if role is Role.ADMIN:
+            make_staff("gene", "tech", E2E_PASSWORD)  # a person's page to reach
     sign_in_as(role, page, site_url, account)
 
     expect(the_menu(page)).to_have_count(1)
@@ -65,7 +68,10 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     expected = pages_for(role)
     if role is Role.ADMIN and site_url.startswith("https://"):
         expected = expected | {"/plants/<id>/"}  # staging has real plants to open
-    assert set(pages_within_two_taps(page, site_url)) == expected
+    reached = set(pages_within_two_taps(page, site_url))
+    if site_url.startswith("https://"):  # only the Admin runs there
+        reached -= ONLY_WITH_DATA  # staging may or may not have them
+    assert reached == expected
 
 
 def test_a_desktop_has_a_side_menu_and_no_bottom_bar(

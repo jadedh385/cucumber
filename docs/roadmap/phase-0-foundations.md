@@ -124,7 +124,8 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
 | Action | Admin (Owner) | Supervisor | Tech (Staff) | Read Only |
 |---|:-:|:-:|:-:|:-:|
 | Register plant, create batch, log events | ✅ | ✅ | ✅ | — |
-| Promote / demote / retire / bring back / void plant, assign SKU | ✅ | — | — | — |
+| Promote a plant to the Portfolio, assign its SKU (D-42) | ✅ | ✅ | — | — |
+| Demote / retire / bring back / void a plant | ✅ | — | — | — |
 | Review events; void or correct them (SOP §7) | ✅ | ✅ except events they did or saved (D-03, U0.2 M5) | — | — |
 | Split, close, record loss | ✅ | ✅ | ✅ | — |
 | Undo an entry they saved, within 10 minutes (D-07) | ✅ | ✅ | ✅ | — |
@@ -134,13 +135,19 @@ exits · *Gate focus* = unit-specific checks on top of [the standard gates](gate
 | Change a plant's notes, source note and source (U1.1; source closes to Supervisor and Tech once a vendor or Zoho reference is linked) | ✅ | ✅ | ✅ | — |
 | Correct a plant's name (U1.1) | ✅ | — | — | — |
 | Change a plant they registered, within 10 minutes (U1.1) | ✅ | ✅ | ✅ | — |
+| Change any batch's container type, any time (U1.11) | ✅ | ✅ | — | — |
+| Change the container of a batch they saved, within 10 minutes (U1.11) | ✅ | ✅ | ✅ | — |
 | Complete the Zoho link (vendor, `zoho_ref`) | ✅ | — | — | — |
 | Enter work done by another staff member | ✅ | ✅ | — | — |
 | Release a batch from quarantine (SOP-9, U0.6 Q2) | ✅ | ✅ | ✅ | — |
 | Edit reference lists | ✅ | — | — | — |
+| Edit media recipes and their in-use dates; add media codes, components and units; post comments (U3.4a, U3.4b; relabel and switch off stay "Edit reference lists") | ✅ | ✅ | ✅ | — |
+| View media and recipes (U3.4a) | ✅ | ✅ | ✅ | ✅ |
 | See Zoho references | ✅ | — | — | — |
 | See batches that are empty but open (U1.3) | ✅ | ✅ | — | — |
 | View dashboards | ✅ | ✅ | ✅ | ✅ |
+| See contamination figures for every staff member (U5.1a) | ✅ | ✅ | — | — |
+| See their own contamination figure (U5.1a) | ✅ | ✅ | ✅ | — |
 | Manage users: add, deactivate (with a reason, U0.7), give a new password, lift a lock (U0.5); give, change or remove a role (U0.6) | ✅ | — | — | — |
 | Log in, log out, change own password, home page (U0.5); also an account with no role | ✅ | ✅ | ✅ | ✅ |
 

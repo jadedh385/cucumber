@@ -64,6 +64,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         "QUARANTINE_ORIGIN, a batch origin; importing BatchOrigin would bring app"
         " models into a module of plain values (review L2)",
     ),
+    ("batches/media_results.py", "plant"): (1, FIELD),  # U3.4b: select_related
+    ("batches/metrics.py", "plant"): (1, "the Metrics table by plant (U5.1a)"),
     ("batches/models.py", "plant"): (2, FIELD),
     ("plants/models.py", "plant"): (1, FIELD),
     ("ids/lookup.py", "plant"): (2, FIELD + " (select_related)"),

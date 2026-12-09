@@ -21,7 +21,7 @@ from cucumber.core.refusals import database_refusals, refuse, said
 from cucumber.ids.formats import batch_id
 from cucumber.ids.formats import plant_id as plant_label
 from cucumber.ids.issuing import issue_next_sku, issue_sku, next_sku
-from cucumber.plants.models import Plant, PlantSource, PlantStatus, PlantStatusChange
+from cucumber.plants.models import Plant, PlantStatus, PlantStatusChange
 from cucumber.plants.services import tidy_text
 from cucumber.references.labels import has_hidden_character
 from cucumber.references.models import Reason as ListedReason
@@ -75,13 +75,24 @@ REASON_LISTS = {Move.RETIRE: ReasonList.RETIRE, Move.VOID: ReasonList.VOID}
 NOTE_MOVES = frozenset({Move.DEMOTE, Move.RETIRE, Move.BRING_BACK, Move.VOID})
 
 
+def permission_for(move: Move) -> Permission:
+    """The matrix row a move needs: Promote has its own (D-42)."""
+    if move is Move.PROMOTE:
+        return Permission.PROMOTE_PLANT
+    return Permission.PLANT_LIFECYCLE
+
+
 def moves_for(user: User, plant: Plant) -> tuple[Move, ...]:
-    """The moves the person may make on the plant now; none unless an Admin."""
+    """The moves open on the plant now that the person's role allows."""
     current = standing(user)
-    if not (current.is_active and may(current.role, Permission.PLANT_LIFECYCLE)):
+    if not current.is_active:
         return ()
     open_now = MOVES[PlantStatus(plant.status)]
-    return tuple(move for move in BUTTON_ORDER if move in open_now)
+    return tuple(
+        move
+        for move in BUTTON_ORDER
+        if move in open_now and may(current.role, permission_for(move))
+    )
 
 
 def preview_sku(plant: Plant) -> str:
@@ -111,19 +122,26 @@ FIRST_BATCH_REASON = (
 LINE_BREAKS = re.compile(r"[\r\n]+")  # a pasted note is one line, not a refusal
 
 
+def checked_required_note(text: str) -> str:
+    """A reason typed on a page: one line, no hidden characters, 1-500 characters."""
+    note = tidy_text(LINE_BREAKS.sub(" ", text))
+    if has_hidden_character(note):
+        raise refuse("status_note_chars")
+    checked_note(Reason("", note))
+    if not note:
+        raise refuse("status_note_required")
+    return note
+
+
 def checked_reason(change: StatusChange) -> tuple[Reason | None, str]:
     """The note and, for Retire and Void, the listed reason; before any write."""
     if change.move not in NOTE_MOVES:  # a Promote's note is dropped (Q at G2)
         return None, ""
-    note = tidy_text(LINE_BREAKS.sub(" ", change.note))
-    if has_hidden_character(note):
-        raise refuse("status_note_chars")
-    reason = Reason(change.reason_code, note)
-    checked_note(reason)
-    if not note:
-        raise refuse("status_note_required")
+    note = checked_required_note(change.note)
     if change.move in REASON_LISTS:
-        return require_reason(reason, REASON_LISTS[change.move]), note
+        return require_reason(
+            Reason(change.reason_code, note), REASON_LISTS[change.move]
+        ), note
     return None, note
 
 
@@ -185,22 +203,6 @@ def check_source(plant: Plant, target: PlantStatus) -> None:
         raise refuse("plant_needs_source")
 
 
-def check_link(plant: Plant) -> None:
-    """AC4: a purchase joins the Portfolio only with its vendor and Zoho reference."""
-    if plant.source != PlantSource.PURCHASE:
-        return
-    missing = [
-        label
-        for label, value in (
-            (_("vendor"), plant.vendor_id),
-            (_("Zoho reference"), plant.zoho_ref),
-        )
-        if value is None
-    ]
-    if missing:
-        raise said("plant_needs_zoho_link", missing=_(" and ").join(missing))
-
-
 def check_batches(plant: Plant, move: Move) -> None:
     """AC7, AC10: Retire waits for open batches, Void for any batch."""
     batches = Batch.objects.filter(plant_id=plant.pk).order_by("id")
@@ -223,7 +225,7 @@ def history_reason(change: StatusChange, note: str) -> str | None:
 
 def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
     """Make one move on a plant, or refuse with nothing written (§4.2)."""
-    require(by, Permission.PLANT_LIFECYCLE)
+    require(by, permission_for(change.move))
     reason, note = checked_reason(change)
     with database_refusals(), audited(by, reason=reason):
         # Retire and Void take a full FOR UPDATE, which waits for a batch insert that
@@ -244,8 +246,6 @@ def change_status(by: User, plant_id: int, change: StatusChange) -> Outcome:
         check_open(plant, change.move)
         target = target_of(plant, change.move)
         check_source(plant, target)
-        if target is PlantStatus.PORTFOLIO:
-            check_link(plant)
         check_batches(plant, change.move)
         issued = None
         if change.move is Move.PROMOTE and plant.sku_id is None:

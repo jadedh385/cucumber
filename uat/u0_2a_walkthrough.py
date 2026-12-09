@@ -99,9 +99,9 @@ def names(s: Story) -> None:
 def zoho_link(s: Story) -> None:
     step(
         "Rule 4 · Purchased plants and the Zoho link",
-        "a purchase can be registered before Zoho has it, and is listed until"
-        " the vendor and Zoho reference are added; it can't be sold (Portfolio)"
-        " without them. Gifts and propagated plants have neither.",
+        "a purchase can be registered, and join the Portfolio, before Zoho has"
+        " it; it is listed until the vendor and Zoho reference are added."
+        " Gifts and propagated plants have neither.",
     )
     check(
         "Register a purchase with no vendor or Zoho ref",
@@ -114,9 +114,11 @@ def zoho_link(s: Story) -> None:
     s.give_sku(plant, "PHL010")
     check(
         "Moving it to Portfolio without the link",
-        refused("plant_portfolio_needs_zoho_link"),
+        SAVED,
         s.app.update("plants", plant, {"status": "portfolio"}),
     )
+    listed = any(p.pk == plant for p in zoho_link_missing())
+    check("It is still on the 'Zoho link missing' list", True, listed)
     s.app.insert(
         "vendors",
         {
@@ -127,11 +129,8 @@ def zoho_link(s: Story) -> None:
         },
     )
     s.app.update("plants", plant, {"vendor_id": "ZC-1", "zoho_ref": "EXP-0001"})
-    check(
-        "…with vendor and Zoho ref added, to Portfolio",
-        SAVED,
-        s.app.update("plants", plant, {"status": "portfolio"}),
-    )
+    listed = any(p.pk == plant for p in zoho_link_missing())
+    check("…with vendor and Zoho ref added, it leaves the list", False, listed)
     check(
         "A gift with a Zoho ref",
         refused("plant_vendor_only_if_purchased"),
