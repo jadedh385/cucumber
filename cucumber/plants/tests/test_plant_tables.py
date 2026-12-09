@@ -209,11 +209,16 @@ def test_ac5_purchase_without_zoho_link_is_accepted_and_listed(user: int) -> Non
     assert not listed & {complete, voided, gift}
 
 
-def test_ac5a_purchase_cannot_join_portfolio_without_zoho_link(user: int) -> None:
-    plant = make_plant(user, source="purchase", vendor_id=make_vendor())
+@pytest.mark.parametrize("link", ["none", "vendor only"])
+def test_u1_12_ac3_purchase_can_join_portfolio_without_zoho_link(
+    user: int, link: str
+) -> None:
+    vendor = make_vendor() if link == "vendor only" else None
+    plant = make_plant(user, source="purchase", vendor_id=vendor)
     give_sku(plant, "PHL001", user)
-    with refused_by("plant_portfolio_needs_zoho_link"):
+    with as_system():
         update("plants", plant, {"status": "portfolio"})
+    assert plant_row(plant, "status") == ("portfolio",)
 
 
 def test_ac5a_purchase_with_zoho_link_can_join_portfolio(user: int) -> None:

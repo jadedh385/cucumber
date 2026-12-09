@@ -78,7 +78,7 @@ CONSTRAINT_NAMES = [
     "plant_status_valid", "plant_portfolio_needs_sku", "plant_sku_format",
     "plant_sku_matches_genus", "plant_sku_unique", "plant_sku_belongs_to_plant",
     "plant_source_valid", "plant_source_required",
-    "plant_portfolio_needs_zoho_link", "plant_vendor_only_if_purchased",
+    "plant_vendor_only_if_purchased",  # U1.12 dropped plant_portfolio_needs_zoho_link
     "plant_min_saleable_positive", "plant_name_valid",
     "plant_name_unique_in_genus",
     "batch_origin_valid", "batch_status_valid", "batch_needs_parent",
