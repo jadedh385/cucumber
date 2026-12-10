@@ -235,8 +235,13 @@ def cycle_of(family: Family, batch_id: int, taken: Effective) -> int | None:
     return (day_of(taken.occurred_at) - found[0]).days
 
 
-def factors(by_user: User, period: Period) -> tuple[SessionCounted, ...]:
-    """The same-unit sessions subcultured in `period`, oldest first."""
+def factors(
+    by_user: User, period: Period, family: Family | None = None
+) -> tuple[SessionCounted, ...]:
+    """The same-unit sessions subcultured in `period`, oldest first. A
+    `family` already read is used, not read again (U5.3 F3)."""
+    if family is not None:
+        raise NotImplementedError("U5.3 G3")
     require(by_user, Permission.VIEW_DASHBOARDS)
     taken = sessions(period.first, period.last)
     family = read_family()
@@ -422,8 +427,13 @@ def native_batches(family: Family, order: Sequence[int]) -> list[int]:
     return [batch_id for batch_id in order if batch_id not in left_out]
 
 
-def stays(by_user: User, period: Period) -> tuple[Stay, ...]:
-    """The stays entered in `period`, oldest first; none at the highest stage."""
+def stays(
+    by_user: User, period: Period, family: Family | None = None
+) -> tuple[Stay, ...]:
+    """The stays entered in `period`, oldest first; none at the highest stage.
+    A `family` already read is used, not read again (U5.3 F3)."""
+    if family is not None:
+        raise NotImplementedError("U5.3 G3")
     require(by_user, Permission.VIEW_DASHBOARDS)
     family, ranks = read_family(), stage_ranks()
     order = tops_down(family)
@@ -588,10 +598,17 @@ READS: dict[Growth, Callable[[User, Period], tuple[Counted, ...]]] = {
 
 
 def behind(
-    by_user: User, by: Growth, period: Period, key: str, unit: str
+    by_user: User,
+    by: Growth,
+    period: Period,
+    key: str,
+    unit: str,
+    plant_pk: int | None = None,
 ) -> tuple[Counted, ...]:
     """What is behind one line; a line that isn't there is a 404. `unit` is
-    empty but for FACTOR."""
+    empty but for FACTOR. `plant_pk` keeps one plant's (U5.3 F4)."""
+    if plant_pk is not None:
+        raise NotImplementedError("U5.3 G3")
     found = tuple(
         each for each in READS[by](by_user, period) if key_and_unit(each) == (key, unit)
     )

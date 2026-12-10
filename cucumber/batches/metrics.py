@@ -97,9 +97,38 @@ class Cell:
     made: int
 
 
-def metric_batches(by_user: User, by: By, period: Period) -> tuple[MetricBatch, ...]:
+@dataclass(frozen=True)
+class Scope:
+    """What the dashboard narrows to (U5.3 F4): one plant, and "Just me"."""
+
+    plant_pk: int | None = None
+    is_mine: bool = False
+
+
+EVERYTHING = Scope()
+
+
+def scoped(
+    by_user: User, found: Iterable[MetricBatch], scope: Scope
+) -> tuple[MetricBatch, ...]:
+    """`found` narrowed to `scope`; "Just me" keeps `by_user`'s own, never an
+    imported batch (U5.3 F4, F6)."""
+    raise NotImplementedError("U5.3 G3")
+
+
+def mine_of(by_user: User) -> int:
+    """Whose figures "Just me" reads: always `by_user`'s, if their role has
+    figures of its own; else refused (U5.3 F6, AC12)."""
+    raise NotImplementedError("U5.3 G3")
+
+
+def metric_batches(
+    by_user: User, by: By, period: Period, scope: Scope = EVERYTHING
+) -> tuple[MetricBatch, ...]:
     """The batches `by`'s table counts, oldest entry first, as `by_user` may
     see them."""
+    if scope != EVERYTHING:
+        raise NotImplementedError("U5.3 G3")
     if by is By.STAFF:
         only = staff_seen(by_user)
         return tuple(
@@ -240,10 +269,17 @@ def cell(key: str, count_unit: str, batches: list[MetricBatch]) -> Cell:
 
 
 def behind(
-    by_user: User, by: By, period: Period, key: str, unit: str
+    by_user: User,
+    by: By,
+    period: Period,
+    key: str,
+    unit: str,
+    scope: Scope = EVERYTHING,
 ) -> tuple[MetricBatch, ...]:
     """The batches behind one line. Another person's staff line is refused
     before anything is read (F7); a line that isn't there is a 404."""
+    if scope != EVERYTHING:
+        raise NotImplementedError("U5.3 G3")
     if by is By.STAFF and staff_seen(by_user) is not None and key != str(by_user.pk):
         raise NotAllowed("role_not_allowed")
     found = tuple(

@@ -41,6 +41,7 @@ NO_BATCHES = "No batches put on between these dates."
 NO_OUTPUT = "Nothing was made by subculture between these dates."
 DENIED = "You don't have access to this page."
 PAGE_SIZE = 50
+PLANT_TABLE = {"by": "plant"}  # U5.3: `/metrics/` alone is the Dashboard
 
 
 @pytest.fixture
@@ -110,12 +111,12 @@ def test_ac1_a_line_with_its_figure(
     assert "5 batches, 5 still open" in words(page)
 
 
-def test_by_plant_is_the_table_shown_first(
+def test_the_plant_table_s_lines_are_by_plant(
     reader: Client, tech: User, plant: int
 ) -> None:
     started(tech, plant)
 
-    [query] = queries_of(reader.get(METRICS), BATCHES)
+    [query] = queries_of(reader.get(METRICS, PLANT_TABLE), BATCHES)
 
     assert (query["by"], query["key"], query["unit"]) == (
         "plant",
@@ -130,7 +131,7 @@ def test_ac6_below_the_minimum_only_the_count(
     for _ in range(4):
         started(tech, plant)
 
-    page = reader.get(METRICS)
+    page = reader.get(METRICS, PLANT_TABLE)
 
     assert "Not enough batches yet (4 of 5)" in words(page)
     assert " % (" not in words(page)
@@ -169,7 +170,7 @@ def test_the_table_s_own_link_is_marked_current(boss: Client, by: str) -> None:
 
 
 def test_how_this_is_counted_is_said_in_words(reader: Client) -> None:
-    page_words = words(reader.get(METRICS))
+    page_words = words(reader.get(METRICS, PLANT_TABLE))
 
     assert "How this is counted" in page_words
     assert "units thrown away or quarantined" in page_words
@@ -274,7 +275,7 @@ def test_ac7_the_batch_list_shows_each_batch_and_the_line_s_total(
 ) -> None:
     batches = five_batches(tech, plant)
     contaminate(tech, batches[0], 3)
-    [address] = lines(reader.get(METRICS))
+    [address] = lines(reader.get(METRICS, PLANT_TABLE))
 
     page = reader.get(address)
 
@@ -297,7 +298,7 @@ def test_ac7_past_50_batches_the_total_is_over_every_page(
     reader: Client, tech: User, plant: int
 ) -> None:
     batches = [started(tech, plant) for _ in range(PAGE_SIZE + 1)]
-    [address] = lines(reader.get(METRICS))
+    [address] = lines(reader.get(METRICS, PLANT_TABLE))
 
     first, second = reader.get(address), reader.get(f"{address}&page=2")
 
@@ -315,7 +316,7 @@ def test_a_bad_page_number_is_not_an_error(
     reader: Client, tech: User, plant: int, number: str
 ) -> None:
     started(tech, plant)
-    [address] = lines(reader.get(METRICS))
+    [address] = lines(reader.get(METRICS, PLANT_TABLE))
 
     assert reader.get(f"{address}&page={number}").status_code == 200
 
@@ -330,7 +331,7 @@ def test_q3_the_page_opens_on_the_last_12_weeks(
     on_day(inside, twelve_weeks_start())
     on_day(outside, twelve_weeks_start() - timedelta(days=1))
 
-    page = reader.get(METRICS)
+    page = reader.get(METRICS, PLANT_TABLE)
     [address] = lines(page)
 
     assert field_value(page, "from") == twelve_weeks_start().isoformat()
@@ -358,7 +359,7 @@ def test_ac9_a_chosen_range_goes_into_the_links(
     on_day(batch, date(2026, 11, 18))
     chosen = {"from": "2026-11-18", "to": "2026-11-19"}
 
-    [query] = queries_of(reader.get(METRICS, chosen), BATCHES)
+    [query] = queries_of(reader.get(METRICS, {**PLANT_TABLE, **chosen}), BATCHES)
 
     assert {name: query[name] for name in chosen} == chosen
 
