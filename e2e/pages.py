@@ -32,6 +32,7 @@ ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {"/admin/", "/staff/", "/lists/"}
 
 EMPTY_LIST = {"/batches/empty/"}
 COUNT_SHEET = {"/batches/count/"}  # U1.7 Q1 a: a Home tile for Tech and above
+REGISTER_PLANT = {"/plants/new/"}  # the Register button on the plants list (U1.1)
 REVIEW_QUEUE = {"/review/"}  # U1.8 Q3 a: a Home tile for the reviewers
 # U3.4a G2 (Owner 2026-11-25): Media is a Home tile for every role, not a
 # menu item; a medium's page is the second tap, and Add a medium for workers.
@@ -96,11 +97,25 @@ def pages_for(role: Role | None) -> set[str]:
     # U1.3: the empty-but-open list is a tile on the reviewers' Home or Admin page.
     worker = MEDIA | ADD_A_MEDIUM | METRICS
     if role is Role.ADMIN:
-        return ADMIN_S_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | worker
+        return (
+            ADMIN_S_PAGES
+            | EMPTY_LIST
+            | COUNT_SHEET
+            | REVIEW_QUEUE
+            | REGISTER_PLANT
+            | worker
+        )
     if role is Role.SUPERVISOR:
-        return WITH_A_ROLE_PAGES | EMPTY_LIST | COUNT_SHEET | REVIEW_QUEUE | worker
+        return (
+            WITH_A_ROLE_PAGES
+            | EMPTY_LIST
+            | COUNT_SHEET
+            | REVIEW_QUEUE
+            | REGISTER_PLANT
+            | worker
+        )
     if role is Role.TECH:
-        return WITH_A_ROLE_PAGES | COUNT_SHEET | worker
+        return WITH_A_ROLE_PAGES | COUNT_SHEET | REGISTER_PLANT | worker
     return EVERYONE_S_PAGES if role is None else WITH_A_ROLE_PAGES | MEDIA | METRICS
 
 

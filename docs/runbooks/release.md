@@ -459,42 +459,6 @@ It stops the app, replaces the database, checks migrations, protections and
 every table's rows, and ends with `Restore checked: …`. If it says `Deploy
 <version> first`, deploy that version and run it again.
 
-## The V.2 history import (U1.10a, one time, Admin only)
+## The V.2 history import (done)
 
-Rehearsed on staging 2026-11-21 ([G5 note](../roadmap/units/u1.10a-g5-verify.md)); the production run is U1.10b ([order of the day](../roadmap/units/u1.10b-design.md#4-the-order-of-the-day)). Run on the server with the app **stopped** for the real run. Staging first.
-
-**Production:** use `ssh -t cucumber-server`, `cd ~/cucumber/production/src`, and in `dc` and `run` below replace `cucumber-staging` with `cucumber-production` (both the `IMAGE_NAME` and the `-p`). `ADMIN_USERNAME` is the Owner's admin account. The dry run is safe with the app up; the real run is not.
-
-The export folder holds the four CSVs (`Inventory.csv`, `product_plants.csv`, `genus.csv`, `consolidated_hoya_list.csv`) and `mapping.toml`. The mapping needs: renames, the two month/day date fixes, the merge, and `[media_fixes]` (V.2 media codes production's list lacks, e.g. one code to another). The importer refuses without it. Reports and the export hold business data: keep them outside the repo and never paste from them.
-
-```bash
-ssh -t cucumber-staging          # production: cucumber-server
-cd ~/cucumber/staging/src
-EXPORT=~/v2-export        # mounted read-only
-REPORTS=~/v2-reports      # writable, outside the repo
-mkdir -p -m 700 "$REPORTS"
-dc() { IMAGE_NAME=cucumber-staging CUCUMBER_VERSION="$(cat ../current)" \
-  docker compose -p cucumber-staging --env-file ../secrets.env -f deploy/compose.server.yaml "$@"; }
-run() {  # run NAME [extra importer args]
-  local name=$1; shift
-  dc --profile migrate run --rm -T --user "$(id -u):$(id -g)" -e LOGNAME="$(id -un)" \
-    -v "$EXPORT:/export:ro" -v "$REPORTS:/report" migrate \
-    python manage.py import_v2 --export /export --as ADMIN_USERNAME \
-    --report "/report/v2-import-report-$(date +%F-%H%M)-$name.md" "$@" </dev/null
-}
-run dry                                   # writes nothing; read the report
-dc stop app                               # then take the copy below; its name goes in --backup
-BACKUP_NAME="$(TZ=Asia/Bangkok date +%F-%H%M)-preimport-$(cat ../current).dump"
-(umask 077; dc exec -T db pg_dump -U postgres -Fc cucumber > "../backups/$BACKUP_NAME")   # private, like the deploy's copies
-dc exec -T db pg_restore --list < "../backups/$BACKUP_NAME" | grep -c "TABLE DATA"   # a number above 0, no error
-run real --commit --backup "$BACKUP_NAME"
-```
-
-The copy is named `-preimport-`, not `-before-`: the deploy keeps only the last five `*-before-*.dump`, so this one is never pruned. Stop if the file is empty, `pg_restore --list` errors, or the count is 0: the copy is the only way back.
-
-- **`-e LOGNAME`** is required: the container's uid has no name in the image and the importer records who ran it. **`--user`** makes the report yours to read. **`</dev/null`** matters when the commands arrive on stdin (`ssh ... bash -s`).
-- Exit 0 means no rejected row and the totals match; anything else wrote nothing.
-- A report is named by the **minute**: two runs in one minute stop on "file must not exist" (intended).
-- Check "plants to create" before `--commit` on a loaded database. "Something else is writing": run again.
-- The report's code line reads "unknown" in a server image: write the image tag (`cat ../current`) in the note.
-- Undo: restore the copy named in `--backup` ([restore.md](restore.md)). `uat/u1_10a_g5.sh` runs the whole rehearsal, rollback included, on staging only.
+Run once on production on 2026-11-22 ([G6 note](../roadmap/units/u1.10b-g6-load.md)). The `import_v2` command, the `v2import` app and the `plants_add` flag were then removed (migration `plants 0008` deletes the flag, on or off). The commands are in the G6 note and in git history (`docs/runbooks/release.md` at `25b0ad1`). The rollback copy `…-preimport-2026.11.12.dump` stays in `~/cucumber/backups`; deploys do not prune it.

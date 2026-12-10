@@ -11,14 +11,12 @@ name; `GenusWordRefused.fixed` is the name without the genus word.
 """
 
 import pytest
-from django.contrib.auth.models import Group, User
-from waffle.models import Flag
+from django.contrib.auth.models import User
 
 from cucumber.core.refusals import MESSAGES
 from cucumber.core.tests.rows import fetch_one, give_sku
 from cucumber.core.tests.stock import not_allowed, refused
 from cucumber.core.tests.trail import (
-    as_system,
     audit_mark,
     audit_rows_since,
     only_row,
@@ -29,7 +27,6 @@ from cucumber.plants.services import (
     GenusWordRefused,
     NameTaken,
     NewPlant,
-    may_add_plants,
     register_plant,
     zoho_link_missing,
 )
@@ -38,7 +35,6 @@ from cucumber.plants.tests.conftest import (
     a_plant,
     plant_count,
     plant_made_by,
-    set_plants_add,
 )
 
 pytestmark = pytest.mark.django_db
@@ -51,14 +47,8 @@ NEW_WORDS = {
         "This name has a hidden or control character. Remove it and try again."
     ),
     "plant_note_too_long": "Keep this to 1000 characters or fewer.",
-    "plants_add_off": "Adding plants is switched off here for now.",
     "plant_fix_too_late": "The 10 minutes to change this have passed. Ask the Admin.",
 }
-
-
-@pytest.fixture(autouse=True)
-def _adding_on(adding_on: None) -> None:
-    """Every test here has adding on unless it switches it off itself."""
 
 
 def nothing_written(plants_before: int, mark: int) -> None:
@@ -155,52 +145,6 @@ def test_ac5_read_only_and_no_role_are_refused_by_role(
 def test_a_deactivated_account_is_refused(deactivated_tech: User) -> None:
     with not_allowed("account_not_active"):
         register_plant(deactivated_tech, a_plant())
-
-
-# ------------------------------------------------------------- the flag (AC12)
-def test_ac12_with_the_flag_off_the_service_refuses(tech: User) -> None:
-    set_plants_add(False)
-    before, mark = plant_count(), audit_mark()
-
-    with refused("plants_add_off"):
-        register_plant(tech, a_plant())
-
-    nothing_written(before, mark)
-    assert may_add_plants(tech) is False
-
-
-def test_ac12_a_missing_flag_is_off(tech: User) -> None:
-    with as_system():
-        Flag.objects.filter(name="plants_add").delete()
-
-    with refused("plants_add_off"):
-        register_plant(tech, a_plant())
-
-
-def test_ac12_the_flag_on_for_a_group_works_for_that_group_only(
-    tech: User, supervisor: User
-) -> None:
-    set_plants_add(None, [Group.objects.get(name="tech")])
-
-    assert may_add_plants(tech) is True
-    assert may_add_plants(supervisor) is False
-    with refused("plants_add_off"):
-        register_plant(supervisor, a_plant(full_name="gloriosum"))
-    assert register_plant(tech, a_plant())[1] is True
-
-
-@pytest.mark.parametrize("person", ["read_only", "no_role"])
-def test_ac12_may_add_plants_is_false_without_the_row_even_with_the_flag_on(
-    person: str, request: pytest.FixtureRequest
-) -> None:
-    assert may_add_plants(request.getfixturevalue(person)) is False
-
-
-def test_ac12_the_role_is_checked_before_the_flag(read_only: User) -> None:
-    set_plants_add(False)
-
-    with not_allowed("role_not_allowed"):
-        register_plant(read_only, a_plant())
 
 
 # ------------------------------------------------------------- genus (AC11)

@@ -67,8 +67,7 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     assert the_menu(page).locator("a").count() <= MOST_ITEMS
     expected = pages_for(role)
     if role is Role.ADMIN and site_url.startswith("https://"):
-        # staging has plants_add on (U1.1 G5) and real plants to open
-        expected = expected | {"/plants/new/", "/plants/<id>/"}
+        expected = expected | {"/plants/<id>/"}  # staging has real plants to open
     reached = set(pages_within_two_taps(page, site_url))
     if site_url.startswith("https://"):  # only the Admin runs there
         reached -= ONLY_WITH_DATA  # staging may or may not have them

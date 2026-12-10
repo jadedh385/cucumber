@@ -34,8 +34,8 @@ from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
 from cucumber.events.models import Action, Event
 from cucumber.events.projection import Effective
 from cucumber.events.totals import midnight
+from cucumber.events.writing import IMPORTED_NOTE_START
 from cucumber.ids.formats import plant_id
-from cucumber.v2import.plan import KEY_PREFIX
 
 DEFAULT_WEEKS = 12  # Q3: this ISO week and the 11 before it
 
@@ -152,7 +152,7 @@ def counted_in(period: Period) -> tuple[MetricBatch, ...]:
         .annotate(
             imported=ExpressionWrapper(
                 # only Intakes: the importer writes nothing else
-                Q(action=Action.INTAKE, note__startswith=KEY_PREFIX),
+                Q(action=Action.INTAKE, note__startswith=IMPORTED_NOTE_START),
                 output_field=BooleanField(),
             )
         )

@@ -129,3 +129,4 @@ Gate log: [Phase 6](gate-log/phase-6.md)
 
 Record every failed gate and every sign-off with notes, in the file for the unit's
 phase: `U3.4a` goes in [gate-log/phase-3.md](gate-log/phase-3.md). Each phase table above links to its file.
+| 2026-11-23 | U1.10b / housekeeping | In review | Branch `chore/remove-plants-add-and-v2import`: migration `plants 0008` deletes the `plants_add` flag (on or off, audited as System; undo is a no-op), the flag check and `insert_plant` split are gone (Register is open to every role that may log work), the `v2import` app, `import_v2` and `uat/u1_10a_g5.sh` are removed, runbook import section replaced by a pointer. Suite: 6530 passed, 2 timing / phone-e2e failures that pass on re-run. Needs a release with a migration (stop the app first, as for U1.1). Not done: deleting `~/v2-export` and `~/v2-reports` on the production Mac (Owner) | Claude |

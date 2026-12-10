@@ -25,10 +25,10 @@ from cucumber.core.dates import BANGKOK
 from cucumber.events.models import Action, Event
 from cucumber.events.projection import Effective
 from cucumber.events.totals import first_intakes, sessions, stage_events
+from cucumber.events.writing import IMPORTED_NOTE_START
 from cucumber.ids.formats import batch_short_name, plant_label
 from cucumber.references.fixed import SALEABLE_STAGE
 from cucumber.references.models import Stage
-from cucumber.v2import.plan import KEY_PREFIX
 
 DAYS_A_WEEK = 7
 SET_APART = (BatchOrigin.SPLIT, BatchOrigin.QUARANTINE)  # no medium of their own
@@ -199,7 +199,7 @@ def read_family() -> Family:
         if parent is not None:
             children[parent].append(pk)
     imported = Event.objects.filter(
-        action=Action.INTAKE, note__startswith=KEY_PREFIX
+        action=Action.INTAKE, note__startswith=IMPORTED_NOTE_START
     ).values_list("batch_id", flat=True)
     return Family(
         nodes,
