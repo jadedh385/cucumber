@@ -2,7 +2,7 @@
 
 **Not a unit:** a small release of two changes already on `main`, neither with its own gate row.
 **PRs:** #205 (S0 seed lot counted in vessels) and #148 (remove the `plants_add` flag and the `v2import` app) ·
-**Status:** **draft, waiting for Owner answers Q1–Q5.** Times are Bangkok (UTC+7).
+**Status:** **deployed and published 2026-12-10; waiting for the Owner's browser look and sign-off.** Owner said "release now": Q1–Q5 answered with the defaults, once-a-week rule waived. Times are Bangkok (UTC+7).
 
 Production runs `2026.12.6` (published 2026-12-09). Since then `main` holds two code PRs and no other code.
 **Two migrations:** `batches.0004_seed_lot_may_count_vessels` (loosens a check constraint, changes no row) and
@@ -97,4 +97,17 @@ restore a copy (it loses the day's work). Afterwards registration stays off unti
 
 ## Results
 
-(Filled in after the rehearsal and the production deploy.)
+Draft release `2026.12.7` made from `main` at `a6299db` on 2026-12-10 ([run 48469899606](https://github.com/jadedh385/cucumber/actions/runs/48469899606)); its staff section was replaced with the staff note above plus a "Removed" line for #148 in the technical notes.
+
+- **Staging rehearsal (Claude, `cucumber-staging-remote`, 2026-12-10):**
+  - a. `2026.12.6` → `2026.12.7` (1 min 28 s): "Updating the database (2 changes)", `pending_migrations` empty, `batches 0004` and `plants 0008` applied. My "stop the app" command failed (`IMAGE_NAME` missing); the deploy restarts the app itself and finished `Done`.
+  - c. `flag staging list` is empty: `plants_add` is gone.
+  - e. `2026.12.7` → `2026.12.6` (50 s): the prompt listed exactly `batches.0004_seed_lot_may_count_vessels, plants.0008_remove_plants_add_flag`; yes typed once (by `expect`, only on that exact list); `Done`.
+  - g. `2026.12.6` → `2026.12.7` (39 s): "Updating the database (no changes)", protections on, `Done`. The first attempt lost its SSH link; the second said "Another deploy is running", and the earlier one had finished.
+  - **Not run:** b (saving, moving and subculturing a vessel-counted S0 lot) and d (E2E, needs the Owner's Access token). f was checked by reading the code only: `register_plant` in `2026.12.6` refuses with `plants_add_off` unless the flag is on; whether `scripts.flag` can recreate a deleted flag was not tried.
+  - **Read from code instead of run (the untraced #205 item):** move and subculture copy the parent's count unit to the new batch and refuse a destination with another unit (`events/moves.py`, `events/subculture.py`); nothing writes a unit that `batch_seed_lot_unit` refuses.
+- **Production (Claude, `cucumber-server-remote`, 2026-12-10):** the app container stopped first, then `2026.12.6` → `2026.12.7`, "Updating the database (2 changes)", `Done` in 26 s. No yes typed.
+- **Backup:** `2026-12-10-1118-before-2026.12.7.dump`, 257,722 bytes, `pg_restore --list` reads it (37 `TABLE DATA`).
+- **Smoke test:** `/health/` 200 (public); `pending_migrations` `{"pending": [], "unknown": []}`; `showmigrations` has `batches 0004` and `plants 0008` applied; "All 171 protections on"; `flag production list` is empty; no error in the app log in the 5 minutes after the deploy. **Not checked:** signed-in pages (`/plants/new/`, the S0 vessel form) and the Practice banner.
+- **Publish:** draft `2026.12.7` published at the Owner's request; *Announce release* [run 48471047422](https://github.com/jadedh385/cucumber/actions/runs/48471047422) succeeded.
+- **Waiting for the Owner:** a browser look at the batch form (S0, vessel) and the plant register, then sign-off.

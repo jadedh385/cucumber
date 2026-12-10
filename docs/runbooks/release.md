@@ -271,6 +271,8 @@ copy the deploy takes is the way back, and nothing saved after it should be lost
 
 **U1.12 too: stop the app before the deploy** (`dc stop app`), staging first. Migration `plants 0007` drops a check constraint and changes no row. Rollback is the previous tag with one yes, database left as it is ([rolling back](#rolling-back-a-migration-that-only-loosens-a-rule-u112); [U1.12 G6](../roadmap/units/u1.12-g6-release.md)).
 
+**2026.12.7 too: stop the app before the deploy** (`dc stop app`, or `docker stop cucumber-<place>-app-1`), staging first. Migrations `batches 0004` (loosens a check constraint, no row changes) and `plants 0008` (deletes the `plants_add` flag). Rollback is the previous tag with one yes, only if the prompt lists exactly those two; then **plant registration is off** (old code reads the missing flag as off) until the forward deploy ([plan and results](../roadmap/units/release-2026.12.7-plan.md)).
+
 **U3.4a too: stop the app before the deploy** (`dc stop app`), staging first. Migrations `references 0013`, `0014` and `media 0001` add four empty tables; no flag. Their undo refuses once a component, unit or recipe exists, and briefly locks `auth_user` and the lists: undo in a quiet window ([U3.4a G6](../roadmap/units/u3.4a-g6-release.md#the-way-back)).
 
 **U0.7 only: everyone is signed out once.** The new login backend
