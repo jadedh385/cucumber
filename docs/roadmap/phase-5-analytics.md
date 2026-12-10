@@ -52,7 +52,7 @@ data entry (SOP §8).
   plant, plus "Just me" (own contamination and output; no staff names).
 - **Acceptance:** every chart number traceable to a metric in U5.1 (stage
   distribution is new); readable on phone and desktop (light theme only, U5.3 Q5).
-- **Unit files:** [spec (G0 passed)](units/u5.3-spec.md)
+- **Unit files:** [spec (G0 passed)](units/u5.3-spec.md) · [design (G1 in progress)](units/u5.3-design.md)
 - **Gate focus:** G5 Owner checks 3 numbers against manual counts.
 
 ### U5.4 · Report builder & export
