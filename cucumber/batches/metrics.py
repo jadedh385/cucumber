@@ -113,13 +113,22 @@ def scoped(
 ) -> tuple[MetricBatch, ...]:
     """`found` narrowed to `scope`; "Just me" keeps `by_user`'s own, never an
     imported batch (U5.3 F4, F6)."""
-    raise NotImplementedError("U5.3 G3")
+    mine = mine_of(by_user) if scope.is_mine else None
+    return tuple(
+        each
+        for each in found
+        if scope.plant_pk in (None, each.plant_pk)
+        and (mine is None or (each.staff_id == mine and not each.imported))
+    )
 
 
 def mine_of(by_user: User) -> int:
     """Whose figures "Just me" reads: always `by_user`'s, if their role has
     figures of its own; else refused (U5.3 F6, AC12)."""
-    raise NotImplementedError("U5.3 G3")
+    role = require(by_user, Permission.VIEW_DASHBOARDS).role
+    if not may(role, Permission.VIEW_OWN_STAFF_CONTAMINATION):
+        raise NotAllowed("role_not_allowed")
+    return by_user.pk
 
 
 def metric_batches(
@@ -127,20 +136,26 @@ def metric_batches(
 ) -> tuple[MetricBatch, ...]:
     """The batches `by`'s table counts, oldest entry first, as `by_user` may
     see them."""
-    if scope != EVERYTHING:
-        raise NotImplementedError("U5.3 G3")
+    if scope.is_mine:
+        mine_of(by_user)  # refused before anything is read (U5.3 F6)
     if by is By.STAFF:
         only = staff_seen(by_user)
-        return tuple(
+        found = tuple(
             each
             for each in counted_in(period)
             if not each.imported and only in (None, each.staff_id)
         )
-    require(by_user, Permission.VIEW_DASHBOARDS)
-    found = counted_in(period)
-    if by is By.OUTPUT:
-        return tuple(each for each in found if each.made > 0)
-    return found
+    else:
+        require(by_user, Permission.VIEW_DASHBOARDS)
+        found = counted_in(period)
+        if by is By.OUTPUT:
+            found = made_some(found)
+    return found if scope == EVERYTHING else scoped(by_user, found, scope)
+
+
+def made_some(found: Iterable[MetricBatch]) -> tuple[MetricBatch, ...]:
+    """What the Output table counts."""
+    return tuple(each for each in found if each.made > 0)
 
 
 def staff_seen(by_user: User) -> int | None:
@@ -278,13 +293,11 @@ def behind(
 ) -> tuple[MetricBatch, ...]:
     """The batches behind one line. Another person's staff line is refused
     before anything is read (F7); a line that isn't there is a 404."""
-    if scope != EVERYTHING:
-        raise NotImplementedError("U5.3 G3")
     if by is By.STAFF and staff_seen(by_user) is not None and key != str(by_user.pk):
         raise NotAllowed("role_not_allowed")
     found = tuple(
         each
-        for each in metric_batches(by_user, by, period)
+        for each in metric_batches(by_user, by, period, scope)
         if (key_of(each, by), each.counted.count_unit) == (key, unit)
     )
     if not found:

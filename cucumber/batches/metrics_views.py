@@ -16,24 +16,29 @@ from django.views.decorators.http import require_safe
 
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.accounts.views import signed_in_user
-from cucumber.batches import growth_views
+from cucumber.batches import dashboard_views, growth_views
 from cucumber.batches.growth import Growth
 from cucumber.batches.media_results import MIN_BATCHES, behind_words, rate_words
 from cucumber.batches.metrics import (
     By,
     Cell,
     MetricBatch,
+    Scope,
     behind,
     cells,
     metric_batches,
+    mine_of,
     staff_seen,
 )
 from cucumber.batches.metrics_pages import (
     PAGE_SIZE,
     TABLE_NAMES,
     PeriodForm,
-    back_href,
+    asked_plant,
+    asks_for_me,
     chosen_dates,
+    kept_filters,
+    list_back_href,
     opening_dates,
     picked_dates,
     table_links,
@@ -126,8 +131,11 @@ def batches_href(by: By, line: Cell, dates: dict[str, str]) -> str:
 @never_cache
 @require_safe
 def metrics(request: HttpRequest) -> HttpResponse:
-    """`/metrics/?by=&from=&to=`: one table. With neither date, the last 12
-    weeks, but for the tables that open on all dates (U5.1b F15)."""
+    """`/metrics/?by=&from=&to=`: the Dashboard, or with `by` one table. With
+    neither date, the last 12 weeks, but for the tables that open on all dates
+    (U5.1b F15)."""
+    if request.GET.get("by", "dashboard") == "dashboard":
+        return dashboard_views.dashboard_page(request)
     user = signed_in_user(request)
     by = chosen_table(request)
     if isinstance(by, Growth):
@@ -158,25 +166,39 @@ def metrics(request: HttpRequest) -> HttpResponse:
 @never_cache
 @require_safe
 def metrics_batches(request: HttpRequest) -> HttpResponse:
-    """`/metrics/batches/?by=&key=&unit=&from=&to=&page=`: the batches behind
-    one line (AC7). The links carry both dates; a missing one is no limit."""
+    """`/metrics/batches/?by=&key=&unit=&from=&to=&plant=&me=&back=&page=`: the
+    batches behind one line (AC7). The links carry both dates; a missing one is
+    no limit."""
     by = chosen_table(request)
+    user = signed_in_user(request)
+    is_mine = asks_for_me(request)
+    if is_mine:
+        if isinstance(by, Growth):
+            raise Http404  # growth figures have no "mine" (U5.3 §6)
+        mine_of(user)
+    plant = asked_plant(request)
     dates = chosen_dates(request)
     period = PeriodForm(dates).period()
     if period is None:
         raise Http404
     if isinstance(by, Growth):
-        return growth_views.list_page(request, by, period)
+        return growth_views.list_page(request, by, period, plant)
     key, unit = request.GET.get("key", ""), request.GET.get("unit", "")
-    found = behind(signed_in_user(request), by, period, key, unit)
+    scope = Scope(plant[0] if plant else None, is_mine)
+    found = behind(user, by, period, key, unit, scope)
     [total] = cells(found, by)  # over every page
     page = Paginator(found, PAGE_SIZE).get_page(request.GET.get("page"))
-    query = {"by": by.value, "key": key, "unit": unit, **dates}
+    query = {"by": by.value, "key": key, "unit": unit, **dates, **kept_filters(request)}
+    title = [line_names(by, found).get(key, key)]
+    if plant and by is not By.PLANT:
+        title.append(plant[1])
+    if is_mine:
+        title.append(_("You"))
     return render(
         request,
         "batches/metrics_batches.html",
         {
-            "title": line_names(by, found).get(key, key),
+            "title": " · ".join(title),
             "unit": CountUnit(unit).label,
             "output": by is By.OUTPUT,
             "value": line_value(by, total),
@@ -192,6 +214,6 @@ def metrics_batches(request: HttpRequest) -> HttpResponse:
                 for each in page
             ),
             "query": urlencode(query),
-            "back_href": back_href(by, dates),
+            "back_href": list_back_href(request, by, dates),
         },
     )

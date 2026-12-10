@@ -7,10 +7,33 @@ rate, a factor or a median. Chart 1, units in each stage now, is its own read.
 from dataclasses import dataclass
 
 from django.contrib.auth.models import User
+from django.db.models import Count, QuerySet, Sum
+from django.http import Http404
 
-from cucumber.batches.growth import FactorCell, StageCell
-from cucumber.batches.metrics import Cell, Period, Scope
-from cucumber.batches.models import Batch
+from cucumber.accounts.permissions import Permission, require
+from cucumber.batches.growth import (
+    FactorCell,
+    StageCell,
+    factor_cells,
+    factors,
+    read_family,
+    stage_cells,
+    stage_ranks,
+    stays,
+)
+from cucumber.batches.metrics import (
+    By,
+    Cell,
+    MetricBatch,
+    Period,
+    Scope,
+    cells,
+    counted_in,
+    made_some,
+    mine_of,
+    scoped,
+)
+from cucumber.batches.models import Batch, BatchStatus
 
 
 @dataclass(frozen=True)
@@ -37,9 +60,44 @@ class Board:
     my_media: tuple[Cell, ...] | None
 
 
+def open_stock(plant_pk: int | None) -> QuerySet[Batch]:
+    """What chart 1 and the list behind a bar both read, so they agree."""
+    found = Batch.objects.filter(status=BatchStatus.OPEN, live_count__gt=0)
+    return found if plant_pk is None else found.filter(plant_id=plant_pk)
+
+
 def stage_now(by_user: User, plant_pk: int | None) -> tuple[NowCell, ...]:
     """Open batches with units left, by stage and count unit (AC2, F9)."""
-    raise NotImplementedError("U5.3 G3")
+    require(by_user, Permission.VIEW_DASHBOARDS)
+    rows = (
+        open_stock(plant_pk)
+        .values("stage_id", "count_unit", "quarantined")
+        .annotate(batches=Count("id"), units=Sum("live_count"))
+        .order_by()
+    )
+    ranks = stage_ranks()
+
+    def place(cell: NowCell) -> tuple[bool, bool, bool, int, str, str]:
+        return (
+            cell.is_quarantined,
+            cell.stage == "",
+            cell.stage not in ranks,
+            ranks.get(cell.stage, 0),
+            cell.stage,
+            cell.count_unit,
+        )
+
+    found = (
+        NowCell(
+            row["stage_id"] or "",
+            row["count_unit"],
+            row["quarantined"],
+            row["batches"],
+            row["units"],
+        )
+        for row in rows
+    )
+    return tuple(sorted(found, key=place))
 
 
 def now_behind(
@@ -50,11 +108,52 @@ def now_behind(
     is_quarantined: bool,
 ) -> tuple[Batch, ...]:
     """The open batches behind one chart 1 bar; none is a 404."""
-    raise NotImplementedError("U5.3 G3")
+    require(by_user, Permission.VIEW_DASHBOARDS)
+    found = tuple(
+        open_stock(plant_pk)
+        .filter(stage_id=stage or None, count_unit=unit, quarantined=is_quarantined)
+        .select_related("plant")
+        .order_by("plant_id", "plant_seq")
+    )
+    if not found:
+        raise Http404
+    return found
+
+
+def three_charts(
+    found: tuple[MetricBatch, ...],
+) -> tuple[tuple[Cell, ...], tuple[Cell, ...], tuple[Cell, ...]]:
+    """Charts 2, 3 and 4 over one set of batches."""
+    return (
+        cells(found, By.WEEK),
+        cells(made_some(found), By.OUTPUT),
+        cells(found, By.MEDIUM),
+    )
 
 
 def board(
     by_user: User, period: Period, scope: Scope, stages_period: Period | None = None
 ) -> Board:
     """All six charts. Chart 6 reads `stages_period` when given (F17)."""
-    raise NotImplementedError("U5.3 G3")
+    if scope.is_mine:
+        mine_of(by_user)  # refused before anything is read (F6)
+    else:
+        require(by_user, Permission.VIEW_DASHBOARDS)
+    plant = scope.plant_pk
+    team = scoped(by_user, counted_in(period), Scope(plant))
+    weeks, output, media = three_charts(team)
+    mine = three_charts(scoped(by_user, team, scope)) if scope.is_mine else None
+    family = read_family()
+    sessions = factors(by_user, period, family)
+    stayed = stays(by_user, stages_period or period, family)
+    return Board(
+        now=stage_now(by_user, plant),
+        weeks=weeks,
+        output=output,
+        media=media,
+        factors=factor_cells(s for s in sessions if plant in (None, s.plant_pk)),
+        stages=stage_cells(s for s in stayed if plant in (None, s.plant_pk)),
+        my_weeks=mine[0] if mine else None,
+        my_output=mine[1] if mine else None,
+        my_media=mine[2] if mine else None,
+    )

@@ -44,6 +44,7 @@ from cucumber.batches.tests.measured import (
     five_used_55_made,
     table,
 )
+from cucumber.core.audit import Reason
 from cucumber.core.dates import bangkok_today, iso_week
 from cucumber.core.tests.rows import as_system, run
 from cucumber.core.tests.stock import not_allowed
@@ -77,7 +78,7 @@ def at_reserved_stage(by: User, plant: int, qty: int) -> int:
     with as_system():  # only a migration may change stages (U0.9)
         run("UPDATE stages SET active = true, sort_order = 1000 WHERE code = 'P3'", [])
     batch = plants_at(by, plant, qty, stage="P3")
-    with as_system():
+    with as_system(Reason("archive_no_longer_used")):
         run("UPDATE stages SET active = false, sort_order = NULL WHERE code = 'P3'", [])
     return batch
 
@@ -221,9 +222,7 @@ def test_ac3_with_a_plant_they_are_that_plant_s_cells(
         each for each in factors(supervisor, ALL_TIME) if each.plant_pk == plant
     )
     assert found.stages == stage_cells(
-        each
-        for each in stays(supervisor, ALL_TIME)
-        if each.plant_pk == plant  # type: ignore[attr-defined]  # F5, at G3
+        each for each in stays(supervisor, ALL_TIME) if each.plant_pk == plant
     )
 
 
@@ -367,7 +366,7 @@ def test_f4_a_growth_line_keeps_the_plant(
 
     found = growth.behind(supervisor, growth.Growth.STAGE, ALL_TIME, "P2", "", plant)
 
-    assert found and {each.plant_pk for each in found} == {plant}  # type: ignore[union-attr]
+    assert found and {each.plant_pk for each in found} == {plant}
 
 
 def test_f5_a_stay_carries_its_plant(tech: User, supervisor: User, plant: int) -> None:
@@ -375,7 +374,7 @@ def test_f5_a_stay_carries_its_plant(tech: User, supervisor: User, plant: int) -
 
     [found] = stays(supervisor, ALL_TIME)
 
-    assert found.plant_pk == plant  # type: ignore[attr-defined]
+    assert found.plant_pk == plant
 
 
 # ------------------------------------------- AC12: only ever one's own

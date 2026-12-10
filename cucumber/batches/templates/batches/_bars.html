@@ -1,0 +1,31 @@
+{% load i18n %}
+{% comment %}
+  One chart (U5.3 F12). A bar is a <progress>, as the CSP allows no inline
+  styles; it is hidden from screen readers because its value is written beside it.
+{% endcomment %}
+<section id="{{ chart.anchor }}" class="min-w-0">
+  <h2 class="text-lg font-semibold">{{ chart.title }}</h2>
+  {% if chart.note %}<p class="text-sm text-base-content/70">{{ chart.note }}</p>{% endif %}
+  {% for block in chart.blocks %}
+  {% if block.group %}<p class="mt-4 font-semibold">{{ block.group }}</p>{% endif %}
+  {% if block.heading %}<h3 class="mt-3 font-medium">{{ block.heading }}</h3>{% endif %}
+  <ul>
+    {% for line in block.lines %}
+    <li class="mt-2">
+      <p class="text-sm">{{ line.label }}</p>
+      {% for bar in line.bars %}
+      {% if bar.href %}<a class="flex min-h-11 items-center gap-3" href="{{ bar.href }}">{% else %}<p class="flex min-h-11 items-center gap-3">{% endif %}
+        {% if bar.who %}<span class="w-10 shrink-0 text-sm">{{ bar.who }}</span>{% endif %}
+        {% if bar.share is not None %}<progress class="progress w-2/5 shrink-0" value="{{ bar.share }}" max="100" aria-hidden="true"></progress>{% endif %}
+        <span class="min-w-0 text-sm">{{ bar.value }}</span>
+      {% if bar.href %}</a>{% else %}</p>{% endif %}
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% empty %}
+  {% if not chart.more %}<p class="mt-2">{{ chart.empty }}</p>{% endif %}
+  {% endfor %}
+  {% if chart.more %}<p class="mt-2"><a class="link inline-flex min-h-11 items-center" href="{{ chart.table_href }}">{{ chart.more }}</a></p>{% endif %}
+  {% if chart.table_href %}<p><a class="link inline-flex min-h-11 items-center" href="{{ chart.table_href }}">{% translate "See the table" %} →</a></p>{% endif %}
+</section>

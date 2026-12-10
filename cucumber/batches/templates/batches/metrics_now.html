@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load i18n kit %}
+{% comment %}The open batches behind one chart 1 bar (U5.3 §5.3), 50 a page. Never cached.{% endcomment %}
+{% block title %}{{ title }} · {% translate "Batches" %}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ back_href }}">← {% translate "Metrics" %}</a></p>
+<h1 class="text-2xl font-semibold">{{ title }}</h1>
+<p class="mt-2 font-medium">{{ unit }}</p>
+<div class="mt-4">{% kit_table table %}</div>
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn" href="?{{ query }}&amp;page={{ page.previous_page_number }}">{% translate "Previous" %}</a>{% else %}<span></span>{% endif %}
+  <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="btn" href="?{{ query }}&amp;page={{ page.next_page_number }}">{% translate "Next" %}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

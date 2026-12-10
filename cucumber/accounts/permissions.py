@@ -243,7 +243,7 @@ MATRIX: tuple[Row, ...] = (
     ),
     Row(
         Permission.VIEW_OWN_STAFF_CONTAMINATION,
-        "See their own contamination figure",
+        "See their own contamination and output figures",
         WORKERS,
         built=Built.SERVICES,
     ),

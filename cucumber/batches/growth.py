@@ -90,6 +90,7 @@ class Stay:
     end: StayEnd
     days: int | None  # only when FINISHED
     is_open: bool  # the batch or a descendant is
+    plant_pk: int
 
 
 @dataclass(frozen=True)
@@ -240,11 +241,9 @@ def factors(
 ) -> tuple[SessionCounted, ...]:
     """The same-unit sessions subcultured in `period`, oldest first. A
     `family` already read is used, not read again (U5.3 F3)."""
-    if family is not None:
-        raise NotImplementedError("U5.3 G3")
     require(by_user, Permission.VIEW_DASHBOARDS)
     taken = sessions(period.first, period.last)
-    family = read_family()
+    family = family or read_family()
     found = []
     for each in taken:
         parent = family.nodes[each.batch_id]
@@ -413,6 +412,7 @@ def batch_stays(
             end,
             None if finished is None else (finished - started).days,
             is_open,
+            node.plant_pk,
         )
         found.append((at, stay))
     return found
@@ -432,10 +432,8 @@ def stays(
 ) -> tuple[Stay, ...]:
     """The stays entered in `period`, oldest first; none at the highest stage.
     A `family` already read is used, not read again (U5.3 F3)."""
-    if family is not None:
-        raise NotImplementedError("U5.3 G3")
     require(by_user, Permission.VIEW_DASHBOARDS)
-    family, ranks = read_family(), stage_ranks()
+    family, ranks = family or read_family(), stage_ranks()
     order = tops_down(family)
     reached, is_open = subtrees(family, order, ranks)
     apart = {pk for pk, node in family.nodes.items() if is_moved_apart(family, node)}
@@ -607,10 +605,10 @@ def behind(
 ) -> tuple[Counted, ...]:
     """What is behind one line; a line that isn't there is a 404. `unit` is
     empty but for FACTOR. `plant_pk` keeps one plant's (U5.3 F4)."""
-    if plant_pk is not None:
-        raise NotImplementedError("U5.3 G3")
     found = tuple(
-        each for each in READS[by](by_user, period) if key_and_unit(each) == (key, unit)
+        each
+        for each in READS[by](by_user, period)
+        if key_and_unit(each) == (key, unit) and plant_pk in (None, each.plant_pk)
     )
     if not found:
         raise Http404
