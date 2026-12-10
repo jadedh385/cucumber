@@ -59,10 +59,8 @@ def check_start(start: Start) -> None:
     if start.count_unit not in CountUnit.values:
         raise refuse("batch_count_unit_valid")
     check_estimate(start.count_unit, start.plants_per_vessel)
-    if start.stage_code == SEED_STAGE and start.count_unit not in (
-        CountUnit.MG,
-        CountUnit.SEED,
-    ):
+    # Seeds too small to count are kept in vessels, so a lot may count them.
+    if start.stage_code == SEED_STAGE and start.count_unit == CountUnit.PLANT:
         raise refuse("batch_seed_lot_unit")
     if start.location_code == Location.LAB and start.stage_code is None:
         raise refuse("batch_lab_needs_stage")

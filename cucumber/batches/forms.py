@@ -133,7 +133,10 @@ class StartForm(OperationForm):
         choices=CountUnit.choices,
         widget=forms.RadioSelect,
         help_text=escape(
-            _("Seed lots at S0: mg if weighed, seed if counted one by one")
+            _(
+                "Seed lots at S0: mg if weighed, seed if counted one by one, "
+                "vessel if too small to count"
+            )
         ),
         error_messages={"required": _("Choose what this batch counts.")},
     )

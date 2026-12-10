@@ -147,17 +147,15 @@ def test_ac9_a_vessel_batch_keeps_its_estimate_and_counts_vessels(
 
 # ------------------------------------------------------------ seed lots (AC10)
 @pytest.mark.django_db
-@pytest.mark.parametrize("unit", ["plant", "vessel"])
-def test_ac10_a_seed_lot_never_counts_plants_or_vessels(
-    plant: int, user: int, unit: str
-) -> None:
+@pytest.mark.parametrize("unit", ["plant"])
+def test_ac10_a_seed_lot_never_counts_plants(plant: int, user: int, unit: str) -> None:
     with refused_by("batch_seed_lot_unit"):
         make_batch(plant, user, stage_code=SEED_STAGE, count_unit=unit)
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("unit", ["mg", "seed"])
-def test_ac10_a_seed_lot_counts_in_mg_or_seeds(
+@pytest.mark.parametrize("unit", ["mg", "seed", "vessel"])
+def test_ac10_a_seed_lot_counts_in_mg_seeds_or_vessels(
     plant: int, user: int, unit: str
 ) -> None:
     batch = make_batch(plant, user, stage_code=SEED_STAGE, count_unit=unit)

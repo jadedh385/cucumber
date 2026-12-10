@@ -131,7 +131,7 @@ class Batch(models.Model):
             ),
             CheckConstraint(  # AC10
                 condition=~Q(stage=SEED_STAGE)
-                | Q(count_unit__in=[CountUnit.MG, CountUnit.SEED]),
+                | Q(count_unit__in=[CountUnit.MG, CountUnit.SEED, CountUnit.VESSEL]),
                 name="batch_seed_lot_unit",
             ),
             UniqueConstraint(
