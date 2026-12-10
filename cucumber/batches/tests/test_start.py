@@ -271,10 +271,8 @@ def test_ac9_a_vessel_batch_may_leave_the_estimate_blank(tech: User, held: int) 
     assert counted_as(batch)[2] is None
 
 
-@pytest.mark.parametrize("unit", ["plant", "vessel"])
-def test_ac10_a_seed_lot_in_plants_or_vessels_is_refused(
-    tech: User, held: int, unit: str
-) -> None:
+@pytest.mark.parametrize("unit", ["plant"])
+def test_ac10_a_seed_lot_in_plants_is_refused(tech: User, held: int, unit: str) -> None:
     with refused("batch_seed_lot_unit"):
         started(
             tech,

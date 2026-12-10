@@ -117,7 +117,7 @@ MESSAGES: dict[str, str] = {
         "This batch was changed by someone else. Check again."
     ),
     "batch_seed_lot_unit": gettext_noop(
-        "A seed lot at S0 counts in mg (weighed) or seeds (counted)."
+        "A seed lot at S0 counts in mg (weighed), seeds (counted) or vessels."
     ),
     "batch_count_unit_fixed": gettext_noop(
         "A batch's count unit never changes. Move the stock into a new batch instead."
