@@ -10,13 +10,16 @@ from urllib.parse import urlencode
 from django import forms
 from django.contrib.auth.models import User
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.http import HttpRequest
+from django.http import Http404, HttpRequest
 from django.urls import reverse
+from django.utils.datastructures import MultiValueDict
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from cucumber.batches.growth import Growth
 from cucumber.batches.metrics import By, Period, last_weeks, may_see_staff
+from cucumber.ids.formats import plant_label
+from cucumber.plants.models import Plant
 
 PAGE_SIZE = 50
 # Outside these the date sums overflow; no batch is dated there.
@@ -71,6 +74,62 @@ class PeriodForm(forms.Form):
         return Period(self.cleaned_data["from"], self.cleaned_data["to"])
 
 
+def plant_choices() -> dict[str, str]:
+    """The plants with a batch, `PHL004 · Full name` by key (U5.3 F15)."""
+    found = (
+        Plant.objects.filter(batches__isnull=False)
+        .values_list("pk", "sku_id", "full_name")
+        .distinct()
+    )
+    labelled = (
+        (str(pk), f"{plant_label(sku, pk)} · {name}") for pk, sku, name in found
+    )
+    return dict(sorted(labelled, key=lambda pair: pair[1]))
+
+
+class DashboardForm(PeriodForm):
+    """The dates, one plant, and "Just me" for a role with its own figures."""
+
+    def __init__(
+        self, data: Mapping[str, Any], plants: Mapping[str, str], may_ask_me: bool
+    ) -> None:
+        super().__init__(data)
+        self.fields["plant"] = forms.ChoiceField(
+            label=_("Plant"),
+            required=False,
+            choices=[("", _("All plants")), *plants.items()],
+            widget=forms.Select(attrs={"class": "select"}),
+            error_messages={"invalid_choice": _("Choose a plant from the list.")},
+        )
+        if may_ask_me:
+            self.fields["me"] = forms.BooleanField(
+                label=_("Just me"),
+                required=False,
+                widget=forms.CheckboxInput(attrs={"class": "checkbox"}),
+            )
+
+
+def asks_for_me(request: HttpRequest) -> bool:
+    """Is "Just me" on, read as the checkbox reads it."""
+    return bool(
+        forms.CheckboxInput().value_from_datadict(request.GET, MultiValueDict(), "me")
+    )
+
+
+def asked_plant(request: HttpRequest) -> tuple[int, str] | None:
+    """A list's `plant` and its label; None for all; anything else is a 404."""
+    asked = request.GET.get("plant", "")
+    if not asked:
+        return None
+    if not (asked.isascii() and asked.isdigit()):
+        raise Http404
+    found = Plant.objects.filter(pk=int(asked)).values_list("sku_id", "full_name")
+    if not found:
+        raise Http404
+    sku, name = found[0]
+    return int(asked), f"{plant_label(sku, int(asked))} · {name}"
+
+
 def chosen_dates(request: HttpRequest) -> dict[str, str]:
     """`from` and `to` as asked."""
     return {name: request.GET.get(name, "") for name in ("from", "to")}
@@ -105,14 +164,44 @@ def back_href(by: By | Growth, dates: Mapping[str, str]) -> str:
     return table_href(by, {} if dates == opening_dates(by) else dates)
 
 
+def list_back_href(
+    request: HttpRequest, by: By | Growth, dates: Mapping[str, str]
+) -> str:
+    """To the Dashboard with its filters when the list was opened from it, else
+    to the line's table."""
+    if request.GET.get("back") != "dashboard":
+        return back_href(by, dates)
+    query = {"plant": request.GET.get("plant", "")}
+    if not (by is Growth.STAGE and not any(dates.values())):  # chart 6's own
+        query |= dates
+    if asks_for_me(request) or request.GET.get("back_me") == "1":
+        query["me"] = "1"
+    return f"{reverse('metrics')}?{urlencode(query)}"
+
+
+def kept_filters(request: HttpRequest) -> dict[str, str]:
+    """What a list's page links carry on besides its line."""
+    return {
+        name: request.GET[name]
+        for name in ("plant", "me", "back", "back_me")
+        if name in request.GET
+    }
+
+
 def table_links(
-    user: User, current: By | Growth, picked: Mapping[str, str]
+    user: User, current: By | Growth | None, picked: Mapping[str, str]
 ) -> tuple[tuple[str, str, bool], ...]:
-    """(name, address, is this one) for each table `user` may see. A link
-    carries only dates the person chose, so each table opens on its own."""
+    """(name, address, is this one) for the Dashboard (None), then each table
+    `user` may see. A link carries only dates the person chose, so each opens
+    on its own."""
     staff = may_see_staff(user)
-    return tuple(
-        (name, table_href(each, picked), each is current)
-        for each, name in TABLE_NAMES.items()
-        if each is not By.STAFF or staff
+    query = f"?{urlencode(picked)}" if picked else ""
+    dashboard = (_("Dashboard"), f"{reverse('metrics')}{query}", current is None)
+    return (
+        dashboard,
+        *(
+            (name, table_href(each, picked), each is current)
+            for each, name in TABLE_NAMES.items()
+            if each is not By.STAFF or staff
+        ),
     )

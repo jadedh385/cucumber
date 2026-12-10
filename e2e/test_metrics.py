@@ -38,6 +38,10 @@ def test_a_figure_is_followed_down_to_a_batch(
     expect(page).to_have_url(f"{site_url}/metrics/")
     fits_one_hand(page)
 
+    tap(page, page.get_by_role("link", name="Plant", exact=True))  # U5.3: a tab
+    expect(page).to_have_url(re.compile(r"/metrics/\?by=plant"))
+    fits_one_hand(page)
+
     tap(page, page.locator("main table a").first)
     expect(page).to_have_url(re.compile(r"/metrics/batches/\?"))
     expect(page.get_by_text("Total")).to_be_visible()

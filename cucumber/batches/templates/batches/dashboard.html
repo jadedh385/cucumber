@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load i18n %}
+{% comment %}The Dashboard (U5.3 §5): six charts, two a row on a desktop. Never cached.{% endcomment %}
+{% block title %}{% translate "Metrics" %}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold">{% translate "Metrics" %}</h1>
+{% include "batches/_tabs.html" %}
+
+<form method="get" action="{% url 'metrics' %}" class="mt-4">
+  {{ form }}
+  <button type="submit" class="btn">{% translate "Show" %}</button>
+</form>
+
+{% if charts %}
+<div class="mt-6 grid gap-8 md:grid-cols-2">
+  {% for chart in charts %}{% include "batches/_bars.html" %}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

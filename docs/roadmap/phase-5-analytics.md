@@ -54,6 +54,7 @@ data entry (SOP §8).
   distribution is new); readable on phone and desktop (light theme only, U5.3 Q5).
 - **Unit files:** [spec (G0 passed)](units/u5.3-spec.md) · [design (G1 passed)](units/u5.3-design.md)
 - **Gate focus:** G5 Owner checks 3 numbers against manual counts.
+- **U5.3 follow-ups (G4 LOW):** Back from a chart 1 list keeps only the plant, not the dates or "Just me"; an explicit "all dates" is lost on Back from a chart 6 list; "See the table" can carry one chart's default dates to the other tab's charts; tables have no plant filter, so with a plant chosen "See the table" shows all plants (compare against the bar's own list at G5); `now_behind` loads every matching batch to show 50; `metrics_now` and `metrics_batches` are just over 50 lines; no paging test for `/metrics/now/` or that page 2 keeps the filters. G5 needs `uat/timing_u5_3.py`: the dashboard reads three metric sets in one request (reviewer's estimate: near the 2 s limit at 10×).
 
 ### U5.4 · Report builder & export
 - **Size:** L · **Deps:** U5.1

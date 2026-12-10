@@ -91,18 +91,24 @@ LEFT JOIN entry n ON n.batch_id = s.batch_id
 """
 )
 
+# The dates are filtered outside the join (`OFFSET 0` keeps them there): inside
+# it, PostgreSQL expects few sessions and joins row by row, 4 s at 10× (U5.3 G5).
 SESSIONS_SQL = (
-    EFFECTIVE_SQL
+    EFFECTIVE_SQL  # noqa: S608  # constants only; every value is a parameter
     + """
-SELECT s.batch_id, s.id, s.action, s.occurred_at, s.qty_in, s.qty_out,
-    s.counted_qty, s.media_code, s.stage_to, i.batch_id, i.qty_in
-FROM effective s
-LEFT JOIN effective i
-    ON i.operation_id = s.operation_id AND i.action = 'intake'
-WHERE s.action = 'subculture'
-    AND (%(since)s::timestamptz IS NULL OR s.occurred_at >= %(since)s)
-    AND (%(before)s::timestamptz IS NULL OR s.occurred_at < %(before)s)
-ORDER BY s.occurred_at, s.id, i.batch_id
+SELECT * FROM (
+    SELECT s.batch_id, s.id, s.action, s.occurred_at, s.qty_in, s.qty_out,
+        s.counted_qty, s.media_code, s.stage_to,
+        i.batch_id AS child, i.qty_in AS child_qty_in
+    FROM effective s
+    LEFT JOIN effective i
+        ON i.operation_id = s.operation_id AND i.action = 'intake'
+    WHERE s.action = 'subculture'
+    OFFSET 0
+) AS found
+WHERE (%(since)s::timestamptz IS NULL OR occurred_at >= %(since)s)
+    AND (%(before)s::timestamptz IS NULL OR occurred_at < %(before)s)
+ORDER BY occurred_at, id, child
 """
 )
 

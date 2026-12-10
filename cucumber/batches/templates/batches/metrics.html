@@ -6,9 +6,7 @@
 {% block title %}{% translate "Metrics" %}{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-semibold">{% translate "Metrics" %}</h1>
-<nav class="mt-4 flex flex-wrap gap-2" aria-label="{% translate 'Tables' %}">
-  {% for name, href, current in tables %}<a class="btn{% if current %} btn-primary{% endif %}" href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
-</nav>
+{% include "batches/_tabs.html" %}
 
 <form method="get" action="{% url 'metrics' %}" class="mt-4">
   <input type="hidden" name="by" value="{{ by }}">

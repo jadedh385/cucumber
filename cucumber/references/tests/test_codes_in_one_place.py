@@ -99,6 +99,20 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         "the plant move Void (U1.2 §3), not the action",
     ),
     ("events/services.py", "out"): (1, "an event's direction, not the action"),
+    # U5.3: `plant` as the Dashboard's query parameter and field name, not a unit
+    ("batches/dashboard.py", "plant"): (1, FIELD + " (select_related)"),
+    ("batches/dashboard_pages.py", "plant"): (
+        2,
+        "the Dashboard's `plant` query parameter in a bar's link",
+    ),
+    ("batches/dashboard_views.py", "plant"): (
+        6,
+        "the Dashboard's `plant` form field and query parameter",
+    ),
+    ("batches/metrics_pages.py", "plant"): (
+        5,
+        "the `plant` form field and query parameter of the Metrics pages",
+    ),
 }
 
 TEMPLATE_TAG = re.compile(r"\{%.*?%\}|\{\{.*?\}\}", re.DOTALL)

@@ -32,7 +32,7 @@ from cucumber.accounts.services import (
 )
 from cucumber.batches.availability import sellable_detail
 from cucumber.batches.container import ContainerChange, change_container
-from cucumber.batches.metrics import By, Period, behind, metric_batches
+from cucumber.batches.metrics import By, Period, behind, metric_batches, mine_of
 from cucumber.core.audit import Reason
 from cucumber.core.refusals import Refused
 from cucumber.core.tests.rows import (
@@ -243,9 +243,8 @@ PROBES: dict[Permission, Probe] = {
     Permission.VIEW_STAFF_CONTAMINATION: Probe(
         another_s_figure, prepare=others_lab_batch
     ),
-    Permission.VIEW_OWN_STAFF_CONTAMINATION: Probe(
-        lambda who, s, _: metric_batches(who, By.STAFF, Period(None, None))
-    ),
+    # U5.3 design §7: "Just me" asks this row, and only this row (AC12).
+    Permission.VIEW_OWN_STAFF_CONTAMINATION: Probe(lambda who, s, _: mine_of(who)),
     # U5.2 design §7: the availability detail checks `view_plants` itself.
     Permission.VIEW_PLANTS: Probe(lambda who, s, _: sellable_detail(who, [s.plant])),
     Permission.MANAGE_USERS: Probe(

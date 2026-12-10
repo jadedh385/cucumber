@@ -55,6 +55,7 @@ def stay(
         StayEnd.FINISHED if finished else end,
         days,
         is_open,
+        plant_pk=1,
     )
 
 

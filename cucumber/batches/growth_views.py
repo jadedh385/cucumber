@@ -39,8 +39,9 @@ from cucumber.batches.metrics import Period
 from cucumber.batches.metrics_pages import (
     PAGE_SIZE,
     PeriodForm,
-    back_href,
     chosen_dates,
+    kept_filters,
+    list_back_href,
     opening_dates,
     picked_dates,
     table_links,
@@ -282,13 +283,20 @@ def summary(by: Growth, found: Sequence[Any]) -> tuple[str, ...]:
             return (line_words(sale), weeks_words(sale))
 
 
-def list_page(request: HttpRequest, by: Growth, period: Period) -> HttpResponse:
+def list_page(
+    request: HttpRequest, by: Growth, period: Period, plant: tuple[int, str] | None
+) -> HttpResponse:
     """What is behind one line, 50 a page (AC7)."""
     key, unit = request.GET.get("key", ""), request.GET.get("unit", "")
-    found = behind(signed_in_user(request), by, period, key, unit)
+    found = behind(
+        signed_in_user(request), by, period, key, unit, plant[0] if plant else None
+    )
     page = Paginator(found, PAGE_SIZE).get_page(request.GET.get("page"))
     dates = chosen_dates(request)
-    query = {"by": by.value, "key": key, "unit": unit, **dates}
+    query = {"by": by.value, "key": key, "unit": unit, **dates, **kept_filters(request)}
+    title = line_title(found[0])
+    if plant and by is Growth.STAGE:  # the other lines are already a plant's
+        title = f"{title} · {plant[1]}"
     heads = list_heads(by)
     total = None
     if by is Growth.FACTOR:
@@ -297,7 +305,7 @@ def list_page(request: HttpRequest, by: Growth, period: Period) -> HttpResponse:
         request,
         "batches/metrics_growth_list.html",
         {
-            "title": line_title(found[0]),
+            "title": title,
             "unit": CountUnit(unit).label if unit else "",
             "summary": summary(by, found),
             "heads": heads,
@@ -311,6 +319,6 @@ def list_page(request: HttpRequest, by: Growth, period: Period) -> HttpResponse:
             "total": total,
             "page": page,
             "query": urlencode(query),
-            "back_href": back_href(by, dates),
+            "back_href": list_back_href(request, by, dates),
         },
     )
