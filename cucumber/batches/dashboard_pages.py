@@ -122,7 +122,8 @@ def now_chart(found: Sequence[NowCell], plant: str) -> Chart:
 
 
 def list_href(by: str, key: str, unit: str, asked: Asked, is_you: bool = False) -> str:
-    """The batches behind a bar; only a You bar carries `me` (F13)."""
+    """The batches behind a bar; only a You bar carries `me` (F13). Others
+    carry `back_me` with "Just me" on, so Back can switch it on again."""
     dates = asked.stage_dates if by == Growth.STAGE else asked.dates
     query = {
         "by": by,
@@ -131,7 +132,11 @@ def list_href(by: str, key: str, unit: str, asked: Asked, is_you: bool = False) 
         **dates,
         "plant": asked.plant,
         "back": "dashboard",
-    } | ({"me": "1"} if is_you else {})
+    }
+    if is_you:
+        query["me"] = "1"
+    elif asked.is_mine:
+        query["back_me"] = "1"
     return f"{reverse('metrics_batches')}?{urlencode(query)}"
 
 
@@ -220,7 +225,8 @@ def factor_chart(
 ) -> Chart:
     """The plants with a factor, then how many have none (Q3); a chosen plant
     always shows its line."""
-    shown = [c for c in found if asked.plant or c.factor is not None]
+    with_factor = {c.key for c in found if c.factor is not None}
+    shown = [c for c in found if asked.plant or c.key in with_factor]
     left_out = len({c.key for c in found} - {c.key for c in shown})
     blocks = []
     for unit in sorted({c.count_unit for c in shown}):

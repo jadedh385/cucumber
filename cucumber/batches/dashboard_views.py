@@ -76,7 +76,8 @@ def metrics_now(request: HttpRequest) -> HttpResponse:
     behind one chart 1 bar."""
     stage, unit = request.GET.get("stage", ""), request.GET.get("unit", "")
     held = request.GET.get("quarantined", "")
-    if held not in ("0", "1"):
+    # PostgreSQL refuses a NUL byte with an error, not an empty result.
+    if held not in ("0", "1") or unit not in CountUnit.values or "\x00" in stage:
         raise Http404
     plant = asked_plant(request)
     found = now_behind(

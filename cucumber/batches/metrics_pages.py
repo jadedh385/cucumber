@@ -174,7 +174,7 @@ def list_back_href(
     query = {"plant": request.GET.get("plant", "")}
     if not (by is Growth.STAGE and not any(dates.values())):  # chart 6's own
         query |= dates
-    if asks_for_me(request):
+    if asks_for_me(request) or request.GET.get("back_me") == "1":
         query["me"] = "1"
     return f"{reverse('metrics')}?{urlencode(query)}"
 
@@ -183,7 +183,7 @@ def kept_filters(request: HttpRequest) -> dict[str, str]:
     """What a list's page links carry on besides its line."""
     return {
         name: request.GET[name]
-        for name in ("plant", "me", "back")
+        for name in ("plant", "me", "back", "back_me")
         if name in request.GET
     }
 

@@ -217,6 +217,13 @@ def test_f9_a_bad_list_address_is_the_404_page(
     assert boss.get(address(NOW, query)).status_code == 404
 
 
+@pytest.mark.parametrize(
+    "query", ["quarantined=0&unit=plant&stage=%00", "quarantined=0&unit=%00&stage="]
+)
+def test_g4_a_nul_byte_is_the_404_page(boss: Client, query: str) -> None:
+    assert boss.get(f"{NOW}?{query}").status_code == 404
+
+
 # ------------------------------------------------ AC4: never one scale
 
 
@@ -306,6 +313,21 @@ def test_q3_chart_5_lists_only_plants_with_a_factor(
     assert "PHL004" in chart
     assert "PHL005" not in chart
     assert "1 more plant: not enough sessions yet" in chart
+
+
+def test_g4_chart_5_keeps_every_unit_of_a_plant_with_a_factor(
+    boss: Client, tech: User, plant: int
+) -> None:
+    parent = jars(tech, plant)
+    for _ in range(5):
+        subcultured(tech, parent, used=2, children=2, per_child=3)
+    in_plants = jars(tech, plant, count_unit="plant", plants_per_vessel=None)
+    subcultured(tech, in_plants, used=2, children=2, per_child=3, count_unit="plant")
+
+    chart = words_of(section(boss.get(METRICS), "chart-factors"))
+
+    assert "In vessels" in chart
+    assert "In plants" in chart
 
 
 # ---------------------------------------------------- AC6: the filters
@@ -466,6 +488,25 @@ def test_ac8_back_from_a_list_returns_to_the_dashboard(
     ]
 
     assert back == [chosen]
+
+
+@pytest.mark.parametrize("chart", ["chart-weeks", "chart-factors"])
+def test_g4_back_from_a_team_list_keeps_just_me(
+    tech: User, plant: int, chart: str
+) -> None:
+    a_week_of_everything(tech, plant)
+    client = client_of(tech)
+    markup = section(client.get(METRICS, {"me": "1"}), chart)
+    team = next(query for query in hrefs(markup, BATCHES) if "me" not in query)
+
+    listed = client.get(address(BATCHES, team))
+
+    [back] = [
+        each
+        for each in hrefs(text(listed), METRICS)
+        if each and "by" not in each  # not the menu's plain `/metrics/`
+    ]
+    assert back["me"] == "1"
 
 
 # ----------------------------------------------- AC7: no one else's name
