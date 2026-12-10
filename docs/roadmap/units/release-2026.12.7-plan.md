@@ -2,7 +2,7 @@
 
 **Not a unit:** a small release of two changes already on `main`, neither with its own gate row.
 **PRs:** #205 (S0 seed lot counted in vessels) and #148 (remove the `plants_add` flag and the `v2import` app) ·
-**Status:** **deployed and published 2026-12-10; waiting for the Owner's browser look and sign-off.** Owner said "release now": Q1–Q5 answered with the defaults, once-a-week rule waived. Times are Bangkok (UTC+7).
+**Status:** **G6 passed with notes, signed off by the Owner 2026-12-10.** Owner said "release now": Q1–Q5 answered with the defaults, once-a-week rule waived. Times are Bangkok (UTC+7).
 
 Production runs `2026.12.6` (published 2026-12-09). Since then `main` holds two code PRs and no other code.
 **Two migrations:** `batches.0004_seed_lot_may_count_vessels` (loosens a check constraint, changes no row) and
@@ -110,4 +110,4 @@ Draft release `2026.12.7` made from `main` at `a6299db` on 2026-12-10 ([run 4846
 - **Backup:** `2026-12-10-1118-before-2026.12.7.dump`, 257,722 bytes, `pg_restore --list` reads it (37 `TABLE DATA`).
 - **Smoke test:** `/health/` 200 (public); `pending_migrations` `{"pending": [], "unknown": []}`; `showmigrations` has `batches 0004` and `plants 0008` applied; "All 171 protections on"; `flag production list` is empty; no error in the app log in the 5 minutes after the deploy. **Not checked:** signed-in pages (`/plants/new/`, the S0 vessel form) and the Practice banner.
 - **Publish:** draft `2026.12.7` published at the Owner's request; *Announce release* [run 48471047422](https://github.com/jadedh385/cucumber/actions/runs/48471047422) succeeded.
-- **Waiting for the Owner:** a browser look at the batch form (S0, vessel) and the plant register, then sign-off.
+- **Sign-off:** Owner, 2026-12-10, passed with notes. Notes: the staging S0 vessel save/move/subculture and the E2E were not run, and the registration-after-rollback check was read from code only (see above); the Owner's browser look was not recorded in this note.
