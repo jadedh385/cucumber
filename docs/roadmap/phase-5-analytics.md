@@ -48,10 +48,11 @@ data entry (SOP §8).
 ### U5.3 · Dashboard & charts
 - **Size:** M · **Deps:** U5.1, U5.2
 - **Source:** deck 04 "Dashboard & Analytics"
-- **Scope:** culture stage distribution; 12+ charts (contamination, loss,
-  velocity, output…); filters by date / SKU / staff.
-- **Acceptance:** every chart number traceable to a metric in U5.1; readable in
-  light and dark mode and on phone.
+- **Scope:** culture stage distribution; six charts (U5.3 Q2); filters by date and
+  plant, plus "Just me" (own contamination and output; no staff names).
+- **Acceptance:** every chart number traceable to a metric in U5.1 (stage
+  distribution is new); readable on phone and desktop (light theme only, U5.3 Q5).
+- **Unit files:** [spec (G0 passed)](units/u5.3-spec.md) · [design (G1 passed)](units/u5.3-design.md)
 - **Gate focus:** G5 Owner checks 3 numbers against manual counts.
 
 ### U5.4 · Report builder & export
