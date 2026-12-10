@@ -102,7 +102,7 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | U5.1a | Metrics: contamination and output | M | D-24 | 12-03 | 12-03 | 12-03 | 12-04 | 12-04 | 12-05 | 12-05 |
 | U5.1b | Metrics: growth | M | D-24 | 12-03 | 12-05 | 12-05 | 12-05 | 12-05 | 12-06 | 12-06 |
 | U5.2 | Availability calculation | S | T-2, D-06, D-23, D-34 | 12-07 | 12-07 | 12-07 | 12-07 | 12-07 | 12-08 | 12-08 |
-| U5.3 | Dashboard & charts | M | | 12-10 | 12-10 | 12-10 | ▶ | · | · | · |
+| U5.3 | Dashboard & charts | M | | 12-10 | 12-10 | 12-10 | 12-10 | · | · | · |
 | U5.4 | Report builder & export | L | | · | · | · | · | · | · | · |
 | U5.5 | GPS mapping | S | | · | · | · | · | · | · | · |
 | U5.6 | Environmental telemetry | M | D-09, D-30, D-31 | · | · | · | · | · | · | · |
