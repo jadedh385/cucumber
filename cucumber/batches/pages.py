@@ -17,7 +17,7 @@ from django.utils.translation import gettext_lazy, ngettext
 
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.batches.services import EmptyBatch, media_of
-from cucumber.core.dates import BANGKOK, bangkok_today, iso_week
+from cucumber.core.dates import BANGKOK, bangkok_today, week_words
 from cucumber.core.kit import (
     Column,
     Detail,
@@ -105,11 +105,10 @@ def when_text(moment: datetime) -> str:
 
 
 def week_of(moment: datetime) -> str:
-    """The ISO week of `moment`'s Bangkok date, `2026-W46` (U1.4a §5.4).
-
-    The picker's own `iso_week`, so a page and the picker can't disagree.
+    """The week of `moment`'s Bangkok date, in the picker's own words, so a
+    page and the picker can't disagree (U1.4a §5.4).
     """
-    return iso_week(timezone.localtime(moment, BANGKOK).date())
+    return week_words(timezone.localtime(moment, BANGKOK).date())
 
 
 def status_text(batch: Batch) -> str:

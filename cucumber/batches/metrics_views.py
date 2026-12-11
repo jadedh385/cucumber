@@ -43,7 +43,7 @@ from cucumber.batches.metrics_pages import (
     picked_dates,
     table_links,
 )
-from cucumber.core.dates import day_words
+from cucumber.core.dates import day_words, iso_week, week_words
 from cucumber.core.kit import Column, Empty, Row, Table, item_text
 from cucumber.references.fixed import CountUnit
 from cucumber.references.lists import ListName
@@ -73,7 +73,8 @@ def line_names(by: By, found: Iterable[MetricBatch]) -> dict[str, str]:
             people = User.objects.filter(pk__in={each.staff_id for each in found})
             return {str(each.pk): each.first_name or each.email for each in people}
         case By.WEEK | By.OUTPUT:
-            return {}  # the key is the week
+            days = (each.counted.entered_on for each in found)
+            return {iso_week(day): week_words(day) for day in days}
 
 
 def line_value(by: By, line: Cell) -> str:

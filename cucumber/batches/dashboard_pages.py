@@ -1,10 +1,9 @@
-"""The Dashboard's bars and words (U5.3 design §5, §15). Presentation only: the
+"""The Dashboard's rows and words (U5.3 design §5, §15). Presentation only: the
 figures are `dashboard.board`'s, the wording the Metrics tables' own.
 """
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from decimal import Decimal
 from urllib.parse import urlencode
 
 from django.urls import reverse
@@ -16,6 +15,7 @@ from cucumber.batches.growth import FactorCell, Growth, StageCell
 from cucumber.batches.growth_views import EMPTY, days_words, factor_words
 from cucumber.batches.media_results import rate_words
 from cucumber.batches.metrics import By, Cell
+from cucumber.core.dates import week_key_words
 from cucumber.core.kit import item_text
 from cucumber.references.fixed import CountUnit, count_words
 from cucumber.references.lists import ListName
@@ -26,7 +26,6 @@ from cucumber.references.reading import all_items
 class Bar:
     value: str  # always written (AC8)
     href: str = ""
-    share: int | None = None  # 0–100 of the block's largest; None draws no bar
     who: str = ""  # "Team" or "You" with "Just me"
 
 
@@ -39,7 +38,7 @@ class Line:
 @dataclass(frozen=True)
 class Block:
     lines: tuple[Line, ...]
-    heading: str = ""  # the count unit: one scale each (AC4)
+    heading: str = ""  # the count unit, never added together (AC4)
     group: str = ""  # "Quarantined", before its first block
 
 
@@ -76,12 +75,6 @@ def unit_heading(unit: str) -> str:
             return _("In mg")
 
 
-def share(value: int | Decimal | None, largest: int | Decimal) -> int | None:
-    if value is None:
-        return None
-    return round(100 * value / largest) if largest else 0
-
-
 def stage_name() -> Callable[[str], str]:
     stages = all_items(ListName.STAGES)
 
@@ -98,7 +91,6 @@ def now_chart(found: Sequence[NowCell], plant: str) -> Chart:
     held_before = False
     for held, unit in sorted(grouped_by):
         inside = [c for c in found if (c.is_quarantined, c.count_unit) == (held, unit)]
-        largest = max(c.units for c in inside)
         lines = []
         for c in inside:
             query = {
@@ -110,7 +102,6 @@ def now_chart(found: Sequence[NowCell], plant: str) -> Chart:
             bar = Bar(
                 count_words(unit, c.units),
                 f"{reverse('metrics_now')}?{urlencode(query)}",
-                share(c.units, largest),
             )
             lines.append(Line(name(c.stage), (bar,)))
         group = _("Quarantined") if held and not held_before else ""
@@ -144,20 +135,16 @@ def table_href(by: str, dates: Mapping[str, str]) -> str:
     return f"{reverse('metrics')}?{urlencode({'by': by, **dates})}"
 
 
-def figure(by: By, cell: Cell) -> tuple[Decimal | int | None, str]:
-    """A cell's number and its words, as its table shows them."""
+def figure(by: By, cell: Cell) -> str:
+    """A cell's words, as its table shows them."""
     if by is By.OUTPUT:
-        return cell.made, _("%(made)d made") % {"made": cell.made}
-    words = rate_words(cell.percent, cell.contaminated, cell.put_on, cell.batches)
-    return cell.percent, words
+        return _("%(made)d made") % {"made": cell.made}
+    return rate_words(cell.percent, cell.contaminated, cell.put_on, cell.batches)
 
 
-def cell_bar(
-    by: By, cell: Cell, largest: Decimal | int, asked: Asked, who: str, is_you: bool
-) -> Bar:
-    number, words = figure(by, cell)
+def cell_bar(by: By, cell: Cell, asked: Asked, who: str, is_you: bool) -> Bar:
     href = list_href(by.value, cell.key, cell.count_unit, asked, is_you)
-    return Bar(words, href, share(number, largest), who)
+    return Bar(figure(by, cell), href, who)
 
 
 def cell_blocks(
@@ -172,19 +159,16 @@ def cell_blocks(
     blocks = []
     for unit in sorted({c.count_unit for c in team}):
         inside = [c for c in team if c.count_unit == unit]
-        both = [*inside, *(c for c in yours.values() if c.count_unit == unit)]
-        numbers = [figure(by, c)[0] for c in both]
-        largest = max((n for n in numbers if n is not None), default=0)
         lines = []
         for c in inside:
             who = "" if mine is None else _("Team")
-            bars = [cell_bar(by, c, largest, asked, who, False)]
+            bars = [cell_bar(by, c, asked, who, False)]
             if mine is not None:
                 own = yours.get((c.key, unit))
                 bars.append(
                     Bar(_("You: none"))
                     if own is None
-                    else cell_bar(by, own, largest, asked, _("You"), True)
+                    else cell_bar(by, own, asked, _("You"), True)
                 )
             lines.append(Line(label(c.key), tuple(bars)))
         blocks.append(Block(tuple(lines), unit_heading(unit)))
@@ -199,10 +183,10 @@ def three_charts(board: Board, asked: Asked) -> tuple[Chart, ...]:
 
     drawn = (
         ("chart-weeks", _("Contamination % by week"), By.WEEK,
-         board.weeks, board.my_weeks, str,
+         board.weeks, board.my_weeks, week_key_words,
          _("No batches put on between these dates.")),
         ("chart-output", _("Units made by week"), By.OUTPUT,
-         board.output, board.my_output, str,
+         board.output, board.my_output, week_key_words,
          _("Nothing was made by subculture between these dates.")),
         ("chart-media", _("Contamination % by medium"), By.MEDIUM,
          board.media, board.my_media, medium,
@@ -231,7 +215,6 @@ def factor_chart(
     blocks = []
     for unit in sorted({c.count_unit for c in shown}):
         inside = [c for c in shown if c.count_unit == unit]
-        largest = max((c.factor for c in inside if c.factor is not None), default=0)
         lines = tuple(
             Line(
                 plants.get(c.key, c.key),
@@ -239,7 +222,6 @@ def factor_chart(
                     Bar(
                         factor_words(c),
                         list_href(Growth.FACTOR.value, c.key, unit, asked),
-                        share(c.factor, largest),
                     ),
                 ),
             )
@@ -263,9 +245,6 @@ def factor_chart(
 
 def stage_chart(found: Sequence[StageCell], asked: Asked) -> Chart:
     name = stage_name()
-    largest = max(
-        (c.median_days for c in found if c.median_days is not None), default=0
-    )
     lines = tuple(
         Line(
             name(c.key),
@@ -273,7 +252,6 @@ def stage_chart(found: Sequence[StageCell], asked: Asked) -> Chart:
                 Bar(
                     days_words(c),
                     list_href(Growth.STAGE.value, c.key, "", asked),
-                    share(c.median_days, largest),
                 ),
             ),
         )

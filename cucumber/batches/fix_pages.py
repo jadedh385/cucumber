@@ -18,7 +18,7 @@ from cucumber.batches.pages import (
     when_text,
     who_text,
 )
-from cucumber.core.dates import BANGKOK, iso_week
+from cucumber.core.dates import BANGKOK, week_words
 from cucumber.core.kit import Detail, Fact
 from cucumber.events.models import Action, Event
 from cucumber.events.previews import BatchChange, FixPreview
@@ -54,7 +54,7 @@ def event_facts(event: Event, *, shows_checked: bool) -> Detail:
         Fact(_("Batch"), name_of(batch)),
         Fact(_("Plant"), f"{batch.plant.genus.name[0]}. {batch.plant.full_name}"),
         Fact(_("When"), when_text(event.occurred_at)),
-        Fact(_("Week"), iso_week(event.occurred_at.astimezone(BANGKOK).date())),
+        Fact(_("Week"), week_words(event.occurred_at.astimezone(BANGKOK).date())),
         Fact(_("Action"), str(Action(event.action).label)),
         Fact(_("Quantity"), quantity_text(event, batch.count_unit, {}) or "—"),
         Fact(_("Detail"), event.reason.label if event.reason else "—"),

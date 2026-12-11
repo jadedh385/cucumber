@@ -391,23 +391,23 @@ def test_each_day_carries_its_week_for_the_page() -> None:
         weeks = option_weeks(str(date_form()["day"]))
 
     assert weeks == {
-        "2026-10-28": "2026-W44",
-        "2026-10-27": "2026-W44",
-        "2026-10-26": "2026-W44",
-        "2026-10-25": "2026-W43",
-        "2026-10-24": "2026-W43",
-        "2026-10-23": "2026-W43",
-        "2026-10-22": "2026-W43",
-        "2026-10-21": "2026-W43",
+        "2026-10-28": "26 OCT Week 5",
+        "2026-10-27": "26 OCT Week 5",
+        "2026-10-26": "26 OCT Week 5",
+        "2026-10-25": "26 OCT Week 4",
+        "2026-10-24": "26 OCT Week 4",
+        "2026-10-23": "26 OCT Week 4",
+        "2026-10-22": "26 OCT Week 4",
+        "2026-10-21": "26 OCT Week 4",
     }
 
 
-def test_the_weeks_cross_the_year_as_iso_weeks() -> None:
+def test_the_weeks_cross_the_year() -> None:
     with time_machine.travel(datetime(2027, 1, 4, 9, 0, tzinfo=BANGKOK), tick=False):
         weeks = option_weeks(str(date_form()["day"]))
 
     assert (weeks["2027-01-04"], weeks["2027-01-03"], weeks["2026-12-28"]) == (
-        "2027-W01",
-        "2026-W53",
-        "2026-W53",
+        "27 JAN Week 1",
+        "26 DEC Week 5",
+        "26 DEC Week 5",
     )
