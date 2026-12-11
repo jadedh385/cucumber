@@ -96,3 +96,15 @@ data entry (SOP §8).
 - **Gate focus:** G2 property-based test: available = sellable − open
   reservations for random sequences · G5 Owner reserves and ships a real
   pre-order.
+
+### U5.8 · One count unit for plants and vessels
+- **Size:** L (estimate, confirm at G0) · **Deps:** U5.3
+- **Source:** Owner feedback at U5.3 G5 (2026-12-11)
+- **Scope:** count plants and vessels as one unit. Owner's rule: a plant in a
+  single container is 1 plant; outside the Seeds stage, a vessel with no
+  plants-per-vessel number holds 1 plant.
+- **Open for G0:** does a vessel batch **with** a number (10 vessels × 5) show
+  as 50 plants, given the number is an estimate? Convert stored batches or only
+  relabel (the database blocks changing `count_unit`, `batch_count_unit_fixed`)?
+- **Touches:** availability (only plant-counted batches are sellable today, so
+  the numbers would rise), moves, subculture, metrics, dashboard.

@@ -107,6 +107,7 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | U5.5 | GPS mapping | S | | · | · | · | · | · | · | · |
 | U5.6 | Environmental telemetry | M | D-09, D-30, D-31 | · | · | · | · | · | · | · |
 | U5.7 | Reservations | M | D-20, D-29, D-33 | · | · | · | · | · | · | · |
+| U5.8 | One count unit for plants and vessels | L | U5.3 | · | · | · | · | · | · | · |
 | **R5** | **Analytics** | | | | | | | | | · |
 
 Gate log: [Phase 5](gate-log/phase-5.md)
