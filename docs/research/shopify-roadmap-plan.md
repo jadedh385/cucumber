@@ -97,7 +97,7 @@ roadmap, and which of them are still worth making if Shopify is never adopted?
   plants per plant**, in an append-only ledger with a channel and an external
   reference. The batch is picked when the order is packed, which writes the
   `sale` event (I3) and releases the reservation. Available = sellable −
-  reserved. Build it as a new unit **U5.7**, next to U5.2.
+  reserved. Build it as a new unit **U5.7**, after U5.2 and U5.8 (the count-unit change, which it depends on).
 - **Also part of this decision:**
   - How stock is shared between pack sizes (and, later, channels): all see
     every sellable plant, or each gets a fixed share.
@@ -179,7 +179,7 @@ open questions in section 5, which belong at Phase 7 G0.
 Formats follow [decisions.md](../roadmap/decisions.md),
 [phase-1-core-inventory.md](../roadmap/phase-1-core-inventory.md),
 [phase-5-analytics.md](../roadmap/phase-5-analytics.md) and
-[tracker.md](../roadmap/tracker.md). The next free IDs are D-28 and U5.7.
+[tracker.md](../roadmap/tracker.md). The next free IDs are D-28 and U5.9 (U5.7 and U5.8 are now in the tracker).
 
 ### 4.1 `decisions.md` — changed rows (I1, I4)
 
@@ -221,7 +221,7 @@ U1.4, replace the Size line and the Scope line:
 - **Scope:** log `Intake`, `Count`, `Contamination`, `Out`, `Sale` (D-28), `Loss` (SOP-11), `Correction`.
 ```
 
-### 4.4 `phase-5-analytics.md` — U5.2 changed, U5.7 new (I2, I4, I5)
+### 4.4 `phase-5-analytics.md` — U5.2 changed, U5.7 new after U5.8 (I2, I4, I5)
 
 U5.2, add after the Scope paragraph:
 
@@ -231,11 +231,11 @@ U5.2, add after the Scope paragraph:
   separately. Units are counted as decided by D-22 / D-23 at U1.3.
 ```
 
-New unit, after U5.6:
+New unit, after U5.8:
 
 ```markdown
 ### U5.7 · Reservations
-- **Size:** M · **Deps:** U5.2, U1.4 · **Decisions:** D-20, D-23, D-28, **D-29 (decided here, at G0)**
+- **Size:** M · **Deps:** U5.2, U5.8, U1.4 · **Decisions:** D-20, D-23, D-28, **D-29 (decided here, at G0)**
 - **Source:** D-20; [Shopify roadmap plan](../research/shopify-roadmap-plan.md) I4
 - **Scope:** append-only reservation ledger: a quantity of plants per plant,
   with a channel and an external reference (Zoho sales order today). Available
@@ -256,12 +256,13 @@ New unit, after U5.6:
 | U1.3 | Batches | M | D-02, D-15, D-20, D-22, D-23, D-28 | · | · | · | · | · | · | · |
 | U1.4 | Events & live counts | L | D-28 | · | · | · | · | · | · | · |
 | U5.2 | Availability calculation | S | T-2, D-06, D-23 | · | · | · | · | · | · | · |
-| U5.7 | Reservations | M | D-20, D-29 | · | · | · | · | · | · | · |
+| U5.8 | One count unit for plants and vessels | L | U5.3 | · | · | · | · | · | · | · |
+| U5.7 | Reservations | M | U5.8, D-20, D-29 | · | · | · | · | · | · | · |
 ```
 
 U2.8, U3.2 and U5.6 each gain **D-30**; U3.2 and U5.6 also gain **D-31** in
 their "Blocked by" cell. The [roadmap README](../roadmap/README.md) unit count
-goes from 52 to 53, and the Phase 5 row from U5.1–U5.6 to U5.1–U5.7.
+goes from 52 to 53, and the Phase 5 row from U5.1–U5.6 to U5.1–U5.8.
 
 ### 4.6 Only if Shopify is adopted
 

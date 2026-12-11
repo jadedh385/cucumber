@@ -47,7 +47,7 @@ Every unit's G1 design is checked against these:
 | [2](phase-2-lab-depth.md) | Lab depth | U2.1–U2.6 | 01 | R2 |
 | [3](phase-3-media-materials.md) | Media, materials & locations | U3.1–U3.5, U1.9 | 02 | R3 |
 | [4](phase-4-workflow.md) | Workflow & documentation | U4.1–U4.8 | 03 | R4 |
-| [5](phase-5-analytics.md) | Analytics & monitoring | U5.1–U5.7 | 04 + SOP §8 | R5 |
+| [5](phase-5-analytics.md) | Analytics & monitoring | U5.1–U5.8 | 04 + SOP §8 | R5 |
 | [6](phase-6-hardening.md) | Infrastructure & security | U6.1–U6.6 | 05 | R6 |
 
 ## Sequencing
