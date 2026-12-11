@@ -2,7 +2,7 @@
 the lists behind its bars, and the filters.
 
 Page contracts in design §15: `/metrics/` (`?from=&to=&plant=&me=`) is the
-Dashboard; each chart is a `<section id="chart-…">` of plain rows, no bars.
+Dashboard; each chart is a `<section id="chart-…">` of tables, no bars.
 """
 
 import html
@@ -77,7 +77,7 @@ def words_of(markup: str) -> str:
 
 
 def rows(markup: str) -> list[str]:
-    return re.findall(r'<li class="mt-2">', markup)
+    return re.findall(r'<tr class="chart-row">.*?</tr>', markup, re.S)
 
 
 def hrefs(markup: str, path: str) -> list[dict[str, str]]:
@@ -175,7 +175,7 @@ def test_ac2_units_in_each_stage_with_quarantined_apart(
     chart = words_of(section(boss.get(METRICS), "chart-now"))
 
     assert re.search(
-        r"In plants .*P2.* 16 plants .*No stage.* 7 plants"
+        r"Stage Units .*P2.* 16 plants .*No stage.* 7 plants"
         r" .*Quarantined .*P2.* 4 plants",
         chart,
     )
@@ -227,21 +227,17 @@ def test_g4_a_nul_byte_is_the_404_page(boss: Client, query: str) -> None:
 # ------------------------------------------------ AC4: never one scale
 
 
-def test_ac4_each_count_unit_is_its_own_block(
+def test_ac4_each_count_unit_is_its_own_row(
     boss: Client, tech: User, plant: int
 ) -> None:
     started(tech, plant)  # vessels
     plants_at(tech, plant, 30, stage="P2")
 
-    chart = section(boss.get(METRICS), "chart-now")
-    blocks = re.split(r"<h3\b", chart)[1:]
+    found = [words_of(each) for each in rows(section(boss.get(METRICS), "chart-now"))]
 
-    assert [words_of(f"<h3{each}").split(" ")[:2] for each in blocks[:2]] == [
-        ["In", "plants"],
-        ["In", "vessels"],
-    ]
-    for each in blocks[:2]:
-        assert len(rows(each)) == 1  # never added together
+    assert len(found) == 2  # never added together
+    assert found[0].endswith("30 plants")
+    assert found[1].endswith("vessels")
 
 
 # ------------------------------------ AC5, F11, F12: bars and their words
@@ -269,6 +265,26 @@ def test_q1_units_made_are_drawn_from_one_batch(
 
     assert len(rows(chart)) == 1
     assert "55 made" in words_of(chart)
+
+
+def test_g5_every_chart_is_a_table_with_headings(
+    boss: Client, tech: User, plant: int
+) -> None:
+    a_week_of_everything(tech, plant)
+
+    page = boss.get(METRICS)
+
+    headings = {
+        "chart-now": ["Stage", "Units"],
+        "chart-weeks": ["Week", "Contamination"],
+        "chart-output": ["Week", "Made"],
+        "chart-media": ["Medium", "Contamination"],
+        "chart-factors": ["Plant", "Factor"],
+        "chart-stages": ["Stage", "Days"],
+    }
+    for chart, expected in headings.items():
+        found = re.findall(r'<th scope="col"[^>]*>(.*?)</th>', section(page, chart))
+        assert found[:2] == expected, chart
 
 
 def test_g5_the_charts_are_rows_with_no_bars(
