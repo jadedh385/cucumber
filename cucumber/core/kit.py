@@ -16,7 +16,7 @@ from django.forms.renderers import TemplatesSetting
 from django.utils.dateformat import format as format_date
 from django.utils.translation import gettext_lazy as _
 
-from cucumber.core.dates import ENTRY_WINDOW_DAYS, bangkok_today, iso_week
+from cucumber.core.dates import ENTRY_WINDOW_DAYS, bangkok_today, week_words
 from cucumber.core.refusals import Refused, message_for
 from cucumber.references.lists import LIST_RULES, ListName
 from cucumber.references.models import ReasonList
@@ -171,11 +171,11 @@ class ReasonChoiceField(forms.ChoiceField):
 
 
 class WeekSelect(forms.Select):
-    """Each day's `<option>` carries its ISO week for `date-week.js` (§7.5)."""
+    """Each day's `<option>` carries its week for `date-week.js` (§7.5)."""
 
     def create_option(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         option = super().create_option(*args, **kwargs)
-        option["attrs"]["data-week"] = iso_week(date.fromisoformat(option["value"]))
+        option["attrs"]["data-week"] = week_words(date.fromisoformat(option["value"]))
         return option
 
 
@@ -185,7 +185,7 @@ class DateBoundField(KitBoundField):
         """The week shown under the field before `date-week.js` runs (§7.5)."""
         picked = self.value() or bangkok_today().isoformat()  # the first day
         try:
-            return iso_week(date.fromisoformat(str(picked)))
+            return week_words(date.fromisoformat(str(picked)))
         except ValueError:
             return ""
 

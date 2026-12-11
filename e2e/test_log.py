@@ -17,7 +17,7 @@ from playwright.sync_api import Page, expect
 from cucumber.accounts.permissions import Role
 from cucumber.batches.services import start_batch
 from cucumber.batches.tests.conftest import a_start
-from cucumber.core.dates import bangkok_today, iso_week
+from cucumber.core.dates import bangkok_today, week_words
 from cucumber.core.tests.rows import as_system, make_plant, run
 from cucumber.core.tests.stock import make_staff, restore_reference_rows
 from e2e.pages import fits_the_phone, is_staging, sign_in_as, small_targets, tap
@@ -75,7 +75,7 @@ def test_a_supervisor_logs_a_sale_a_count_and_an_out(
     fits_one_hand(page)
     tap(page, page.get_by_role("button", name="Save"))
     expect(page.get_by_text("Sold: 3 vessels, Shopify, SO-1042")).to_be_visible()
-    expect(page.get_by_text(iso_week(bangkok_today())).first).to_be_visible()
+    expect(page.get_by_text(week_words(bangkok_today())).first).to_be_visible()
     fits_one_hand(page)
 
     tap(page, page.get_by_role("link", name="Count", exact=True))

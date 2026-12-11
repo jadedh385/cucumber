@@ -2,7 +2,7 @@
 the lists behind its bars, and the filters.
 
 Page contracts in design §15: `/metrics/` (`?from=&to=&plant=&me=`) is the
-Dashboard; each chart is a `<section id="chart-…">`; bars are `<progress>`.
+Dashboard; each chart is a `<section id="chart-…">` of plain rows, no bars.
 """
 
 import html
@@ -76,8 +76,8 @@ def words_of(markup: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", markup)).split())
 
 
-def bars(markup: str) -> list[str]:
-    return re.findall(r"<progress\b[^>]*>", markup)
+def rows(markup: str) -> list[str]:
+    return re.findall(r'<li class="mt-2">', markup)
 
 
 def hrefs(markup: str, path: str) -> list[dict[str, str]]:
@@ -241,13 +241,13 @@ def test_ac4_each_count_unit_is_its_own_block(
         ["In", "vessels"],
     ]
     for each in blocks[:2]:
-        assert re.findall(r'value="(\d+)"', each) == ["100"]  # own scale
+        assert len(rows(each)) == 1  # never added together
 
 
 # ------------------------------------ AC5, F11, F12: bars and their words
 
 
-def test_ac5_a_rate_below_5_batches_has_words_and_no_bar(
+def test_ac5_a_rate_below_5_batches_has_words(
     boss: Client, tech: User, plant: int
 ) -> None:
     for _ in range(4):
@@ -257,8 +257,7 @@ def test_ac5_a_rate_below_5_batches_has_words_and_no_bar(
 
     for chart in ("chart-weeks", "chart-media"):
         assert "Not enough batches yet" in words_of(section(page, chart))
-        assert bars(section(page, chart)) == []
-    assert len(bars(section(page, "chart-now"))) == 1  # counts always (Q1)
+    assert len(rows(section(page, "chart-now"))) == 1  # counts always (Q1)
 
 
 def test_q1_units_made_are_drawn_from_one_batch(
@@ -268,26 +267,22 @@ def test_q1_units_made_are_drawn_from_one_batch(
 
     chart = section(boss.get(METRICS), "chart-output")
 
-    assert len(bars(chart)) == 1
+    assert len(rows(chart)) == 1
     assert "55 made" in words_of(chart)
 
 
-def test_f12_every_bar_has_a_value_out_of_100_and_is_hidden_from_readers(
+def test_g5_the_charts_are_rows_with_no_bars(
     boss: Client, tech: User, plant: int
 ) -> None:
     a_week_of_everything(tech, plant)
+
     page = text(boss.get(METRICS))
 
-    found = bars(page)
-
-    assert found
-    for bar in found:
-        value = re.search(r'\bvalue="(\d+)"', bar)
-        assert value is not None and 0 <= int(value[1]) <= 100
-        assert 'max="100"' in bar and 'aria-hidden="true"' in bar
+    assert rows(page)
+    assert "<progress" not in page
 
 
-def test_ac8_the_value_is_written_beside_each_bar(
+def test_ac8_the_value_is_written_on_each_row(
     boss: Client, tech: User, plant: int
 ) -> None:
     batches = five_batches(tech, plant)
@@ -342,7 +337,7 @@ def test_ac6_a_plant_narrows_every_chart(
     page = boss.get(METRICS, {"plant": other_plant})
 
     assert page.status_code == 200
-    assert len(bars(text(page))) == 1  # its one batch in chart 1
+    assert len(rows(section(page, "chart-now"))) == 1  # its one batch
     assert "12 vessels" in words_of(section(page, "chart-now"))
     assert "Not enough batches yet (1 of 5)" in words_of(section(page, "chart-weeks"))
 
@@ -352,9 +347,9 @@ def test_ac6_dates_leave_chart_1_alone(boss: Client, tech: User, plant: int) -> 
 
     page = boss.get(METRICS, {"from": "2001-01-01", "to": "2001-01-02"})
 
-    assert len(bars(section(page, "chart-now"))) > 0
+    assert len(rows(section(page, "chart-now"))) > 0
     for chart in ("chart-weeks", "chart-output", "chart-media", "chart-factors"):
-        assert bars(section(page, chart)) == []
+        assert rows(section(page, chart)) == []
 
 
 def test_f15_the_plant_picker_lists_plants_with_batches(
@@ -382,7 +377,7 @@ def test_f15_a_plant_not_in_the_list_says_so(
 
     assert page.status_code == 200
     assert NO_PLANT in words(page)
-    assert bars(text(page)) == []
+    assert rows(text(page)) == []
 
 
 def test_bad_dates_say_so_and_draw_nothing(
@@ -393,7 +388,7 @@ def test_bad_dates_say_so_and_draw_nothing(
     page = boss.get(METRICS, {"from": "abc"})
 
     assert BAD_DATE in words(page)
-    assert bars(text(page)) == []
+    assert rows(text(page)) == []
 
 
 def test_q4_chart_6_opens_on_all_dates_and_says_so(
@@ -430,7 +425,7 @@ def test_ac8_every_bar_links_to_a_list_that_opens(
 
     found = [*hrefs(page, BATCHES), *hrefs(page, NOW)]
 
-    assert len(found) >= len(bars(page))
+    assert len(found) >= len(rows(page))
     for query in hrefs(page, BATCHES):
         assert query["back"] == "dashboard"
         assert boss.get(address(BATCHES, query)).status_code == 200
@@ -673,7 +668,7 @@ def test_ac10_no_data_each_chart_says_so(boss: Client) -> None:
     assert "No batches entered a stage between these dates." in words_of(
         section(page, "chart-stages")
     )
-    assert bars(text(page)) == []
+    assert rows(text(page)) == []
 
 
 # ------------------------------------------------------------ every page

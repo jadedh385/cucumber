@@ -38,7 +38,7 @@ from cucumber.batches.tests.test_batch_pages import (
     links,
     words,
 )
-from cucumber.core.dates import bangkok_today, iso_week
+from cucumber.core.dates import bangkok_today, week_words
 from cucumber.core.refusals import MESSAGES
 from cucumber.core.tests.stock import days_ago, intake_into_new_batch, live_count
 from cucumber.events.entries import LogEntry, log_entry
@@ -586,7 +586,7 @@ def test_ac11_the_history_shows_this_week(
 ) -> None:
     logged(tech, batch, "out", 1)
 
-    assert iso_week(bangkok_today()) in history(tech_client.get(batch_page(batch)))
+    assert week_words(bangkok_today()) in history(tech_client.get(batch_page(batch)))
 
 
 def test_ac11_a_monday_morning_in_bangkok_is_that_mondays_week(
@@ -603,8 +603,8 @@ def test_ac11_a_monday_morning_in_bangkok_is_that_mondays_week(
     shown = history(tech_client.get(batch_page(batch)))
 
     assert monday.weekday() == 0
-    assert iso_week(monday.date()) in shown
-    assert iso_week(monday.date() - timedelta(days=1)) not in shown
+    assert week_words(monday.date()) in shown
+    assert week_words(monday.date() - timedelta(days=1)) not in shown
 
 
 def test_ac20_the_history_costs_the_same_queries_however_many_events(
@@ -630,14 +630,14 @@ def test_ac20_the_history_costs_the_same_queries_however_many_events(
     ("moment", "week"),
     [
         # Sunday 23:59 and Monday 00:01 in Bangkok (UTC+7).
-        (datetime(2026, 11, 15, 16, 59, tzinfo=UTC), "2026-W46"),
-        (datetime(2026, 11, 15, 17, 1, tzinfo=UTC), "2026-W47"),
+        (datetime(2026, 11, 15, 16, 59, tzinfo=UTC), "26 NOV Week 2"),
+        (datetime(2026, 11, 15, 17, 1, tzinfo=UTC), "26 NOV Week 3"),
         # 2027-01-01 03:00 in Bangkok is still in 2026's 53rd week.
-        (datetime(2026, 12, 31, 20, 0, tzinfo=UTC), "2026-W53"),
+        (datetime(2026, 12, 31, 20, 0, tzinfo=UTC), "26 DEC Week 5"),
         # 2025-12-29 is a Monday in 2026's first week.
-        (datetime(2025, 12, 29, 1, 0, tzinfo=UTC), "2026-W01"),
+        (datetime(2025, 12, 29, 1, 0, tzinfo=UTC), "26 JAN Week 1"),
         # 2025-12-28 23:30 in Bangkok, a Sunday: still 2025.
-        (datetime(2025, 12, 28, 16, 30, tzinfo=UTC), "2025-W52"),
+        (datetime(2025, 12, 28, 16, 30, tzinfo=UTC), "25 DEC Week 4"),
     ],
 )
 def test_ac11_the_week_is_iso_on_the_bangkok_date(moment: datetime, week: str) -> None:

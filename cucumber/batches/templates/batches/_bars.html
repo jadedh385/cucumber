@@ -1,7 +1,6 @@
 {% load i18n %}
 {% comment %}
-  One chart (U5.3 F12). A bar is a <progress>, as the CSP allows no inline
-  styles; it is hidden from screen readers because its value is written beside it.
+  One chart (U5.3 F12), as plain rows: a label, then its value (G5 feedback).
 {% endcomment %}
 <section id="{{ chart.anchor }}" class="min-w-0">
   <h2 class="text-lg font-semibold">{{ chart.title }}</h2>
@@ -16,7 +15,6 @@
       {% for bar in line.bars %}
       {% if bar.href %}<a class="flex min-h-11 items-center gap-3" href="{{ bar.href }}">{% else %}<p class="flex min-h-11 items-center gap-3">{% endif %}
         {% if bar.who %}<span class="w-10 shrink-0 text-sm">{{ bar.who }}</span>{% endif %}
-        {% if bar.share is not None %}<progress class="progress w-2/5 shrink-0" value="{{ bar.share }}" max="100" aria-hidden="true"></progress>{% endif %}
         <span class="min-w-0 text-sm">{{ bar.value }}</span>
       {% if bar.href %}</a>{% else %}</p>{% endif %}
       {% endfor %}

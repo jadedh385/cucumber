@@ -47,11 +47,14 @@ def as_admin_with_work_waiting(
         """)
     sign_in_as(Role.ADMIN, page, site_url, account)
     tech = make_staff("tech_other", "tech")
-    [batch] = start_batch(uuid.uuid4(), tech, make_plant(tech.pk), a_start()).batch_ids
+    plant = make_plant(tech.pk)
+    [batch] = start_batch(uuid.uuid4(), tech, plant, a_start()).batch_ids
     everything = LogEntry("out", a_start().qty, reason_code="out_given_away")
     log_entry(uuid.uuid4(), tech, batch, everything)
     for _ in range(REVIEW_MAX_ITEMS):  # with the two above: a second queue page
         log_entry(uuid.uuid4(), tech, batch, LogEntry("count", 0))
+    # Open stock, so the Dashboard has a stage row to open (/metrics/now/).
+    start_batch(uuid.uuid4(), tech, plant, a_start())
     return page
 
 

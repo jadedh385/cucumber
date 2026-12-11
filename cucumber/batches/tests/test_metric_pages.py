@@ -26,7 +26,7 @@ from cucumber.batches.tests.measured import (
     on_day,
 )
 from cucumber.batches.tests.test_batch_pages import client_of, links, words
-from cucumber.core.dates import bangkok_today, iso_week
+from cucumber.core.dates import bangkok_today, iso_week, week_words
 from cucumber.events.services import split
 from cucumber.plants.tests.conftest import plant_in
 
@@ -95,7 +95,7 @@ def twelve_weeks_start() -> date:
 
 
 @pytest.mark.parametrize(
-    ("by", "label"), [("plant", "PHL004"), ("medium", "M001"), ("week", "-W")]
+    ("by", "label"), [("plant", "PHL004"), ("medium", "M001"), ("week", " Week ")]
 )
 def test_ac1_a_line_with_its_figure(
     reader: Client, tech: User, plant: int, by: str, label: str
@@ -143,7 +143,7 @@ def test_ac4_the_output_table(reader: Client, tech: User, plant: int) -> None:
 
     page_words = words(reader.get(METRICS, {"by": "output"}))
 
-    assert iso_week(bangkok_today()) in page_words
+    assert week_words(bangkok_today()) in page_words
     assert "55 made" in page_words
     assert " % (" not in page_words
 

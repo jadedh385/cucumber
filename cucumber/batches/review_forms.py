@@ -6,7 +6,7 @@ client (F20, A-3).
 """
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
@@ -21,23 +21,21 @@ from django.utils.translation import gettext_lazy as _
 from cucumber.accounts.services import worker_choices
 from cucumber.batches.models import Batch
 from cucumber.core.audit import LONGEST_NOTE
-from cucumber.core.dates import iso_week
+from cucumber.core.dates import bangkok_today, iso_week, week_words
 from cucumber.core.refusals import message_for
 from cucumber.events.reviews import QueueFilter
 
 FILTER_FIELDS = ("week", "person", "batch")
 # A week outside these years would overflow the date sums in `filter_q`.
 WEEK_YEARS = range(2000, 2101)
-
-
-class WeekInput(forms.TextInput):
-    input_type = "week"  # a week picker where the browser has one
+# shortcut: the dropdown goes back two years, raise it if older entries still wait
+WEEKS_OFFERED = 104
 
 
 class WeekField(forms.Field):
     """An ISO week such as `2026-W47`, kept as its Monday (F12)."""
 
-    widget = WeekInput(attrs={"placeholder": "2026-W47"})
+    widget = forms.Select(attrs={"class": "select min-h-11"})
 
     def to_python(self, value: Any) -> date | None:
         text = str(value or "").strip()
@@ -50,6 +48,17 @@ class WeekField(forms.Field):
             return date.fromisocalendar(int(year), int(week), 1)
         except ValueError:
             raise ValidationError(_("That isn't a week.")) from None
+
+
+def week_choices(chosen: date | None) -> list[tuple[str, str]]:
+    """This week and those before, newest first; always the chosen one."""
+    today = bangkok_today()
+    days = [today - timedelta(weeks=n) for n in range(WEEKS_OFFERED)]
+    offered = {iso_week(day): week_words(day) for day in days}
+    if chosen:
+        offered[iso_week(chosen)] = week_words(chosen)
+    newest_first = sorted(offered.items(), reverse=True)
+    return [("", str(_("Any week"))), *newest_first]
 
 
 class PersonField(forms.ModelChoiceField):  # type: ignore[type-arg]
@@ -81,6 +90,8 @@ class QueueFilterForm(forms.Form):
             empty_label=_("Anyone"),
         )
         self.is_valid()  # the filters are read-only: validate once, up front
+        chosen = self.cleaned_data.get("week")
+        self.fields["week"].widget.choices = week_choices(chosen)
 
     @property
     def has_bad_filter(self) -> bool:

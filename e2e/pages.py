@@ -47,6 +47,7 @@ ONLY_WITH_DATA = {
     "/events/<id>/correct/",
     "/batches/<id>/close/",
     "/metrics/batches/",  # U5.1a: a line to open
+    "/metrics/now/",  # U5.3: a stage bar to open
 }
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")

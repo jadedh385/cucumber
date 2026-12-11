@@ -16,7 +16,14 @@ from django.core.management import call_command
 from django.test import override_settings
 
 from cucumber.core import dates
-from cucumber.core.dates import BANGKOK, ENTRY_WINDOW_DAYS, bangkok_today, iso_week
+from cucumber.core.dates import (
+    BANGKOK,
+    ENTRY_WINDOW_DAYS,
+    bangkok_today,
+    iso_week,
+    week_key_words,
+    week_words,
+)
 from cucumber.events import models as event_models
 
 CODE = Path(settings.BASE_DIR) / "cucumber"
@@ -143,3 +150,22 @@ def test_events_no_longer_set_the_window_themselves() -> None:
 def test_moving_it_needs_no_migration() -> None:
     """`makemigrations --check` exits 1 when a model differs from its migrations."""
     call_command("makemigrations", "--check", "--dry-run", stdout=StringIO())
+
+
+@pytest.mark.parametrize(
+    ("day", "words"),
+    [
+        (date(2026, 6, 1), "26 JUN Week 1"),  # a Monday on the 1st
+        (date(2026, 6, 28), "26 JUN Week 4"),
+        (date(2026, 6, 29), "26 JUL Week 1"),  # its Thursday is 2 July
+        (date(2026, 7, 5), "26 JUL Week 1"),
+        (date(2026, 10, 29), "26 OCT Week 5"),
+        (date(2027, 1, 1), "26 DEC Week 5"),  # across the year
+        (date(2025, 12, 29), "26 JAN Week 1"),
+    ],
+)
+def test_a_week_is_named_for_the_month_holding_its_thursday(
+    day: date, words: str
+) -> None:
+    assert week_words(day) == words
+    assert week_key_words(iso_week(day)) == words
