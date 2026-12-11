@@ -81,8 +81,20 @@ data entry (SOP §8).
   ignored; API key stored as a secret.
 - **Gate focus:** G4 security review (external API, secret) · G5 one week of live readings.
 
+### U5.8 · One count unit for plants and vessels
+- **Size:** L (estimate, confirm at G0) · **Deps:** U5.3
+- **Source:** Owner feedback at U5.3 G5 (2026-12-11)
+- **Scope:** count plants and vessels as one unit. Owner's rule: a plant in a
+  single container is 1 plant; outside the Seeds stage, a vessel with no
+  plants-per-vessel number holds 1 plant.
+- **Open for G0:** does a vessel batch **with** a number (10 vessels × 5) show
+  as 50 plants, given the number is an estimate? Convert stored batches or only
+  relabel (the database blocks changing `count_unit`, `batch_count_unit_fixed`)?
+- **Touches:** availability (only plant-counted batches are sellable today, so
+  the numbers would rise), moves, subculture, metrics, dashboard.
+
 ### U5.7 · Reservations
-- **Size:** M · **Deps:** U5.2, U1.4 · **Decisions:** D-20, D-23, D-28, **D-29 and D-33 (decided here, at G0)**
+- **Size:** M · **Deps:** U5.2, U5.8, U1.4 · **Decisions:** D-20, D-23, D-28, **D-29 and D-33 (decided here, at G0)**
 - **Source:** D-20; [Shopify roadmap plan](../research/shopify-roadmap-plan.md) I4
 - **Scope:** append-only reservation ledger: a quantity per plant in the
   selling unit's count unit (plants, vessels or mg), with a channel and an
@@ -96,15 +108,3 @@ data entry (SOP §8).
 - **Gate focus:** G2 property-based test: available = sellable − open
   reservations for random sequences · G5 Owner reserves and ships a real
   pre-order.
-
-### U5.8 · One count unit for plants and vessels
-- **Size:** L (estimate, confirm at G0) · **Deps:** U5.3
-- **Source:** Owner feedback at U5.3 G5 (2026-12-11)
-- **Scope:** count plants and vessels as one unit. Owner's rule: a plant in a
-  single container is 1 plant; outside the Seeds stage, a vessel with no
-  plants-per-vessel number holds 1 plant.
-- **Open for G0:** does a vessel batch **with** a number (10 vessels × 5) show
-  as 50 plants, given the number is an estimate? Convert stored batches or only
-  relabel (the database blocks changing `count_unit`, `batch_count_unit_fixed`)?
-- **Touches:** availability (only plant-counted batches are sellable today, so
-  the numbers would rise), moves, subculture, metrics, dashboard.
