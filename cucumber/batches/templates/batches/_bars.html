@@ -1,6 +1,7 @@
 {% load i18n %}
 {% comment %}
-  One chart (U5.3 F12), as plain rows: a label, then its value (G5 feedback).
+  One chart (U5.3 F12), as tables: a label, then its value (G5 feedback).
+  Not `kit-table`: it stays a table on a phone.
 {% endcomment %}
 <section id="{{ chart.anchor }}" class="min-w-0">
   <h2 class="text-lg font-semibold">{{ chart.title }}</h2>
@@ -8,19 +9,19 @@
   {% for block in chart.blocks %}
   {% if block.group %}<p class="mt-4 font-semibold">{{ block.group }}</p>{% endif %}
   {% if block.heading %}<h3 class="mt-3 font-medium">{{ block.heading }}</h3>{% endif %}
-  <ul>
-    {% for line in block.lines %}
-    <li class="mt-2">
-      <p class="text-sm">{{ line.label }}</p>
-      {% for bar in line.bars %}
-      {% if bar.href %}<a class="flex min-h-11 items-center gap-3" href="{{ bar.href }}">{% else %}<p class="flex min-h-11 items-center gap-3">{% endif %}
-        {% if bar.who %}<span class="w-10 shrink-0 text-sm">{{ bar.who }}</span>{% endif %}
-        <span class="min-w-0 text-sm">{{ bar.value }}</span>
-      {% if bar.href %}</a>{% else %}</p>{% endif %}
+  <table class="table mt-1 w-full">
+    <thead><tr>{% for column in chart.columns %}<th scope="col" class="px-2">{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for line in block.lines %}
+      <tr class="chart-row">
+        <th scope="row" class="px-2 font-normal">{{ line.label }}</th>
+        {% for bar in line.bars %}
+        <td class="chart-cell px-2">{% if bar.href %}<a class="link flex min-h-11 items-center" href="{{ bar.href }}">{{ bar.value }}</a>{% else %}{{ bar.value }}{% endif %}</td>
+        {% endfor %}
+      </tr>
       {% endfor %}
-    </li>
-    {% endfor %}
-  </ul>
+    </tbody>
+  </table>
   {% empty %}
   {% if not chart.more %}<p class="mt-2">{{ chart.empty }}</p>{% endif %}
   {% endfor %}

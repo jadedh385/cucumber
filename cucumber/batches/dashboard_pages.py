@@ -26,7 +26,6 @@ from cucumber.references.reading import all_items
 class Bar:
     value: str  # always written (AC8)
     href: str = ""
-    who: str = ""  # "Team" or "You" with "Just me"
 
 
 @dataclass(frozen=True)
@@ -39,13 +38,14 @@ class Line:
 class Block:
     lines: tuple[Line, ...]
     heading: str = ""  # the count unit, never added together (AC4)
-    group: str = ""  # "Quarantined", before its first block
+    group: str = ""  # "Quarantined"
 
 
 @dataclass(frozen=True)
 class Chart:
     anchor: str
     title: str
+    columns: tuple[str, ...]  # the label's heading, then one per bar
     blocks: tuple[Block, ...]
     empty: str
     table_href: str = ""
@@ -85,30 +85,31 @@ def stage_name() -> Callable[[str], str]:
 
 
 def now_chart(found: Sequence[NowCell], plant: str) -> Chart:
+    """One table, each row in its own unit (AC4); quarantined stock apart."""
     name = stage_name()
-    blocks = []
-    grouped_by = dict.fromkeys((c.is_quarantined, c.count_unit) for c in found)
-    held_before = False
-    for held, unit in sorted(grouped_by):
-        inside = [c for c in found if (c.is_quarantined, c.count_unit) == (held, unit)]
-        lines = []
-        for c in inside:
-            query = {
-                "stage": c.stage,
-                "unit": unit,
-                "quarantined": int(held),
-                "plant": plant,
-            }
-            bar = Bar(
-                count_words(unit, c.units),
-                f"{reverse('metrics_now')}?{urlencode(query)}",
-            )
-            lines.append(Line(name(c.stage), (bar,)))
-        group = _("Quarantined") if held and not held_before else ""
-        held_before = held_before or held
-        blocks.append(Block(tuple(lines), unit_heading(unit), group))
+    lines: dict[bool, list[Line]] = {}
+    for c in found:  # already in order, quarantined last
+        query = {
+            "stage": c.stage,
+            "unit": c.count_unit,
+            "quarantined": int(c.is_quarantined),
+            "plant": plant,
+        }
+        bar = Bar(
+            count_words(c.count_unit, c.units),
+            f"{reverse('metrics_now')}?{urlencode(query)}",
+        )
+        lines.setdefault(c.is_quarantined, []).append(Line(name(c.stage), (bar,)))
+    blocks = tuple(
+        Block(tuple(inside), group=_("Quarantined") if held else "")
+        for held, inside in lines.items()
+    )
     return Chart(
-        "chart-now", _("Units in each stage now"), tuple(blocks), _("No open batches.")
+        "chart-now",
+        _("Units in each stage now"),
+        (_("Stage"), _("Units")),
+        blocks,
+        _("No open batches."),
     )
 
 
@@ -142,9 +143,9 @@ def figure(by: By, cell: Cell) -> str:
     return rate_words(cell.percent, cell.contaminated, cell.put_on, cell.batches)
 
 
-def cell_bar(by: By, cell: Cell, asked: Asked, who: str, is_you: bool) -> Bar:
+def cell_bar(by: By, cell: Cell, asked: Asked, is_you: bool) -> Bar:
     href = list_href(by.value, cell.key, cell.count_unit, asked, is_you)
-    return Bar(figure(by, cell), href, who)
+    return Bar(figure(by, cell), href)
 
 
 def cell_blocks(
@@ -154,21 +155,20 @@ def cell_blocks(
     label: Callable[[str], str],
     asked: Asked,
 ) -> tuple[Block, ...]:
-    """Charts 2–4: one block per count unit; with "Just me", You under Team."""
+    """Charts 2–4: one block per count unit; with "Just me", You beside Team."""
     yours = {(c.key, c.count_unit): c for c in mine or ()}
     blocks = []
     for unit in sorted({c.count_unit for c in team}):
         inside = [c for c in team if c.count_unit == unit]
         lines = []
         for c in inside:
-            who = "" if mine is None else _("Team")
-            bars = [cell_bar(by, c, asked, who, False)]
+            bars = [cell_bar(by, c, asked, False)]
             if mine is not None:
                 own = yours.get((c.key, unit))
                 bars.append(
                     Bar(_("You: none"))
                     if own is None
-                    else cell_bar(by, own, asked, _("You"), True)
+                    else cell_bar(by, own, asked, True)
                 )
             lines.append(Line(label(c.key), tuple(bars)))
         blocks.append(Block(tuple(lines), unit_heading(unit)))
@@ -182,13 +182,16 @@ def three_charts(board: Board, asked: Asked) -> tuple[Chart, ...]:
         return item_text(ListName.MEDIA_CODES, media, code)
 
     drawn = (
-        ("chart-weeks", _("Contamination % by week"), By.WEEK,
+        ("chart-weeks", _("Contamination % by week"),
+         (_("Week"), _("Contamination")), By.WEEK,
          board.weeks, board.my_weeks, week_key_words,
          _("No batches put on between these dates.")),
-        ("chart-output", _("Units made by week"), By.OUTPUT,
+        ("chart-output", _("Units made by week"),
+         (_("Week"), _("Made")), By.OUTPUT,
          board.output, board.my_output, week_key_words,
          _("Nothing was made by subculture between these dates.")),
-        ("chart-media", _("Contamination % by medium"), By.MEDIUM,
+        ("chart-media", _("Contamination % by medium"),
+         (_("Medium"), _("Contamination")), By.MEDIUM,
          board.media, board.my_media, medium,
          _("No batches put on between these dates.")),
     )  # fmt: skip
@@ -196,11 +199,12 @@ def three_charts(board: Board, asked: Asked) -> tuple[Chart, ...]:
         Chart(
             anchor,
             title,
+            columns if mine is None else (columns[0], _("Team"), _("You")),
             cell_blocks(by, team, mine, label, asked),
             empty,
             table_href(by.value, asked.dates),
         )
-        for anchor, title, by, team, mine, label, empty in drawn
+        for anchor, title, columns, by, team, mine, label, empty in drawn
     )
 
 
@@ -236,6 +240,7 @@ def factor_chart(
     return Chart(
         "chart-factors",
         _("Multiplication factor by plant"),
+        (_("Plant"), _("Factor")),
         tuple(blocks),
         str(EMPTY[Growth.FACTOR]),
         table_href(Growth.FACTOR.value, asked.dates),
@@ -261,6 +266,7 @@ def stage_chart(found: Sequence[StageCell], asked: Asked) -> Chart:
     return Chart(
         "chart-stages",
         _("Median days in each stage"),
+        (_("Stage"), _("Days")),
         (Block(lines),) if lines else (),
         str(EMPTY[Growth.STAGE]),
         table_href(Growth.STAGE.value, asked.stage_dates),

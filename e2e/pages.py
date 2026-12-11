@@ -226,7 +226,8 @@ size => {
   }
   for (const link of document.querySelectorAll("main table a")) {
     if (!link.checkVisibility()) continue;
-    const card = link.closest("tr");
+    // A Dashboard row can hold two links (Team, You): there the cell is the card.
+    const card = link.closest(".chart-cell, tr");
     card.scrollIntoView({block: "center"});
     const r = card.getBoundingClientRect();
     const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
