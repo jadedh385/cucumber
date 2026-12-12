@@ -51,7 +51,6 @@ def correct_form(qty: object, **overrides: object) -> dict[str, object]:
     return {
         "operation_id": str(uuid.uuid4()),
         "step": "save",
-        "reason_code": FIX_REASON,
         "qty": str(qty),
         "note": "",
         **overrides,

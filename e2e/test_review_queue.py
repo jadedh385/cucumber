@@ -74,7 +74,6 @@ def test_a_supervisor_checks_two_and_corrects_a_third_from_the_queue(
 
     tap(page, page.locator(f"main a[href*='/events/{count}/correct/']"))
     page.locator("main [name=qty]").fill("9")
-    page.locator("main [name=reason_code]").select_option("correction_wrong_quantity")
     tap(page, page.get_by_role("button", name="Check"))
     tap(page, page.get_by_role("button", name="Save"))
     page.wait_for_url(re.compile(r"/review/"))

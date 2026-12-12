@@ -76,7 +76,6 @@ def test_a_supervisor_corrects_a_count_and_voids_an_out_from_the_history(
     fits_one_hand(page)
     tap(page, page.get_by_role("link", name="Correct"))
     page.locator(field("qty")).fill("9")
-    page.locator(field("reason_code")).select_option("correction_wrong_quantity")
     fits_one_hand(page)
     tap(page, page.get_by_role("button", name="Check"))
     expect(page.get_by_text(re.compile(r"8 → 9 vessels"))).to_be_visible()

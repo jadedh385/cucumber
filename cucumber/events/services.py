@@ -112,6 +112,18 @@ class Saved:
     already_saved: bool = False
 
 
+# The Correction reason for each value a Correction can restate.
+CORRECTION_REASON_OF = {
+    "qty_in": "correction_wrong_quantity",
+    "qty_out": "correction_wrong_quantity",
+    "counted_qty": "correction_wrong_quantity",
+    "media_code": "correction_wrong_media_code",
+    "stage_to": "correction_wrong_stage",
+    "occurred_at": "correction_wrong_date",
+}
+OTHER_CORRECTION_REASON = "correction_other"
+
+
 @dataclass(frozen=True)
 class Restated:
     """The values a Correction changes; `None` keeps the value as it is now."""
@@ -126,6 +138,16 @@ class Restated:
     @property
     def moves_units(self) -> bool:
         return self.qty_in is not None or self.qty_out is not None
+
+    @property
+    def reason_code(self) -> str:
+        """The reason for what changed: its own for one thing, else Other."""
+        named = {
+            reason
+            for field, reason in CORRECTION_REASON_OF.items()
+            if getattr(self, field) is not None
+        }
+        return named.pop() if len(named) == 1 else OTHER_CORRECTION_REASON
 
 
 # ------------------------------------------------------- saving an operation

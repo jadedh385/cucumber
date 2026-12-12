@@ -365,10 +365,14 @@ class VoidForm(FixForm):
 
 class CorrectForm(FixForm):
     """Correct an entry (§5.4): one quantity named for the entry, the date, and
-    the stage on a Start's own Intake. A field left as it is means "keep"."""
+    the stage on a Start's own Intake. A field left as it is means "keep".
+
+    No reason is asked: the service's `Restated.reason_code` names it from
+    what changed."""
 
     REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
-        **REASON_RULES,
+        "split_note_chars": "note",
+        "reason_note_too_long": "note",
         "event_within_7_days": "date",
         "event_not_in_future": "date",
         "batch_count_not_negative": "qty",
@@ -380,10 +384,9 @@ class CorrectForm(FixForm):
         "list_item_inactive": "stage",
     }
     field_order: ClassVar[list[str]] = [  # type: ignore[misc]
-        "operation_id", "reason_code", "qty", "date", "stage", "note", "step",
+        "operation_id", "qty", "date", "stage", "note", "step",
     ]  # fmt: skip
 
-    reason_code = ReasonChoiceField(ReasonList.CORRECTION, label=_("Reason"))
     date = CorrectionDateField(label=_("Date"), required=False)  # none: keep
     stage = ListChoiceField(ListName.STAGES, label=_("Stage"), required=False)
 
