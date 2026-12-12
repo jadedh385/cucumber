@@ -320,22 +320,12 @@ def test_ac14_voiding_an_intake_under_later_entries_lists_them(
 
 
 # ============================================================== Correct (§5.4)
-def test_s5_4_the_correct_page_asks_for_its_fields_and_only_correction_reasons(
+def test_s5_4_the_correct_page_asks_for_its_fields_and_no_reason(
     supervisor: User, fix_out: int
 ) -> None:
     response = client(supervisor).get(event_page(fix_out, "correct"))
 
-    assert field_names(response) == {
-        "reason_code",
-        "qty",
-        "date",
-        "note",
-        "operation_id",
-        "step",
-    }
-    shown = words(response)
-    assert "Wrong quantity" in shown and "Wrong date" in shown
-    assert "Wrong batch" not in shown
+    assert field_names(response) == {"qty", "date", "note", "operation_id", "step"}
 
 
 def test_s5_4_the_quantity_is_filled_with_the_entrys_value(
@@ -398,6 +388,28 @@ def test_ac13_saving_a_correction_keeps_the_original_and_lands_on_the_batch_page
     [fix] = Event.objects.filter(corrects_event_id=fix_out)
     assert (fix.qty_out, fix.reason_id) == (2, FIX_REASON)
     assert Event.objects.get(pk=fix_out).qty_out == 3
+
+
+def test_the_reason_is_picked_from_what_changed(
+    other_supervisor: User, old_out: tuple[int, int]
+) -> None:
+    _, out = old_out
+
+    def day(back: int) -> str:
+        return days_ago(back, 0).date().isoformat()
+
+    sent = client(other_supervisor)
+
+    sent.post(event_page(out, "correct"), correct_form(3, date=day(14)))  # date
+    sent.post(event_page(out, "correct"), correct_form(2, date=day(13)))  # both
+    sent.post(event_page(out, "correct"), correct_form(1, date=day(13)))  # quantity
+
+    reasons = Event.objects.filter(corrects_event_id=out).order_by("id")
+    assert [fix.reason_id for fix in reasons][-3:] == [
+        "correction_wrong_date",
+        "correction_other",
+        "correction_wrong_quantity",
+    ]
 
 
 def test_f10_nothing_changed_is_said_and_nothing_is_written(

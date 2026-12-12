@@ -341,8 +341,9 @@ def event_correct(request: HttpRequest, event_id: int) -> HttpResponse:
             return fix_answer(request, context)
         user = signed_in_user(request)
         operation_id = form.cleaned_data["operation_id"]
-        reason, note = reason_of(form), form.cleaned_data["note"]
+        note = form.cleaned_data["note"]
         changes = restated_from(shape, form)
+        reason = changes.reason_code
         try:
             if step != "save":
                 preview = preview_correction(
