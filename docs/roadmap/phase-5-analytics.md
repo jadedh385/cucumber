@@ -93,6 +93,19 @@ data entry (SOP §8).
 - **Touches:** availability (only plant-counted batches are sellable today, so
   the numbers would rise), moves, subculture, metrics, dashboard.
 
+### U5.10 · Retire the mg count unit
+- **Size:** S (estimate, confirm at G0) · **Deps:** none (U5.8a keeps `mg` apart meanwhile)
+- **Source:** Owner request, 2026-12-13
+- **Scope:** stop new batches counting in `mg`. Owner's answer: existing `mg`
+  lots stay as they are, counted in `mg` until used up; no conversion, no
+  migration, no rewritten history (the unit stays fixed for life).
+- **Open for G0:** where `mg` leaves (new-batch form, the service refusal,
+  subculture child units, the `S0` rule `batch_seed_lot_unit`, the "1 g packet"
+  selling unit in D-23); what a seed lot weighed rather than counted uses
+  instead (`seed`, or `vessel` if too small to count); whether `CountUnit.MG`
+  stays for old rows only.
+- **Touches:** U1.3 count units, D-22, D-23, new-batch form, `count_words`.
+
 ### U5.7 · Reservations
 - **Size:** M · **Deps:** U5.2, U5.8, U1.4 · **Decisions:** D-20, D-23, D-28, **D-29 and D-33 (decided here, at G0)**
 - **Source:** D-20; [Shopify roadmap plan](../research/shopify-roadmap-plan.md) I4
