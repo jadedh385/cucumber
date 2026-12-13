@@ -21,7 +21,10 @@ from cucumber.batches.media_results import (
     BatchCounted,
     batches_counted,
 )
-from cucumber.batches.tests.conftest import VOID_REASON, started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import VOID_REASON
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.core.tests.rows import as_int, fetch_one
 from cucumber.core.tests.stock import days_ago, log
 from cucumber.events.moves import transfer
@@ -187,7 +190,7 @@ def test_f5_the_entry_s_units_are_put_on(tech: User, plant: int) -> None:
 
     found = the(batch)
 
-    assert (found.put_on, found.contaminated, found.count_unit) == (12, 0, "vessel")
+    assert (found.put_on, found.contaminated, found.count_unit) == (12, 0, "plant")
     assert (found.stage, found.is_open) == ("P2", True)
 
 
@@ -370,7 +373,7 @@ def test_f6_a_closed_batch_with_an_open_split_child_is_still_open(
     assert the(batch).is_open is True
 
 
-def test_d22_each_batch_keeps_its_count_unit(tech: User, plant: int) -> None:
+def test_u5_8a_vessels_outside_s0_count_in_plants(tech: User, plant: int) -> None:
     vessels = on_code(tech, plant)
     plants = on_code(
         tech,
@@ -380,7 +383,7 @@ def test_d22_each_batch_keeps_its_count_unit(tech: User, plant: int) -> None:
         plants_per_vessel=None,
     )
 
-    assert (the(vessels).count_unit, the(plants).count_unit) == ("vessel", "plant")
+    assert (the(vessels).count_unit, the(plants).count_unit) == ("plant", "plant")
 
 
 def test_f8_the_stage_filter_uses_the_stage_when_put_on(tech: User, plant: int) -> None:

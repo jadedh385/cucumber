@@ -35,7 +35,9 @@ from cucumber.batches.metrics import (
     scoped,
 )
 from cucumber.batches.tests.available_stock import plants_at, quarantined
-from cucumber.batches.tests.conftest import started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.growth_measured import jars, moved, subcultured
 from cucumber.batches.tests.measured import (
     ALL_TIME,
@@ -111,8 +113,7 @@ def test_ac2_open_units_by_stage_and_unit_quarantined_apart(
 
     assert stage_now(supervisor, None) == (
         NowCell("P1", "plant", False, 1, 10),
-        NowCell("P2", "plant", False, 1, 16),
-        NowCell("P2", "vessel", False, 1, 12),
+        NowCell("P2", "plant", False, 2, 16 + 12),  # vessels join plants (U5.8a)
         NowCell("P3", "plant", False, 1, 5),  # no rank: after the ranked ones
         NowCell("", "plant", False, 1, 7),  # no stage: last
         NowCell("P2", "plant", True, 1, 4),
@@ -125,7 +126,7 @@ def test_ac2_batches_at_one_stage_add_up(
     started(tech, plant)
     started(tech, plant, qty=8)
 
-    assert stage_now(supervisor, None) == (NowCell("P2", "vessel", False, 2, 20),)
+    assert stage_now(supervisor, None) == (NowCell("P2", "plant", False, 2, 20),)
 
 
 def test_ac6_chart_1_follows_the_plant(
@@ -142,11 +143,12 @@ def test_f9_the_list_behind_a_bar_is_the_bar_s_batches(
 ) -> None:
     one, two = started(tech, plant), started(tech, plant)
     quarantined(tech, one, 2)
-    plants_at(tech, plant, 9, stage="P2")
+    nine = plants_at(tech, plant, 9, stage="P2")
+    plants_at(tech, plant, 9, stage="P1")
 
-    found = now_behind(supervisor, None, "P2", "vessel", is_quarantined=False)
+    found = now_behind(supervisor, None, "P2", "plant", is_quarantined=False)
 
-    assert {each.pk for each in found} == {one, two}
+    assert {each.pk for each in found} == {one, two, nine}  # U5.8a: one bar
 
 
 def test_f9_no_stage_has_its_own_list(tech: User, supervisor: User, plant: int) -> None:
@@ -159,7 +161,7 @@ def test_f9_no_stage_has_its_own_list(tech: User, supervisor: User, plant: int) 
 
 @pytest.mark.parametrize(
     ("stage", "unit", "is_quarantined"),
-    [("P1", "vessel", False), ("P2", "plant", False), ("P2", "vessel", True)],
+    [("P1", "plant", False), ("P2", "vessel", False), ("P2", "plant", True)],
 )
 def test_f9_a_bar_with_nothing_behind_it_is_a_404(
     tech: User,
@@ -353,7 +355,7 @@ def test_f13_the_line_behind_a_bar_keeps_the_scope(
     five_batches(tech, other_plant)
     week = iso_week(bangkok_today())
 
-    found = behind(tech, By.WEEK, ALL_TIME, week, "vessel", Scope(plant, is_mine=True))
+    found = behind(tech, By.WEEK, ALL_TIME, week, "plant", Scope(plant, is_mine=True))
 
     assert {each.counted.batch_id for each in found} == set(mine)
 

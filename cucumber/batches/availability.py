@@ -14,6 +14,7 @@ from enum import StrEnum
 from django.contrib.auth.models import User
 
 from cucumber.accounts.permissions import Permission, require
+from cucumber.batches.in_plants import basis, reported_as
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.core.refusals import refuse
 from cucumber.plants.models import Plant, PlantStatus
@@ -59,6 +60,7 @@ class Sellable:
     plant_id: int
     selling_unit: SellingUnit
     units_available: int
+    is_estimate: bool = False  # a plants-per-vessel number was used (U5.8a F9)
 
 
 @dataclass(frozen=True)
@@ -69,7 +71,9 @@ class CountedBatch:
     plant_seq: int  # the Bnnn
     location_id: str
     stage_id: str
-    live_count: int
+    live_count: int  # in the batch's stored unit
+    plants: int = 0  # its figure in the selling unit's count unit (U5.8a F9)
+    is_estimate: bool = False
 
 
 @dataclass(frozen=True)
@@ -123,18 +127,24 @@ def _work_out(plant_ids: Iterable[int], unit: SellingUnit) -> dict[int, Sellable
     if plants.keys() != asked:
         raise refuse("id_not_found")
     counted = Batch.objects.filter(
+        reported_as(unit.count_unit),
         plant_id__in=asked,
         status=BatchStatus.OPEN,
         quarantined=False,
-        count_unit=unit.count_unit,
         stage_id__in=stages_from(unit.first_stage),
         live_count__gt=0,
     ).order_by("plant_seq")
     by_plant: dict[int, list[CountedBatch]] = {pk: [] for pk in asked}
-    for batch in counted.values_list(
-        "pk", "plant_id", "plant_seq", "location_id", "stage_id", "live_count"
-    ):
-        by_plant[batch[1]].append(CountedBatch(batch[0], *batch[2:]))
+    for pk, plant, seq, location, stage, live, count_unit, per in counted.values_list(
+        "pk", "plant_id", "plant_seq", "location_id", "stage_id", "live_count",
+        "count_unit", "plants_per_vessel",
+    ):  # fmt: skip
+        figure = basis(count_unit, stage, per)
+        by_plant[plant].append(
+            CountedBatch(
+                pk, seq, location, stage, live, figure.of(live), figure.is_estimate
+            )
+        )
     return {
         pk: _detail(pk, status, own_minimum, tuple(by_plant[pk]), unit)
         for pk, (status, own_minimum) in plants.items()
@@ -149,12 +159,18 @@ def _detail(
     unit: SellingUnit,
 ) -> SellableDetail:
     is_portfolio = status == PlantStatus.PORTFOLIO
-    units = sum(batch.live_count for batch in batches)
+    units = sum(batch.plants for batch in batches)
     minimum = own_minimum if own_minimum is not None else DEFAULT_MIN_SALEABLE_QTY
     why = decide(is_portfolio, units, minimum, len(batches))
     available = units // unit.per_unit if why is None else 0
+    is_estimate = any(batch.is_estimate for batch in batches)
     return SellableDetail(
-        Sellable(plant_id, unit, available), why, is_portfolio, units, minimum, batches
+        Sellable(plant_id, unit, available, is_estimate),
+        why,
+        is_portfolio,
+        units,
+        minimum,
+        batches,
     )
 
 

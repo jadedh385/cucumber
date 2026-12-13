@@ -75,7 +75,7 @@ def test_shots(width: str, page: Page, site_url: str, account: tuple[str, str]) 
         ("edit-form", f"{site_url}/media/{CODE}/edit/"),
         ("comments", f"{site_url}/media/{CODE}/comments/"),
         ("results", results),
-        ("batch-list", f"{results}batches/?v=2&unit=vessel"),
+        ("batch-list", f"{results}batches/?v=2&unit=plant"),
     ):
         response = page.goto(url)
         assert response is not None and response.ok, url

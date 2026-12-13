@@ -3,6 +3,7 @@
 {% block counted %}
     {% if by == "factor" %}
     <li>{% translate "The factor is all units made divided by all units used, over the sessions whose new batches have the same count unit as the parent. Germinations count seed or mg, so they are left out." %}</li>
+    <li>{% translate "Vessels count as plants, except at the Seeds stage. Both sides of a session count with the parent's plants per vessel, shown as “about”; a session from the Seeds stage into plants is left out." %}</li>
     <li>{% translate "The cycle runs from the day the parent was last put on a medium to the day it was subcultured. A split or quarantine batch uses its parent's day. Batches imported from V.2 give no cycle, as their dates are the V.2 sheet's." %}</li>
     <li>{% blocktranslate %}A figure shows from {{ min_batches }} sessions.{% endblocktranslate %}</li>
     {% elif by == "stage" %}

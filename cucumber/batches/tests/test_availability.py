@@ -35,7 +35,9 @@ from cucumber.batches.tests.available_stock import (
     spec_fixture,
     units_of,
 )
-from cucumber.batches.tests.conftest import started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.core.tests.rows import make_plant, update
 from cucumber.core.tests.stock import (
     log,
@@ -234,11 +236,11 @@ def test_ac2_a_counted_batch_carries_its_seq_place_stage_and_count(
 
     [found] = detail_of(tech, plant).batches
 
-    assert found == CountedBatch(batch, 1, "nursery", "P4", 9)
+    assert found == CountedBatch(batch, 1, "nursery", "P4", 9, 9, False)
 
 
 # ------------------------------------------------------- AC3: count units
-def test_ac3_vessel_and_mg_batches_are_never_added_to_plants(
+def test_ac3_mg_batches_are_never_added_to_plants_and_vessels_are(  # U5.8a
     tech: User, user: int
 ) -> None:
     plant = portfolio(user)
@@ -255,30 +257,36 @@ def test_ac3_vessel_and_mg_batches_are_never_added_to_plants(
 
     found = detail_of(tech, plant)
 
-    assert found.units == 4
-    assert len(found.batches) == 1
+    assert found.units == 4 + 12 * 5
+    assert len(found.batches) == 2
+    assert found.sellable.is_estimate is True
 
 
-def test_ac3_a_vessel_selling_unit_counts_only_vessels(tech: User, user: int) -> None:
+def test_u5_8a_a_vessel_selling_unit_finds_no_p_stage_vessels(
+    tech: User, user: int
+) -> None:
+    """P4 vessels are in plants now; a flask unit is D-23's to design (§13)."""
     plant = portfolio(user)
     plants_at(tech, plant, 4)
     started(tech, plant, stage_code="P4", media_code=None, plants_per_vessel=5)
 
     by_vessel = SellingUnit(CountUnit.VESSEL, 1, SALEABLE_STAGE)
 
-    assert units_of(plant, by_vessel) == 12  # never 12 × 5 plants (D-22)
+    assert units_of(plant, by_vessel) == 0
+    assert units_of(plant) == 4 + 12 * 5
 
 
-def test_ac3_plants_per_vessel_changes_nothing(tech: User, user: int) -> None:
+def test_u5_8a_plants_per_vessel_changes_the_plants_figure(
+    tech: User, user: int
+) -> None:
     plant = portfolio(user)
     vessels = started(tech, plant, stage_code="P4", media_code=None)
-    by_vessel = SellingUnit(CountUnit.VESSEL, 1, SALEABLE_STAGE)
-    before = units_of(plant, by_vessel)
+    before = units_of(plant)
     with as_system():
         update("batches", vessels, {"plants_per_vessel": 40})
 
-    assert units_of(plant, by_vessel) == before == 12
-    assert units_of(plant) == 0
+    assert before == 12  # no number: one plant a vessel
+    assert units_of(plant) == 12 * 40
 
 
 # ------------------------------------------------------------ AC4: minimum
@@ -472,7 +480,7 @@ def test_ac6_nothing_is_cached_in_the_module() -> None:
 def test_ac9_the_number_only_answer_has_no_other_field() -> None:
     fields = {field.name for field in dataclasses.fields(Sellable)}
 
-    assert fields == {"plant_id", "selling_unit", "units_available"}
+    assert fields == {"plant_id", "selling_unit", "units_available", "is_estimate"}
 
 
 def test_ac9_sellable_returns_only_the_number_only_type(tech: User, user: int) -> None:

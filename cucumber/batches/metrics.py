@@ -23,6 +23,7 @@ from cucumber.accounts.permissions import (
     require,
     standing,
 )
+from cucumber.batches.in_plants import batch_basis
 from cucumber.batches.media_results import (
     BatchCounted,
     batches_with,
@@ -80,7 +81,7 @@ class MetricBatch:
     media_code: str
     staff_id: int
     imported: bool
-    made: int  # 0 unless a subculture child (F5)
+    made: int  # 0 unless a subculture child (F5); in `counted.count_unit`
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,7 @@ class Cell:
     contaminated: int
     percent: Decimal | None
     made: int
+    is_estimate: bool = False  # any batch behind it used a number (U5.8a F5)
 
 
 @dataclass(frozen=True)
@@ -209,6 +211,7 @@ def counted_in(period: Period) -> tuple[MetricBatch, ...]:
         output = (
             batch.origin == BatchOrigin.SUBCULTURE and entry.action == Action.INTAKE
         )
+        figure = batch_basis(batch)
         found.append(
             MetricBatch(
                 counted=each,
@@ -218,7 +221,7 @@ def counted_in(period: Period) -> tuple[MetricBatch, ...]:
                 media_code=entry.media_code or "",
                 staff_id=staff_id,
                 imported=bool(imported),
-                made=entry.qty_in if output else 0,
+                made=figure.of(entry.qty_in) if output else 0,
             )
         )
     return tuple(found)
@@ -280,6 +283,7 @@ def cell(key: str, count_unit: str, batches: list[MetricBatch]) -> Cell:
         contaminated=contaminated,
         percent=percent(contaminated, put_on, len(batches)),
         made=sum(each.made for each in batches),
+        is_estimate=any(each.counted.is_estimate for each in batches),
     )
 
 

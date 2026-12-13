@@ -16,7 +16,9 @@ from django.test import Client
 
 from cucumber.accounts.tests.helpers import Response, text
 from cucumber.batches.tests.available_stock import plants_at, quarantined
-from cucumber.batches.tests.conftest import started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.growth_measured import jars, moved, started_on, subcultured
 from cucumber.batches.tests.measured import contaminate, five_batches, five_used_55_made
 from cucumber.batches.tests.test_batch_pages import client_of, field_names, links, words
@@ -188,11 +190,9 @@ def test_ac2_a_bar_opens_its_open_batches(boss: Client, tech: User, plant: int) 
     chart = section(boss.get(METRICS), "chart-now")
     queries = hrefs(chart, NOW)
 
-    assert {"stage": "P2", "unit": "vessel", "quarantined": "0", "plant": ""} in queries
-    main = boss.get(address(NOW, {"stage": "P2", "unit": "vessel", "quarantined": "0"}))
-    apart = boss.get(
-        address(NOW, {"stage": "P2", "unit": "vessel", "quarantined": "1"})
-    )
+    assert {"stage": "P2", "unit": "plant", "quarantined": "0", "plant": ""} in queries
+    main = boss.get(address(NOW, {"stage": "P2", "unit": "plant", "quarantined": "0"}))
+    apart = boss.get(address(NOW, {"stage": "P2", "unit": "plant", "quarantined": "1"}))
     assert {f"/batches/{one}/", f"/batches/{two}/"} <= links(main)
     assert f"/batches/{held}/" not in links(main)
     assert f"/batches/{held}/" in links(apart)
@@ -230,14 +230,16 @@ def test_g4_a_nul_byte_is_the_404_page(boss: Client, query: str) -> None:
 def test_ac4_each_count_unit_is_its_own_row(
     boss: Client, tech: User, plant: int
 ) -> None:
-    started(tech, plant)  # vessels
+    """U5.8a: P2 vessels join the plants; S0 vessels stay a row of their own."""
+    started(tech, plant)  # 12 vessels at P2
+    started(tech, plant, stage_code="S0", qty=6)
     plants_at(tech, plant, 30, stage="P2")
 
     found = [words_of(each) for each in rows(section(boss.get(METRICS), "chart-now"))]
 
     assert len(found) == 2  # never added together
-    assert found[0].endswith("30 plants")
-    assert found[1].endswith("vessels")
+    assert any(row.endswith("42 plants") for row in found)
+    assert any(row.endswith("6 vessels") for row in found)
 
 
 # ------------------------------------ AC5, F11, F12: bars and their words
@@ -308,7 +310,7 @@ def test_ac8_the_value_is_written_on_each_row(
 
     assert "3.0 % (3 of 100)" in words_of(section(page, "chart-weeks"))
     assert "3.0 % (3 of 100)" in words_of(section(page, "chart-media"))
-    assert "97 vessels" in words_of(section(page, "chart-now"))
+    assert "97 plants" in words_of(section(page, "chart-now"))
 
 
 def test_q3_chart_5_lists_only_plants_with_a_factor(
@@ -326,7 +328,7 @@ def test_q3_chart_5_lists_only_plants_with_a_factor(
     assert "1 more plant: not enough sessions yet" in chart
 
 
-def test_g4_chart_5_keeps_every_unit_of_a_plant_with_a_factor(
+def test_u5_8a_chart_5_puts_vessel_and_plant_sessions_in_one_line(
     boss: Client, tech: User, plant: int
 ) -> None:
     parent = jars(tech, plant)
@@ -337,8 +339,8 @@ def test_g4_chart_5_keeps_every_unit_of_a_plant_with_a_factor(
 
     chart = words_of(section(boss.get(METRICS), "chart-factors"))
 
-    assert "In vessels" in chart
     assert "In plants" in chart
+    assert "In vessels" not in chart
 
 
 # ---------------------------------------------------- AC6: the filters
@@ -354,7 +356,7 @@ def test_ac6_a_plant_narrows_every_chart(
 
     assert page.status_code == 200
     assert len(rows(section(page, "chart-now"))) == 1  # its one batch
-    assert "12 vessels" in words_of(section(page, "chart-now"))
+    assert "12 plants" in words_of(section(page, "chart-now"))
     assert "Not enough batches yet (1 of 5)" in words_of(section(page, "chart-weeks"))
 
 
@@ -570,7 +572,8 @@ def test_ac11_just_me_puts_you_beside_the_team(
         you = [query for query in hrefs(markup, BATCHES) if query.get("me") == "1"]
         assert "Team" in words_of(markup) and "You" in words_of(markup)
         assert team and you
-    assert "(2 of 112)" in words_of(section(page, "chart-weeks"))  # 5 x 20 + 12
+    # 5 x 20 + 12 vessels + 55 plants made: one line (U5.8a)
+    assert "(2 of 167)" in words_of(section(page, "chart-weeks"))
     assert "Team" not in words_of(section(page, "chart-now"))
 
 
@@ -699,7 +702,7 @@ def test_the_now_list_is_get_only_and_never_cached(
     boss: Client, tech: User, plant: int
 ) -> None:
     started(tech, plant)
-    where = address(NOW, {"stage": "P2", "unit": "vessel", "quarantined": "0"})
+    where = address(NOW, {"stage": "P2", "unit": "plant", "quarantined": "0"})
 
     response = boss.get(where)
 

@@ -6,7 +6,7 @@ A batch is counted once, against the version in use on the Bangkok date of its
 medium entry (F3, Q5). Its split children add to it; quarantine batches don't
 (F4). Contamination = units thrown away + units quarantined, out of the units
 put on (F5), a net increase found by stock counts included (G4). Counted per
-count unit (D-22); a figure shows from `MIN_BATCHES`.
+reported unit (D-22, U5.8a); a figure shows from `MIN_BATCHES`.
 
 The two pages are at the end: they pick and word what the counting found.
 """
@@ -28,6 +28,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from cucumber.accounts.permissions import Permission, allowed_for
+from cucumber.batches.in_plants import batch_basis
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.core.dates import BANGKOK, day_words
 from cucumber.events.models import Action
@@ -50,7 +51,8 @@ VERSION_PARAM = re.compile(r"\d{1,6}", re.ASCII)
 
 @dataclass(frozen=True)
 class BatchCounted:
-    """One medium-root batch (F3, F4)."""
+    """One medium-root batch (F3, F4). `count_unit` is the unit its figure is
+    in and `put_on`, `contaminated` are in it (U5.8a F4), not the stored one."""
 
     batch_id: int
     shown_id: str
@@ -61,6 +63,7 @@ class BatchCounted:
     contaminated: int
     is_open: bool  # the root, or a split child it adds up, is open (F6)
     version_no: int | None  # None: before version 1 (F7)
+    is_estimate: bool = False  # a plants-per-vessel number was used (U5.8a F5)
 
 
 @dataclass(frozen=True)
@@ -74,6 +77,7 @@ class Figure:
     put_on: int
     contaminated: int
     percent: Decimal | None  # None below MIN_BATCHES (AC15)
+    is_estimate: bool = False  # any batch behind it is (U5.8a F5)
 
 
 @dataclass(frozen=True)
@@ -194,16 +198,18 @@ def count_batch(
         transferred_in -= entry.qty_in
     counted_up = sum(part.totals.counted_up for part in parts)
     entered_on = entry.occurred_at.astimezone(BANGKOK).date()
+    figure = batch_basis(batch)
     return BatchCounted(
         batch_id=batch.pk,
         shown_id=batch_short_name(batch.plant.sku_id, batch.plant_id, batch.plant_seq),
         entered_on=entered_on,
         stage=entry.stage_to,
-        count_unit=batch.count_unit,
-        put_on=entry.qty_in + transferred_in + max(counted_up, 0),
-        contaminated=sum(part.totals.units_out for part in parts),
+        count_unit=figure.unit,
+        put_on=figure.of(entry.qty_in + transferred_in + max(counted_up, 0)),
+        contaminated=figure.of(sum(part.totals.units_out for part in parts)),
         is_open=any(part.status == BatchStatus.OPEN for part in parts),
         version_no=version_in_use(versions, entered_on),
+        is_estimate=figure.is_estimate,
     )
 
 
@@ -230,6 +236,7 @@ def figure(
         put_on=put_on,
         contaminated=contaminated,
         percent=percent(contaminated, put_on, len(batches)),
+        is_estimate=any(each.is_estimate for each in batches),
     )
 
 
@@ -252,11 +259,20 @@ def not_enough(batches: int) -> str:
 
 
 def rate_words(
-    rate: Decimal | None, contaminated: int, put_on: int, batches: int
+    rate: Decimal | None,
+    contaminated: int,
+    put_on: int,
+    batches: int,
+    is_about: bool = False,
 ) -> str:
+    """`3.1 % (4 of 128)`; an estimate `3.1 % (4 of about 128)` (U5.8a F5)."""
     if rate is None:
         return not_enough(batches)
-    return _("%(percent)s %% (%(contaminated)d of %(put_on)d)") % {
+    if is_about:
+        words = _("%(percent)s %% (%(contaminated)d of about %(put_on)d)")
+    else:
+        words = _("%(percent)s %% (%(contaminated)d of %(put_on)d)")
+    return words % {
         "percent": rate,
         "contaminated": contaminated,
         "put_on": put_on,
@@ -279,7 +295,11 @@ def figure_shown(found: Figure, code: str, stage: str) -> FigureShown:
     return FigureShown(
         unit=CountUnit(found.count_unit).label,
         value=rate_words(
-            found.percent, found.contaminated, found.put_on, found.batches
+            found.percent,
+            found.contaminated,
+            found.put_on,
+            found.batches,
+            found.is_estimate,
         ),
         behind=behind_words(found.batches, found.still_open),
         href=f"{reverse('medium_results_batches', args=[code])}?{urlencode(query)}",

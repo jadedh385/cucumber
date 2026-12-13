@@ -18,7 +18,7 @@ from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.accounts.views import signed_in_user
 from cucumber.batches import dashboard_views, growth_views
 from cucumber.batches.growth import Growth
-from cucumber.batches.media_results import MIN_BATCHES, behind_words, rate_words
+from cucumber.batches.media_results import MIN_BATCHES, behind_words
 from cucumber.batches.metrics import (
     By,
     Cell,
@@ -36,6 +36,7 @@ from cucumber.batches.metrics_pages import (
     PeriodForm,
     asked_plant,
     asks_for_me,
+    cell_words,
     chosen_dates,
     kept_filters,
     list_back_href,
@@ -77,12 +78,6 @@ def line_names(by: By, found: Iterable[MetricBatch]) -> dict[str, str]:
             return {iso_week(day): week_words(day) for day in days}
 
 
-def line_value(by: By, line: Cell) -> str:
-    if by is By.OUTPUT:
-        return _("%(made)d made") % {"made": line.made}
-    return rate_words(line.percent, line.contaminated, line.put_on, line.batches)
-
-
 def metrics_table(
     by: By, found: tuple[MetricBatch, ...], dates: dict[str, str]
 ) -> Table:
@@ -101,7 +96,7 @@ def metrics_table(
                 names.get(line.key, line.key),
                 str(CountUnit(line.count_unit).label),
                 behind_words(line.batches, line.still_open),
-                line_value(by, line),
+                cell_words(by, line),
             ),
             batches_href(by, line, dates),
         )
@@ -202,7 +197,7 @@ def metrics_batches(request: HttpRequest) -> HttpResponse:
             "title": " · ".join(title),
             "unit": CountUnit(unit).label,
             "output": by is By.OUTPUT,
-            "value": line_value(by, total),
+            "value": cell_words(by, total),
             "behind": behind_words(total.batches, total.still_open),
             "total": total,
             "page": page,

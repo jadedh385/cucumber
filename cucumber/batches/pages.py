@@ -15,6 +15,7 @@ from django.utils.functional import Promise
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
+from cucumber.batches.in_plants import batch_basis
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
 from cucumber.batches.services import EmptyBatch, media_of
 from cucumber.core.dates import BANGKOK, bangkok_today, week_words
@@ -77,12 +78,19 @@ def count_text(batch: Batch) -> str:
     return count_words(batch.count_unit, batch.live_count)
 
 
-def what_it_holds(batch: Batch) -> str:
-    """`8 vessels · Magenta box · about 5 plants each`."""
-    parts = [count_text(batch), batch.container_type.label]
-    if batch.plants_per_vessel:
-        parts.append(_("about %(n)d plants each") % {"n": batch.plants_per_vessel})
-    return " · ".join(parts)
+def plants_words(batch: Batch) -> str:
+    """Its figure as reports add it: `about 60 plants`, `12 plants`, `6 vessels`
+    for an S0 batch (U5.8a F8, F9)."""
+    figure = batch_basis(batch)
+    return count_words(figure.unit, figure.of(batch.live_count), figure.is_estimate)
+
+
+def plants_beside(batch: Batch) -> str | None:
+    """The plants figure beside a vessel count; None when the stored count is
+    already the figure: plant, mg, seed and S0 batches (U5.8a F10)."""
+    if batch_basis(batch).unit == batch.count_unit:
+        return None
+    return plants_words(batch)
 
 
 def who_text(account: User) -> str:
@@ -142,6 +150,7 @@ def batch_facts(batch: Batch) -> Detail:
         Fact(_("Stage"), stage_text(batch.stage)),
         medium_fact(batch),
         Fact(_("Counts"), count_text(batch)),
+        *([Fact(_("Plants"), beside)] if (beside := plants_beside(batch)) else []),
         Fact(_("Container type"), batch.container_type.label),
         *(
             [

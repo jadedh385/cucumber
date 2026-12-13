@@ -6,7 +6,9 @@ from datetime import date, datetime, time
 from django.contrib.auth.models import User
 
 from cucumber.batches.metrics import By, Cell, Period, cells, metric_batches
-from cucumber.batches.tests.conftest import started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.core.dates import BANGKOK
 from cucumber.core.tests.stock import log
 from cucumber.events.subculture import subculture_session

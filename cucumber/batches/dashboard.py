@@ -4,7 +4,9 @@ Charts 2–6 are the Metrics tables' own cells (AC3): nothing here works out a
 rate, a factor or a median. Chart 1, units in each stage now, is its own read.
 """
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from django.contrib.auth.models import User
 from django.db.models import Count, QuerySet, Sum
@@ -21,6 +23,7 @@ from cucumber.batches.growth import (
     stage_ranks,
     stays,
 )
+from cucumber.batches.in_plants import basis, reported_as
 from cucumber.batches.metrics import (
     By,
     Cell,
@@ -38,13 +41,15 @@ from cucumber.batches.models import Batch, BatchStatus
 
 @dataclass(frozen=True)
 class NowCell:
-    """One bar of chart 1: the open batches at one stage, in one count unit."""
+    """One bar of chart 1: the open batches at one stage, in one reported unit
+    (U5.8a F8); `units` is the plants figure for "plant"."""
 
     stage: str  # "" = no stage
     count_unit: str
     is_quarantined: bool
     batches: int
     units: int
+    is_estimate: bool = False  # a plants-per-vessel number was used
 
 
 @dataclass(frozen=True)
@@ -67,11 +72,12 @@ def open_stock(plant_pk: int | None) -> QuerySet[Batch]:
 
 
 def stage_now(by_user: User, plant_pk: int | None) -> tuple[NowCell, ...]:
-    """Open batches with units left, by stage and count unit (AC2, F9)."""
+    """Open batches with units left, by stage and reported unit (AC2, F9;
+    U5.8a F8): one query, folded through `basis`."""
     require(by_user, Permission.VIEW_DASHBOARDS)
     rows = (
         open_stock(plant_pk)
-        .values("stage_id", "count_unit", "quarantined")
+        .values("stage_id", "count_unit", "plants_per_vessel", "quarantined")
         .annotate(batches=Count("id"), units=Sum("live_count"))
         .order_by()
     )
@@ -87,17 +93,23 @@ def stage_now(by_user: User, plant_pk: int | None) -> tuple[NowCell, ...]:
             cell.count_unit,
         )
 
-    found = (
-        NowCell(
-            row["stage_id"] or "",
-            row["count_unit"],
-            row["quarantined"],
-            row["batches"],
-            row["units"],
+    return tuple(sorted(folded(rows), key=place))
+
+
+def folded(rows: Iterable[Mapping[str, Any]]) -> list[NowCell]:
+    """One cell per (stage, reported unit, quarantined)."""
+    cells: dict[tuple[str, str, bool], NowCell] = {}
+    for row in rows:
+        figure = basis(row["count_unit"], row["stage_id"], row["plants_per_vessel"])
+        key = (row["stage_id"] or "", figure.unit, row["quarantined"])
+        had = cells.get(key, NowCell(*key, 0, 0))
+        cells[key] = NowCell(
+            *key,
+            had.batches + row["batches"],
+            had.units + figure.of(row["units"]),
+            had.is_estimate or figure.is_estimate,
         )
-        for row in rows
-    )
-    return tuple(sorted(found, key=place))
+    return list(cells.values())
 
 
 def now_behind(
@@ -111,7 +123,7 @@ def now_behind(
     require(by_user, Permission.VIEW_DASHBOARDS)
     found = tuple(
         open_stock(plant_pk)
-        .filter(stage_id=stage or None, count_unit=unit, quarantined=is_quarantined)
+        .filter(reported_as(unit), stage_id=stage or None, quarantined=is_quarantined)
         .select_related("plant")
         .order_by("plant_id", "plant_seq")
     )

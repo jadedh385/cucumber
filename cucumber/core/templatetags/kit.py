@@ -6,6 +6,7 @@ from django.utils.safestring import SafeString
 
 from cucumber.core import kit
 from cucumber.core.kit import Table
+from cucumber.references.fixed import about
 from cucumber.references.lists import ListName
 from cucumber.references.reading import Item
 
@@ -27,3 +28,6 @@ def kit_table(table: Table) -> SafeString:
         (row.href, zip(table.columns, row.cells, strict=True)) for row in table.rows
     ]
     return render_to_string("kit/table.html", {"table": table, "rows": rows})
+
+
+register.filter("about", about)  # `{{ n|about:is_estimate }}`

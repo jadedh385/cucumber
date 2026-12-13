@@ -22,7 +22,10 @@ from cucumber.batches.metrics import (
     may_see_staff,
     metric_batches,
 )
-from cucumber.batches.tests.conftest import VOID_REASON, started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import VOID_REASON
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.measured import (
     ALL_TIME,
     contaminate,
@@ -192,7 +195,7 @@ def test_ac4_a_germination_is_output(tech: User, supervisor: User, plant: int) -
 
     [line] = table(supervisor, By.OUTPUT)
 
-    assert (line.count_unit, line.made) == ("vessel", 15)
+    assert (line.count_unit, line.made) == ("plant", 15)  # P0 vessels (U5.8a)
 
 
 def test_f5_units_moved_in_and_counts_are_not_output(
@@ -220,7 +223,7 @@ def test_f5_units_moved_in_and_counts_are_not_output(
 # ------------------------------------------------------------------- AC5
 
 
-def test_ac5_jars_and_plants_are_two_lines(
+def test_u5_8a_jars_and_plants_are_one_line(
     tech: User, supervisor: User, plant: int
 ) -> None:
     started(tech, plant)
@@ -235,10 +238,7 @@ def test_ac5_jars_and_plants_are_two_lines(
 
     found = table(supervisor, By.PLANT)
 
-    assert [(line.count_unit, line.put_on) for line in found] == [
-        ("plant", 7),
-        ("vessel", 12),
-    ]
+    assert [(line.count_unit, line.put_on) for line in found] == [("plant", 19)]
 
 
 # ------------------------------------------------------------------- AC7
@@ -270,7 +270,7 @@ def test_ac7_the_batches_behind_a_line_add_up_to_it(
         (By.WEEK, "1999-W01", "vessel"),
         (By.STAFF, "999999", "vessel"),
         (By.OUTPUT, "1999-W01", "vessel"),
-        (By.MEDIUM, "M001", "plant"),
+        (By.MEDIUM, "M001", "vessel"),  # P2 vessels are in plants (U5.8a)
         (By.MEDIUM, "M001", ""),
     ],
 )
@@ -424,7 +424,7 @@ def test_ac3_a_tech_sees_only_their_own_row(
     started(other_tech, plant)
 
     assert [line.key for line in table(tech, By.STAFF)] == [str(tech.pk)]
-    found = behind(tech, By.STAFF, ALL_TIME, str(tech.pk), "vessel")
+    found = behind(tech, By.STAFF, ALL_TIME, str(tech.pk), "plant")
     assert [each.counted.batch_id for each in found] == [mine]
 
 

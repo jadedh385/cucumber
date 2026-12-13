@@ -13,7 +13,9 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
 from cucumber.accounts.tests.helpers import Response, text
-from cucumber.batches.tests.conftest import started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.growth_measured import (
     ago,
     jars,
@@ -165,7 +167,7 @@ def test_ac17_below_5_lines(reader: Client, tech: User, plant: int) -> None:
     assert len(lines(page)) == 1
 
 
-@pytest.mark.parametrize(("by", "unit"), zip(TABLES, ["vessel", "", ""], strict=True))
+@pytest.mark.parametrize(("by", "unit"), zip(TABLES, ["plant", "", ""], strict=True))
 def test_each_line_links_with_its_key_and_unit(
     reader: Client, tech: User, plant: int, by: str, unit: str
 ) -> None:
@@ -334,7 +336,7 @@ def test_ac7_the_lines_behind_a_saleable_figure(
     assert "2.0" in words(page)
 
 
-@pytest.mark.parametrize(("by", "unit"), zip(TABLES, ["vessel", "", ""], strict=True))
+@pytest.mark.parametrize(("by", "unit"), zip(TABLES, ["plant", "", ""], strict=True))
 def test_ac7_a_list_past_50_rows(
     reader: Client, tech: User, plant: int, by: str, unit: str
 ) -> None:

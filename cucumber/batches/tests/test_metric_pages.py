@@ -18,7 +18,9 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
 from cucumber.accounts.tests.helpers import Response, text
-from cucumber.batches.tests.conftest import started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.measured import (
     contaminate,
     five_batches,
@@ -121,7 +123,7 @@ def test_the_plant_table_s_lines_are_by_plant(
     assert (query["by"], query["key"], query["unit"]) == (
         "plant",
         str(plant),
-        "vessel",
+        "plant",
     )
 
 
@@ -415,7 +417,7 @@ def test_a_bad_query_is_the_404_page(
 
 
 def week_batches() -> str:
-    return batches_url(by="week", key=iso_week(bangkok_today()), unit="vessel")
+    return batches_url(by="week", key=iso_week(bangkok_today()), unit="plant")
 
 
 @pytest.mark.parametrize("path", [METRICS, "batches"])

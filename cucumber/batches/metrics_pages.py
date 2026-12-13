@@ -17,9 +17,11 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from cucumber.batches.growth import Growth
-from cucumber.batches.metrics import By, Period, last_weeks, may_see_staff
+from cucumber.batches.media_results import rate_words
+from cucumber.batches.metrics import By, Cell, Period, last_weeks, may_see_staff
 from cucumber.ids.formats import plant_label
 from cucumber.plants.models import Plant
+from cucumber.references.fixed import about
 
 PAGE_SIZE = 50
 # Outside these the date sums overflow; no batch is dated there.
@@ -204,4 +206,14 @@ def table_links(
             for each, name in TABLE_NAMES.items()
             if each is not By.STAFF or staff
         ),
+    )
+
+
+def cell_words(by: By, cell: Cell) -> str:
+    """A line's figure, as the tables and the Dashboard show it; an estimate
+    reads "about" (U5.8a F5)."""
+    if by is By.OUTPUT:
+        return about(_("%(made)d made") % {"made": cell.made}, cell.is_estimate)
+    return rate_words(
+        cell.percent, cell.contaminated, cell.put_on, cell.batches, cell.is_estimate
     )

@@ -1,6 +1,7 @@
 """U5.3 AC9, AC8, design §5: Home → the Dashboard → a bar → its batches, on a
-390 × 844 phone, never scrolling sideways. It adds rows, so it runs against
-the local live server only.
+390 × 844 phone, never scrolling sideways. U5.8a AC6, AC7: the 12 vessels of 5
+read "about 60 plants" all the way down, and the batch page still has the
+vessels. It adds rows, so it runs against the local live server only.
 """
 
 import re
@@ -42,11 +43,16 @@ def test_a_bar_is_followed_down_to_its_batches(
     tap(page, page.locator("main").get_by_role("link", name="Metrics"))  # Home tile
     expect(page).to_have_url(f"{site_url}/metrics/")
     expect(page.get_by_role("heading", name="Units in each stage now")).to_be_visible()
+    expect(page.locator("#chart-now")).to_contain_text("about 60 plants")
     no_sideways_scroll(page)
 
     tap(page, page.locator("#chart-now a[href^='/metrics/now/']").first)
     expect(page).to_have_url(re.compile(r"/metrics/now/\?"))
+    expect(page.locator("main")).to_contain_text("about 60 plants")
     no_sideways_scroll(page)
 
     tap(page, page.locator(f"main a[href='/batches/{batch}/']"))
     expect(page).to_have_url(f"{site_url}/batches/{batch}/")
+    expect(page.locator("main")).to_contain_text("12 vessels")
+    expect(page.locator("main")).to_contain_text("about 60 plants")
+    no_sideways_scroll(page)
