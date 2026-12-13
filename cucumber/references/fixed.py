@@ -57,8 +57,13 @@ DEFAULT_MIN_SALEABLE_QTY = 1
 def count_words(unit: str, qty: int, is_about: bool = False) -> str:
     """A count with its unit's words: `1 plant`, `12 vessels`, `250 mg` (U1.3 §5);
     an estimate reads `about 60 plants` (U5.8a F5)."""
-    words = _count_words(unit, qty)
-    return _("about %(count)s") % {"count": words} if is_about else words
+    return about(_count_words(unit, qty), is_about)
+
+
+def about(words: object, is_estimate: bool) -> str:
+    """`about 60 plants` for an estimate, the words as they are otherwise
+    (U5.8a F5). The one place "about" is worded; the template filter is this."""
+    return _("about %(words)s") % {"words": words} if is_estimate else str(words)
 
 
 def _count_words(unit: str, qty: int) -> str:

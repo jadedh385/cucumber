@@ -48,8 +48,7 @@ from cucumber.batches.metrics_pages import (
 )
 from cucumber.core.dates import day_words
 from cucumber.core.kit import Column, Empty, Row, Table, item_text
-from cucumber.core.templatetags.kit import about
-from cucumber.references.fixed import CountUnit
+from cucumber.references.fixed import CountUnit, about
 from cucumber.references.lists import ListName
 from cucumber.references.reading import all_items
 

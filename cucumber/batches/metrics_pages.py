@@ -21,6 +21,7 @@ from cucumber.batches.media_results import rate_words
 from cucumber.batches.metrics import By, Cell, Period, last_weeks, may_see_staff
 from cucumber.ids.formats import plant_label
 from cucumber.plants.models import Plant
+from cucumber.references.fixed import about
 
 PAGE_SIZE = 50
 # Outside these the date sums overflow; no batch is dated there.
@@ -212,9 +213,7 @@ def cell_words(by: By, cell: Cell) -> str:
     """A line's figure, as the tables and the Dashboard show it; an estimate
     reads "about" (U5.8a F5)."""
     if by is By.OUTPUT:
-        if cell.is_estimate:
-            return _("about %(made)d made") % {"made": cell.made}
-        return _("%(made)d made") % {"made": cell.made}
+        return about(_("%(made)d made") % {"made": cell.made}, cell.is_estimate)
     return rate_words(
         cell.percent, cell.contaminated, cell.put_on, cell.batches, cell.is_estimate
     )

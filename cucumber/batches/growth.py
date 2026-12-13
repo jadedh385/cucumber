@@ -165,8 +165,8 @@ class Node:
     plant_pk: int
     plant_label: str
     shown_id: str
-    stage_id: str | None = None
-    plants_per_vessel: int | None = None
+    stage_id: str | None
+    plants_per_vessel: int | None
 
     @property
     def basis(self) -> Basis:
