@@ -8,6 +8,7 @@ import it without a cycle.
 """
 
 from django.db import models
+from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 
@@ -56,8 +57,11 @@ DEFAULT_MIN_SALEABLE_QTY = 1
 def count_words(unit: str, qty: int, is_about: bool = False) -> str:
     """A count with its unit's words: `1 plant`, `12 vessels`, `250 mg` (U1.3 §5);
     an estimate reads `about 60 plants` (U5.8a F5)."""
-    if is_about:
-        raise NotImplementedError("U5.8a G3")
+    words = _count_words(unit, qty)
+    return _("about %(count)s") % {"count": words} if is_about else words
+
+
+def _count_words(unit: str, qty: int) -> str:
     match unit:
         case CountUnit.PLANT:
             return ngettext("%(n)d plant", "%(n)d plants", qty) % {"n": qty}

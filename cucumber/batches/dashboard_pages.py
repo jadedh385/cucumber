@@ -13,8 +13,8 @@ from django.utils.translation import ngettext
 from cucumber.batches.dashboard import Board, NowCell
 from cucumber.batches.growth import FactorCell, Growth, StageCell
 from cucumber.batches.growth_views import EMPTY, days_words, factor_words
-from cucumber.batches.media_results import rate_words
 from cucumber.batches.metrics import By, Cell
+from cucumber.batches.metrics_pages import cell_words
 from cucumber.core.dates import week_key_words
 from cucumber.core.kit import item_text
 from cucumber.references.fixed import CountUnit, count_words
@@ -96,7 +96,7 @@ def now_chart(found: Sequence[NowCell], plant: str) -> Chart:
             "plant": plant,
         }
         bar = Bar(
-            count_words(c.count_unit, c.units),
+            count_words(c.count_unit, c.units, c.is_estimate),
             f"{reverse('metrics_now')}?{urlencode(query)}",
         )
         lines.setdefault(c.is_quarantined, []).append(Line(name(c.stage), (bar,)))
@@ -136,16 +136,9 @@ def table_href(by: str, dates: Mapping[str, str]) -> str:
     return f"{reverse('metrics')}?{urlencode({'by': by, **dates})}"
 
 
-def figure(by: By, cell: Cell) -> str:
-    """A cell's words, as its table shows them."""
-    if by is By.OUTPUT:
-        return _("%(made)d made") % {"made": cell.made}
-    return rate_words(cell.percent, cell.contaminated, cell.put_on, cell.batches)
-
-
 def cell_bar(by: By, cell: Cell, asked: Asked, is_you: bool) -> Bar:
     href = list_href(by.value, cell.key, cell.count_unit, asked, is_you)
-    return Bar(figure(by, cell), href)
+    return Bar(cell_words(by, cell), href)
 
 
 def cell_blocks(

@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from cucumber.batches.models import Batch
-from cucumber.batches.pages import batch_url, name_with_plant
+from cucumber.batches.pages import batch_url, name_with_plant, plants_beside
 from cucumber.events.counts import SheetRow
 from cucumber.events.previews import CountLine
 from cucumber.references.fixed import count_words
@@ -31,9 +31,13 @@ class Group:
 
 
 def row_facts(row: SheetRow) -> str:
-    """`P2 · 24 vessels · Last counted 10 Oct · Overdue · Quarantined`."""
+    """`P2 · 24 vessels (about 120 plants) · Last counted 10 Oct · Overdue ·
+    Quarantined` (U5.8a F10)."""
     batch = row.batch
-    facts = [batch.stage_id or "", count_words(batch.count_unit, batch.live_count)]
+    held = count_words(batch.count_unit, batch.live_count)
+    if beside := plants_beside(batch):
+        held = f"{held} ({beside})"
+    facts = [batch.stage_id or "", held]
     if row.last_counted is None:
         facts.append(_("Never counted"))
     else:

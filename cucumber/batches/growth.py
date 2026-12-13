@@ -18,6 +18,7 @@ from django.contrib.auth.models import User
 from django.http import Http404
 
 from cucumber.accounts.permissions import Permission, require
+from cucumber.batches.in_plants import Basis, basis
 from cucumber.batches.media_results import MIN_BATCHES, percent
 from cucumber.batches.metrics import Period
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
@@ -36,6 +37,7 @@ SET_APART = (BatchOrigin.SPLIT, BatchOrigin.QUARANTINE)  # no medium of their ow
 NODE_COLUMNS = (
     "id", "parent_batch_id", "origin", "count_unit", "status",
     "plant_id", "plant__sku_id", "plant__full_name", "plant_seq",
+    "stage_id", "plants_per_vessel",
 )  # fmt: skip
 
 Moment = tuple[datetime, int]  # (`occurred_at`, event id): the events' order
@@ -63,7 +65,9 @@ class LineEnd(StrEnum):
 
 @dataclass(frozen=True)
 class SessionCounted:
-    """One subculture session whose children count the parent's unit (F1, F2)."""
+    """One subculture session whose children count the parent's unit (F1, F2).
+    `count_unit` is the parent's reported unit; `used` and `made` are counted
+    with the parent's basis (U5.8a F7)."""
 
     event_id: int  # the subculture event
     batch_id: int  # the parent
@@ -75,7 +79,7 @@ class SessionCounted:
     used: int
     made: int
     cycle_days: int | None  # None: no put-on date, or an imported one (F5, F14)
-    is_estimate: bool = False  # the parent's plants-per-vessel was used (U5.8a F7)
+    is_estimate: bool = False  # the parent's plants-per-vessel was used
 
 
 @dataclass(frozen=True)
@@ -161,6 +165,12 @@ class Node:
     plant_pk: int
     plant_label: str
     shown_id: str
+    stage_id: str | None = None
+    plants_per_vessel: int | None = None
+
+    @property
+    def basis(self) -> Basis:
+        return basis(self.count_unit, self.stage_id, self.plants_per_vessel)
 
 
 @dataclass(frozen=True)
@@ -194,10 +204,11 @@ def read_family() -> Family:
     nodes = {}
     children: defaultdict[int, list[int]] = defaultdict(list)
     found = Batch.objects.values_list(*NODE_COLUMNS)
-    for pk, parent, origin, unit, status, plant, sku, name, seq in found:
+    for pk, parent, origin, unit, status, plant, sku, name, seq, stage, per in found:
         nodes[pk] = Node(
             pk, parent, origin, unit, status == BatchStatus.OPEN, plant,
             f"{plant_label(sku, plant)} · {name}", batch_short_name(sku, plant, seq),
+            stage, per,
         )  # fmt: skip
         if parent is not None:
             children[parent].append(pk)
@@ -249,9 +260,12 @@ def factors(
     found = []
     for each in taken:
         parent = family.nodes[each.batch_id]
-        units = {family.nodes[child].count_unit for child, _ in each.made}
-        if units != {parent.count_unit}:  # F2; a germination too (F3)
-            continue
+        children = [family.nodes[child] for child, _ in each.made]
+        if {child.count_unit for child in children} != {parent.count_unit}:
+            continue  # F2; a germination too (F3)
+        figure = parent.basis
+        if {child.basis.unit for child in children} != {figure.unit}:
+            continue  # an S0 parent with P-stage children (U5.8a F7)
         found.append(
             SessionCounted(
                 each.event.id,
@@ -259,11 +273,12 @@ def factors(
                 parent.shown_id,
                 parent.plant_pk,
                 parent.plant_label,
-                parent.count_unit,
+                figure.unit,
                 day_of(each.event.occurred_at),
-                each.event.qty_out,
-                sum(qty for _, qty in each.made),
+                figure.of(each.event.qty_out),
+                figure.of(sum(qty for _, qty in each.made)),
                 cycle_of(family, parent.batch_id, each.event),
+                figure.is_estimate,
             )
         )
     return tuple(found)
@@ -535,7 +550,15 @@ def factor_cell(key: str, unit: str, found: list[SessionCounted]) -> FactorCell:
     shown = len(found) >= MIN_BATCHES and used > 0
     factor = one_decimal(Decimal(made) / used) if shown else None
     return FactorCell(
-        key, unit, len(found), used, made, factor, len(cycles), typical(cycles)
+        key,
+        unit,
+        len(found),
+        used,
+        made,
+        factor,
+        len(cycles),
+        typical(cycles),
+        any(each.is_estimate for each in found),
     )
 
 

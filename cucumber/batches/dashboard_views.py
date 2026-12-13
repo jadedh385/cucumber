@@ -27,9 +27,10 @@ from cucumber.batches.metrics_pages import (
     table_links,
     twelve_weeks,
 )
+from cucumber.batches.pages import plants_words
 from cucumber.core.kit import Column, Empty, Row, Table, item_text
 from cucumber.ids.formats import batch_short_name
-from cucumber.references.fixed import CountUnit, count_words
+from cucumber.references.fixed import CountUnit
 from cucumber.references.lists import ListName
 from cucumber.references.reading import all_items
 
@@ -95,7 +96,7 @@ def metrics_now(request: HttpRequest) -> HttpResponse:
                 batch_short_name(each.plant.sku_id, each.plant_id, each.plant_seq),
                 each.plant.full_name,
                 item_text(ListName.LOCATIONS, locations, each.location_id),
-                count_words(unit, each.live_count),
+                plants_words(each),
             ),
             reverse("batch", args=[each.pk]),
         )

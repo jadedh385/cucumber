@@ -45,7 +45,9 @@ def list_cell(found: Sellable) -> str:
     """`Yes · 12 plants` or `No`; the reason is on the plant page (Q2 a)."""
     if found.units_available == 0:
         return _("No")
-    words = count_words(found.selling_unit.count_unit, found.units_available)
+    words = count_words(
+        found.selling_unit.count_unit, found.units_available, found.is_estimate
+    )
     return _("Yes · %(amount)s") % {"amount": words}
 
 
@@ -59,7 +61,7 @@ def _reason(plant: Plant, found: SellableDetail) -> str:
             return _("No batch is counted.")
         case Why.BELOW_MINIMUM:
             return _("Only %(short)s counted; %(needed)d are needed") % {
-                "short": count_words(unit, found.units),
+                "short": count_words(unit, found.units, found.sellable.is_estimate),
                 "needed": found.minimum,
             }
     return ""
@@ -87,7 +89,9 @@ def _conditions(found: SellableDetail) -> tuple[Condition, ...]:
 def availability_section(plant: Plant, found: SellableDetail) -> Availability:
     unit = found.sellable.selling_unit.count_unit
     if found.why is None:
-        words = count_words(unit, found.sellable.units_available)
+        words = count_words(
+            unit, found.sellable.units_available, found.sellable.is_estimate
+        )
         summary = _("Available to sell: Yes, %(amount)s") % {"amount": words}
     else:
         summary = _("Available to sell: No")
@@ -103,7 +107,7 @@ def availability_section(plant: Plant, found: SellableDetail) -> Availability:
                 )
             ),
             url=batch_url(batch.batch_id),
-            count=count_words(unit, batch.live_count),
+            count=count_words(unit, batch.plants, batch.is_estimate),
         )
         for batch in found.batches
     )

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n kit %}
 {% comment %}
   What is behind one growth line (U5.1b §5, AC7), 50 a page; the factor's
   total is over all pages. Never cached.
@@ -20,7 +20,7 @@
     </tr>
     {% endfor %}
   </tbody>
-  {% if total %}<tfoot><tr><th scope="row" colspan="2">{% translate "Total" %}</th><td data-label="{{ heads.2 }}">{{ total.used }}</td><td data-label="{{ heads.3 }}">{{ total.made }}</td><td class="max-lg:hidden"></td></tr></tfoot>{% endif %}
+  {% if total %}<tfoot><tr><th scope="row" colspan="2">{% translate "Total" %}</th><td data-label="{{ heads.2 }}">{{ total.used|about:total.is_estimate }}</td><td data-label="{{ heads.3 }}">{{ total.made|about:total.is_estimate }}</td><td class="max-lg:hidden"></td></tr></tfoot>{% endif %}
 </table>
 {% if page.paginator.num_pages > 1 %}
 <nav class="mt-4 flex items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">

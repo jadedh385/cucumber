@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n kit %}
 {% comment %}
   The batches behind one figure (U3.4b §5, AC17), with a total that equals it.
   No notes and no names. Never cached.
@@ -20,12 +20,12 @@
       <td data-label="{{ batch_label }}" class="kit-main"><a class="whitespace-nowrap" href="{{ href }}">{{ batch.shown_id }}</a></td>
       <td data-label="{{ entered_label }}" class="whitespace-nowrap">{{ entered }}</td>
       <td data-label="{{ stage_label }}">{{ batch.stage|default_if_none:"—" }}</td>
-      <td data-label="{{ put_on_label }}">{{ batch.put_on }}</td>
+      <td data-label="{{ put_on_label }}">{{ batch.put_on|about:batch.is_estimate }}</td>
       <td data-label="{{ contaminated_label }}">{{ batch.contaminated }}</td>
       <td data-label="{{ state_label }}">{% if batch.is_open %}{% translate "Open" %}{% else %}{% translate "Closed" %}{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
-  <tfoot><tr><th scope="row" colspan="3">{% translate "Total" %}</th><td data-label="{{ put_on_label }}">{{ total.put_on }}</td><td data-label="{{ contaminated_label }}">{{ total.contaminated }}</td><td class="max-lg:hidden"></td></tr></tfoot>
+  <tfoot><tr><th scope="row" colspan="3">{% translate "Total" %}</th><td data-label="{{ put_on_label }}">{{ total.put_on|about:total.is_estimate }}</td><td data-label="{{ contaminated_label }}">{{ total.contaminated }}</td><td class="max-lg:hidden"></td></tr></tfoot>
 </table>
 {% endblock %}

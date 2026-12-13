@@ -48,6 +48,7 @@ from cucumber.batches.metrics_pages import (
 )
 from cucumber.core.dates import day_words
 from cucumber.core.kit import Column, Empty, Row, Table, item_text
+from cucumber.core.templatetags.kit import about
 from cucumber.references.fixed import CountUnit
 from cucumber.references.lists import ListName
 from cucumber.references.reading import all_items
@@ -84,7 +85,7 @@ def factor_words(cell: FactorCell) -> str:
                 "n": cell.with_cycle,
                 "all": cell.sessions,
             }
-    return f"{cell.factor} · {cycle}"
+    return f"{about(cell.factor, cell.is_estimate)} · {cycle}"
 
 
 def entered_words(cell: StageCell) -> str:
@@ -232,7 +233,8 @@ def list_cells(each: Counted) -> tuple[tuple[str, str], ...]:
     match each:
         case SessionCounted():
             cycle = "–" if each.cycle_days is None else str(each.cycle_days)
-            rest = [day_words(each.day), str(each.used), str(each.made), cycle]
+            used, made = (about(n, each.is_estimate) for n in (each.used, each.made))
+            rest = [day_words(each.day), used, made, cycle]
         case Stay():
             if each.end is StayEnd.FINISHED:
                 days = str(each.days)
