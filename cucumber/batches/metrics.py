@@ -95,6 +95,7 @@ class Cell:
     contaminated: int
     percent: Decimal | None
     made: int
+    is_estimate: bool = False  # any batch behind it used a number (U5.8a F5)
 
 
 @dataclass(frozen=True)

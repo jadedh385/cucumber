@@ -75,6 +75,7 @@ class SessionCounted:
     used: int
     made: int
     cycle_days: int | None  # None: no put-on date, or an imported one (F5, F14)
+    is_estimate: bool = False  # the parent's plants-per-vessel was used (U5.8a F7)
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,7 @@ class FactorCell:
     factor: Decimal | None  # None below MIN_BATCHES sessions
     with_cycle: int
     cycle_days: Decimal | None  # median; None below MIN_BATCHES with a cycle
+    is_estimate: bool = False  # any session behind it is (U5.8a F5)
 
 
 @dataclass(frozen=True)

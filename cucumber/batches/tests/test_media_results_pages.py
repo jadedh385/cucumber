@@ -18,7 +18,9 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
 from cucumber.accounts.tests.helpers import Response, text
-from cucumber.batches.tests.conftest import started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.test_batch_pages import client_of, links, words
 from cucumber.core.tests.stock import days_ago, log
 from cucumber.events.moves import transfer
@@ -58,7 +60,7 @@ def hrefs(response: Response) -> set[str]:
     return {html.unescape(each) for each in links(response)}
 
 
-def figure_link(version: str, unit: str = "vessel", stage: str | None = None) -> str:
+def figure_link(version: str, unit: str = "plant", stage: str | None = None) -> str:
     stage_part = f"&stage={stage}" if stage else ""
     return f"{BATCHES}?v={version}&unit={unit}{stage_part}"
 
@@ -125,12 +127,23 @@ def test_ac17_every_figure_links_to_its_batches_even_below_the_minimum(
 ) -> None:
     dated_version(tech.pk, 1, days_back(0))
     on_code(tech, plant)
+
+    assert figure_link("1") in hrefs(reader.get(RESULTS))
+
+
+def test_u5_8a_ac5_vessels_and_plants_share_one_figure(
+    reader: Client, tech: User, plant: int
+) -> None:
+    """Q2 a: the medium results page merges as Metrics does."""
+    dated_version(tech.pk, 1, days_back(0))
+    on_code(tech, plant)
     on_code(tech, plant, count_unit="plant", container_type_code="jar",
             plants_per_vessel=None)  # fmt: skip
 
     found = hrefs(reader.get(RESULTS))
 
-    assert {figure_link("1", "vessel"), figure_link("1", "plant")} <= found
+    assert figure_link("1", "plant") in found
+    assert figure_link("1", "vessel") not in found
 
 
 def test_ac18_no_multiplication_figure_only_a_note(
@@ -181,9 +194,7 @@ def test_g4_a_saved_version_with_no_batches_at_all_shows_0_of_5(
     assert "Before version 1" not in page_words.split("How this is counted")[0]
 
 
-@pytest.mark.parametrize(
-    "address", [f"{BATCHES}?v=none&unit=vessel", f"/media/{CODE}/"]
-)
+@pytest.mark.parametrize("address", [f"{BATCHES}?v=none&unit=plant", f"/media/{CODE}/"])
 def test_ac18_no_multiplication_figure_on_the_other_pages(
     reader: Client, tech: User, plant: int, address: str
 ) -> None:
@@ -208,7 +219,7 @@ def test_the_medium_page_links_to_its_results(reader: Client) -> None:
 
 @pytest.mark.parametrize(
     "address",
-    ["/media/M999/results/", "/media/M999/results/batches/?v=none&unit=vessel"],
+    ["/media/M999/results/", "/media/M999/results/batches/?v=none&unit=plant"],
 )
 def test_an_unknown_medium_is_the_404_page(reader: Client, address: str) -> None:
     assert reader.get(address).status_code == 404
@@ -258,7 +269,7 @@ def test_ac17_the_batch_list_shows_each_batch_and_a_total_equal_to_the_figure(
     batches = [on_code(tech, plant) for _ in range(5)]
     log(tech, batches[0], "contamination", qty_out=3, reason_code=FUNGAL)
 
-    page = reader.get(f"{BATCHES}?v=1&unit=vessel")
+    page = reader.get(f"{BATCHES}?v=1&unit=plant")
 
     assert page.status_code == 200
     assert {f"/batches/{batch}/" for batch in batches} <= hrefs(page)
@@ -271,7 +282,7 @@ def test_the_batch_list_shows_no_notes_and_no_names(
 ) -> None:
     batch = on_code(tech, plant, note="Mali dropped this tray")
 
-    page = reader.get(f"{BATCHES}?v=none&unit=vessel")
+    page = reader.get(f"{BATCHES}?v=none&unit=plant")
     page_words = words(page)
 
     assert f"/batches/{batch}/" in hrefs(page)
@@ -287,7 +298,7 @@ def test_the_batch_list_of_one_version_has_only_its_batches(
     old = on_code(tech, plant)  # today: version 2
     older = on_code(tech, plant, occurred_at=days_ago(5, 10))  # version 1
 
-    found = hrefs(reader.get(f"{BATCHES}?v=1&unit=vessel"))
+    found = hrefs(reader.get(f"{BATCHES}?v=1&unit=plant"))
 
     assert f"/batches/{older}/" in found
     assert f"/batches/{old}/" not in found
@@ -300,7 +311,7 @@ def test_f8_the_batch_list_of_a_stage_totals_only_its_batches(
     at_p2 = on_code(tech, plant, stage_code="P2")
     log(tech, at_p2, "contamination", qty_out=3, reason_code=FUNGAL)
 
-    page = reader.get(f"{BATCHES}?v=none&unit=vessel&stage=P1")
+    page = reader.get(f"{BATCHES}?v=none&unit=plant&stage=P1")
     found = hrefs(page)
 
     assert f"/batches/{at_p1}/" in found
@@ -315,15 +326,16 @@ def test_f8_the_batch_list_of_a_stage_totals_only_its_batches(
 @pytest.mark.parametrize(
     "query",
     [
-        "v=abc&unit=vessel",
-        "v=-1&unit=vessel",
-        f"v={'9' * 20}&unit=vessel",
-        "v=1.5&unit=vessel",
-        "unit=vessel",
+        "v=abc&unit=plant",
+        "v=-1&unit=plant",
+        f"v={'9' * 20}&unit=plant",
+        "v=1.5&unit=plant",
+        "unit=plant",
         "v=1",
         "v=1&unit=jar",
-        "v=1&unit=vessel&stage=ZZ",
-        f"v=1&unit=vessel&stage={'P' * 500}",
+        "v=1&unit=plant&stage=ZZ",
+        f"v=1&unit=plant&stage={'P' * 500}",
+        "v=1&unit=vessel",  # an old link: P2 vessels are in plants now (U5.8a §5.1)
     ],
 )
 def test_a_bad_batch_list_query_is_the_404_page(
@@ -346,7 +358,7 @@ def test_a_repeated_parameter_takes_its_last_value(
     dated_version(tech.pk, 1, days_back(0))
     batch = on_code(tech, plant)
 
-    page = reader.get(f"{BATCHES}?v=abc&v=1&unit=jar&unit=vessel")
+    page = reader.get(f"{BATCHES}?v=abc&v=1&unit=jar&unit=plant")
 
     assert page.status_code == 200
     assert f"/batches/{batch}/" in hrefs(page)
@@ -355,7 +367,7 @@ def test_a_repeated_parameter_takes_its_last_value(
 # --------------------------------------------------------------- every page
 
 
-@pytest.mark.parametrize("address", [RESULTS, f"{BATCHES}?v=none&unit=vessel"])
+@pytest.mark.parametrize("address", [RESULTS, f"{BATCHES}?v=none&unit=plant"])
 def test_the_results_pages_are_never_cached_and_have_no_inline_script(
     reader: Client, tech: User, plant: int, address: str
 ) -> None:
@@ -375,7 +387,7 @@ def queries_for(client: Client, address: str) -> int:
     return len(captured.captured_queries)
 
 
-@pytest.mark.parametrize("address", [RESULTS, f"{BATCHES}?v=1&unit=vessel"])
+@pytest.mark.parametrize("address", [RESULTS, f"{BATCHES}?v=1&unit=plant"])
 def test_the_results_pages_read_the_same_whatever_the_history(
     reader: Client, tech: User, plant: int, address: str
 ) -> None:
@@ -388,7 +400,7 @@ def test_the_results_pages_read_the_same_whatever_the_history(
     assert queries_for(reader, address) == once
 
 
-@pytest.mark.parametrize("address", [RESULTS, f"{BATCHES}?v=1&unit=vessel"])
+@pytest.mark.parametrize("address", [RESULTS, f"{BATCHES}?v=1&unit=plant"])
 def test_300_batches_read_no_more_than_one(
     reader: Client, tech: User, plant: int, address: str
 ) -> None:

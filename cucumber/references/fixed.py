@@ -53,8 +53,11 @@ SALEABLE_STAGE = "P4"
 DEFAULT_MIN_SALEABLE_QTY = 1
 
 
-def count_words(unit: str, qty: int) -> str:
-    """A count with its unit's words: `1 plant`, `12 vessels`, `250 mg` (U1.3 §5)."""
+def count_words(unit: str, qty: int, is_about: bool = False) -> str:
+    """A count with its unit's words: `1 plant`, `12 vessels`, `250 mg` (U1.3 §5);
+    an estimate reads `about 60 plants` (U5.8a F5)."""
+    if is_about:
+        raise NotImplementedError("U5.8a G3")
     match unit:
         case CountUnit.PLANT:
             return ngettext("%(n)d plant", "%(n)d plants", qty) % {"n": qty}

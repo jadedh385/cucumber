@@ -45,6 +45,7 @@ class NowCell:
     is_quarantined: bool
     batches: int
     units: int
+    is_estimate: bool = False  # a plants-per-vessel number was used (U5.8a F8)
 
 
 @dataclass(frozen=True)

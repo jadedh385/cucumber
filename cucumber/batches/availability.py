@@ -59,6 +59,7 @@ class Sellable:
     plant_id: int
     selling_unit: SellingUnit
     units_available: int
+    is_estimate: bool = False  # a plants-per-vessel number was used (U5.8a F9)
 
 
 @dataclass(frozen=True)
@@ -69,7 +70,9 @@ class CountedBatch:
     plant_seq: int  # the Bnnn
     location_id: str
     stage_id: str
-    live_count: int
+    live_count: int  # in the batch's stored unit
+    plants: int = 0  # its figure in the selling unit's count unit (U5.8a F9)
+    is_estimate: bool = False
 
 
 @dataclass(frozen=True)

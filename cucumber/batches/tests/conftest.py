@@ -46,6 +46,12 @@ def started(by: User, plant: int, **overrides: object) -> int:
     return batch
 
 
+def started_unnumbered(by: User, plant: int, **overrides: object) -> int:
+    """`started` with no plants-per-vessel number: reports count its vessels as
+    one plant each, so their sums stay the stored count (U5.8a)."""
+    return started(by, plant, **({"plants_per_vessel": None} | overrides))
+
+
 def batch_of(batch: int) -> Batch:
     return Batch.objects.get(pk=batch)
 

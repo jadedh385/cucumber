@@ -61,6 +61,7 @@ class BatchCounted:
     contaminated: int
     is_open: bool  # the root, or a split child it adds up, is open (F6)
     version_no: int | None  # None: before version 1 (F7)
+    is_estimate: bool = False  # a plants-per-vessel number was used (U5.8a F5)
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ class Figure:
     put_on: int
     contaminated: int
     percent: Decimal | None  # None below MIN_BATCHES (AC15)
+    is_estimate: bool = False  # any batch behind it is (U5.8a F5)
 
 
 @dataclass(frozen=True)
@@ -252,8 +254,15 @@ def not_enough(batches: int) -> str:
 
 
 def rate_words(
-    rate: Decimal | None, contaminated: int, put_on: int, batches: int
+    rate: Decimal | None,
+    contaminated: int,
+    put_on: int,
+    batches: int,
+    is_about: bool = False,
 ) -> str:
+    """`3.1 % (4 of 128)`; an estimate `3.1 % (4 of about 128)` (U5.8a F5)."""
+    if is_about:
+        raise NotImplementedError("U5.8a G3")
     if rate is None:
         return not_enough(batches)
     return _("%(percent)s %% (%(contaminated)d of %(put_on)d)") % {

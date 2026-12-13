@@ -29,7 +29,10 @@ from cucumber.batches.growth import (
 )
 from cucumber.batches.metrics import Period
 from cucumber.batches.models import Batch, BatchStatus
-from cucumber.batches.tests.conftest import VOID_REASON, started
+
+# U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import VOID_REASON
+from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.growth_measured import (
     ALL_TIME,
     ago,
@@ -96,7 +99,7 @@ def test_ac13_5_jars_to_55_in_28_days(tech: User, supervisor: User, plant: int) 
     found = session_of(supervisor, parent)
 
     assert (found.used, found.made, found.cycle_days) == (5, 55, 28)
-    assert (found.plant_pk, found.count_unit, found.day) == (plant, "vessel", ago(0))
+    assert (found.plant_pk, found.count_unit, found.day) == (plant, "plant", ago(0))
     assert (found.event_id, found.shown_id) == (taken_by(parent), "PHL004 · B001")
 
 
@@ -496,7 +499,7 @@ def test_ac7_what_is_behind_a_line_is_that_line(
         tech, plant_in("portfolio", tech.pk, sku="PHL005", full_name="White Knight")
     )
 
-    factor = behind(supervisor, Growth.FACTOR, ALL_TIME, str(plant), "vessel")
+    factor = behind(supervisor, Growth.FACTOR, ALL_TIME, str(plant), "plant")
     stage = behind(supervisor, Growth.STAGE, ALL_TIME, "P2", "")
     sale = behind(supervisor, Growth.SALEABLE, ALL_TIME, str(plant), "")
 
@@ -510,7 +513,7 @@ def test_ac7_what_is_behind_a_line_is_that_line(
     [
         (Growth.FACTOR, "999999", "vessel"),
         (Growth.FACTOR, "abc", "vessel"),
-        (Growth.FACTOR, "PLANT", "plant"),
+        (Growth.FACTOR, "PLANT", "vessel"),  # P vessels are in plants (U5.8a)
         (Growth.FACTOR, "PLANT", ""),
         (Growth.STAGE, "P4", ""),
         (Growth.STAGE, "P2", "vessel"),
