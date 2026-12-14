@@ -14,6 +14,7 @@
 {% if fill_all %}<button type="button" class="btn btn-outline min-h-11 mb-4" data-fill="id_qty" data-value="{{ fill_all }}">{% blocktranslate with n=fill_all %}All {{ n }}{% endblocktranslate %}</button>{% endif %}
 {% include "batches/_start_form.html" %}
 <script src="{% static 'batches/log-form.js' %}" defer></script>
+{% if form.has_unit_fields %}<script src="{% static 'batches/transfer-form.js' %}" defer></script>{% endif %}
 {% endif %}
 <a class="btn btn-outline btn-block mt-2" href="{{ batch_url }}">{% translate "Cancel" %}</a>
 {% endblock %}

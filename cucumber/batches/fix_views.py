@@ -296,7 +296,11 @@ def restated_from(shape: fix_pages.Shape, form: CorrectForm) -> Restated:
     data = form.cleaned_data
     stage = data.get("stage") or None
     return Restated(
-        **{shape.field: data["qty"] if data["qty"] != shape.qty else None},
+        **{
+            shape.field: data["qty"]
+            if data.get("qty") not in (None, shape.qty)
+            else None
+        },
         stage_to=stage if shape.has_stage and stage != shape.stage else None,
         occurred_at=fix_pages.moved_to(shape, data["date"]),
     )
@@ -312,6 +316,7 @@ def correct_form_for(
         qty_label=shape.label,
         least=shape.least,
         has_stage=shape.has_stage,
+        has_qty=shape.has_qty,
     )
 
 

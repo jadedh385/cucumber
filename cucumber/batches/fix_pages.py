@@ -23,6 +23,7 @@ from cucumber.core.kit import Detail, Fact
 from cucumber.events.models import Action, Event
 from cucumber.events.previews import BatchChange, FixPreview
 from cucumber.events.projection import Effective
+from cucumber.events.services import changes_unit_across
 from cucumber.references.fixed import count_words
 
 SALE_WORDS = "To fix the channel or order ID, void this Sale and log it again."
@@ -155,6 +156,7 @@ class Shape:
     time_of_day: time
     stage: str | None
     has_stage: bool
+    has_qty: bool = True  # False for a transfer that changed the unit (U5.8b F4)
 
 
 def shape_of(event: Event, current: Effective) -> Shape:
@@ -174,7 +176,9 @@ def shape_of(event: Event, current: Effective) -> Shape:
         .exclude(pk=event.pk)
         .exists()
     )
+    sides = list(Event.objects.filter(operation_id=event.operation_id))
     return Shape(
+        has_qty=not (event.action == Action.TRANSFER and changes_unit_across(sides)),
         field=field,
         label=str(label),
         least=least,
@@ -196,7 +200,7 @@ def moved_to(shape: Shape, day: date | None) -> datetime | None:
 def changed_words(shape: Shape, unit: str, data: dict[str, Any]) -> str:
     """`3 → 2 vessels, 2026-11-10 → 2026-11-12`: only what the form changes."""
     parts = []
-    if data["qty"] != shape.qty:
+    if shape.has_qty and data["qty"] != shape.qty:
         parts.append(f"{shape.qty} → {count_words(unit, data['qty'])}")
     if data["date"] not in (None, shape.day):
         parts.append(f"{shape.day.isoformat()} → {data['date'].isoformat()}")
@@ -236,10 +240,11 @@ def correct_summary(
     }
     own = next(c for c in preview.changes if c.batch.pk == event.batch_id)
     holds = change_words(own, is_single=True)
+    changed_qty = shape.has_qty and data["qty"] != shape.qty
     parts = [
         first,
         holds,
-        paired_words(preview, event, data["qty"]),
+        paired_words(preview, event, data["qty"]) if changed_qty else "",
         sale_words(preview.originals),
     ]
     return " ".join(part for part in parts if part)

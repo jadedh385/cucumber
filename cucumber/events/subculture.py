@@ -16,7 +16,7 @@ from django.contrib.auth.models import User
 from django.db.models import QuerySet
 
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
-from cucumber.batches.services import START_QTY_MAX
+from cucumber.batches.services import START_QTY_MAX, check_estimate
 from cucumber.core.audit import Reason, require_reason
 from cucumber.core.refusals import refuse, said
 from cucumber.events.entries import LogEntry, Outcome, new_event, outcome_of
@@ -125,6 +125,7 @@ def check_children(session: Session) -> None:
         raise refuse("subculture_child_not_seed")
     if session.count_unit not in CHILD_UNITS:
         raise refuse("subculture_child_unit")
+    check_estimate(session.count_unit, session.plants_per_vessel)
 
 
 def session_ids(operation_id: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
@@ -212,6 +213,7 @@ def subculture_events(parent: Batch, session: Session, note: str) -> list[NewEve
         location_code=parent.location_id,
         count_unit=session.count_unit,
         container_type_code=session.container_type_code,
+        plants_per_vessel=session.plants_per_vessel,
         parent_batch_id=parent.pk,
     )
     event = partial(

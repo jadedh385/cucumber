@@ -186,7 +186,15 @@ MESSAGES: dict[str, str] = {
     "destination_not_listed": gettext_noop("Choose one of the batches listed."),
     "transfer_other_plant": gettext_noop("That batch is another plant."),
     "transfer_other_unit": gettext_noop(
-        "That batch counts {theirs}; this one counts {ours}. Choose a new batch."
+        "That batch counts {theirs}; this one counts {ours}."
+        " Only plants and vessels can move into each other."
+    ),
+    "transfer_unit_fields_unused": gettext_noop(
+        "Counts, Container type and the in-number are only for plants and"
+        " vessels moving into each other."
+    ),
+    "transfer_fix_across_units": gettext_noop(
+        "This transfer changed the count unit. Void it and enter it again."
     ),
     "transfer_same_place": gettext_noop(
         "A transfer moves units to the other place. To keep units apart here,"

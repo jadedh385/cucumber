@@ -49,12 +49,12 @@ from cucumber.batches.tests.test_batch_pages import batch_page, field_names, wor
 from cucumber.batches.tests.test_move_pages import FIELDS, UNIT_FIELDS, transfer_form
 from cucumber.batches.tests.test_subculture_pages import options, sub_form
 from cucumber.core.dates import bangkok_today
-from cucumber.core.tests.rows import make_plant
 from cucumber.core.tests.stock import days_ago, intake_into_new_batch, live_count
 from cucumber.events.models import Event
 from cucumber.events.moves import Move, transfer
 from cucumber.events.subculture import session_batches, subculture_session
 from cucumber.events.tests.test_subculture_services import a_session
+from cucumber.plants.tests.conftest import plant_in
 
 pytestmark = pytest.mark.django_db
 
@@ -445,7 +445,7 @@ def test_f7_availability_reads_as_if_the_batches_were_started_so(
     """48 plants at P4 (saleable) and 14 vessels at P2 (not yet): the same as
     that stock entered directly."""
     moved_by_hand(tech, source, stage_code="P4")
-    twin = make_plant(tech.pk, full_name="Twin Plant")
+    twin = plant_in("portfolio", tech.pk, sku="PHL005", full_name="Twin Plant")
     started(tech, twin, qty=14)
     plants_batch(tech, twin, qty=48, stage_code="P4")
 

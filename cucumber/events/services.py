@@ -710,11 +710,19 @@ def corrections_for(target: Event, changes: Restated) -> list[tuple[Event, Resta
     is_paired = len(sides) == 2 and any(s.action in PAIRED_ACTIONS for s in sides)
     if not is_paired:
         return [(target, changes)]
+    if changes.moves_units and changes_unit_across(sides):
+        raise refuse("transfer_fix_across_units")  # one number can't fit both units
     qty = changes.qty_out if changes.qty_out is not None else changes.qty_in
     return [
         (side, changes if side.pk == target.pk else same_values(side, qty, changes))
         for side in sides
     ]
+
+
+def changes_unit_across(sides: list[Event]) -> bool:
+    """The batches of a paired operation count different units (U5.8b F4)."""
+    units = Batch.objects.filter(pk__in=[s.batch_id for s in sides])
+    return units.values("count_unit").distinct().count() > 1
 
 
 def same_values(side: Event, qty: int | None, changes: Restated) -> Restated:
