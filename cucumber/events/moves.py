@@ -44,9 +44,13 @@ class Move:
     destination_id: int | None  # None = a new batch at the other location
     stage_code: str | None  # the new batch's; never written for an existing one
     media_code: str | None  # the new batch's, Lab only (F3)
+    qty_in: int | None = None  # in, when the unit changes (U5.8b F2)
+    count_unit: str | None = None  # a new batch's; None = the source's (U5.8b F3)
+    container_type_code: str | None = None  # a new batch's; None = the source's
+    plants_per_vessel: int | None = None  # a new vessel batch's, from plants
     note: str = ""
     occurred_at: datetime | None = None
-    staff_id: int | None = None  # no container type: carried from the source (F10)
+    staff_id: int | None = None
 
 
 # ------------------------------------------------------------- stage change
@@ -222,6 +226,21 @@ def settled_since(batch: Batch) -> datetime:
 def unit_words(unit: str) -> str:
     """`vessels`, `plants`, `seeds`, `mg`: the unit's plural, without a number."""
     return count_words(unit, 2).removeprefix("2 ")
+
+
+def may_change_unit(source: Batch) -> bool:
+    """A plant batch, or a vessel batch outside S0: its units may cross (U5.8b F1)."""
+    raise NotImplementedError("U5.8b G3")
+
+
+def accepts_unit(source: Batch, unit: str) -> bool:
+    """Units of `source` may go into a batch counting `unit` (U5.8b F1)."""
+    raise NotImplementedError("U5.8b G3")
+
+
+def per_vessel(source: Batch) -> int:
+    """The plants a vessel of `source` counts as: the prefill's factor (U5.8b F2)."""
+    raise NotImplementedError("U5.8b G3")
 
 
 def check_new_batch(source: Batch, move: Move) -> None:

@@ -51,6 +51,7 @@ class Session:
     thrown: int = 0  # t, contaminated, thrown away
     thrown_reason: str | None = None
     kept: int = 0  # k, contaminated, kept
+    plants_per_vessel: int | None = None  # the vessel children's (U5.8b F6)
     note: str = ""
     occurred_at: datetime | None = None
     staff_id: int | None = None

@@ -54,6 +54,8 @@ FIELDS = {
     "stage": BASE | {"stage"},
     "transfer": BASE | {"qty", "into", "destination", "stage", "media_code"},
 }
+# U5.8b F2, F3: asked only from a plant batch or a vessel batch outside S0
+UNIT_FIELDS = {"count_unit", "container_type", "qty_in", "plants_per_vessel"}
 
 
 # ------------------------------------------------------------------ helpers
@@ -236,7 +238,7 @@ def test_s5_2_the_transfer_page_asks_for_its_fields(
 
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
-    assert field_names(response) == FIELDS["transfer"]
+    assert field_names(response) == FIELDS["transfer"] | UNIT_FIELDS
     assert "How many (vessels)" in words(response)
 
 
