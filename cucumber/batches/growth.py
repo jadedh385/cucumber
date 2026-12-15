@@ -204,12 +204,13 @@ def read_family(plant_id: int | None = None, top_id: int | None = None) -> Famil
     plant's batches; with `top_id` too, only that batch and what descends from
     it (U2.1 F3). Never pass a partial family to `factors()`, which reads every
     session and would miss nodes."""
-    if plant_id is not None or top_id is not None:
-        raise NotImplementedError("U2.1 G3")
+    found = Batch.objects.order_by("id").values_list(*NODE_COLUMNS)
+    if plant_id is not None:
+        found = found.filter(plant_id=plant_id)
+    wanted = list(found) if top_id is None else descendants(list(found), top_id)
     nodes = {}
     children: defaultdict[int, list[int]] = defaultdict(list)
-    found = Batch.objects.values_list(*NODE_COLUMNS)
-    for pk, parent, origin, unit, status, plant, sku, name, seq, stage, per in found:
+    for pk, parent, origin, unit, status, plant, sku, name, seq, stage, per in wanted:
         nodes[pk] = Node(
             pk, parent, origin, unit, status == BatchStatus.OPEN, plant,
             f"{plant_label(sku, plant)} · {name}", batch_short_name(sku, plant, seq),
@@ -217,16 +218,32 @@ def read_family(plant_id: int | None = None, top_id: int | None = None) -> Famil
         )  # fmt: skip
         if parent is not None:
             children[parent].append(pk)
+    kept = None if plant_id is None and top_id is None else list(nodes)
     imported = Event.objects.filter(
         action=Action.INTAKE, note__startswith=IMPORTED_NOTE_START
-    ).values_list("batch_id", flat=True)
+    )
+    if kept is not None:
+        imported = imported.filter(batch_id__in=kept)
     return Family(
         nodes,
         {pk: tuple(found) for pk, found in children.items()},
-        stage_events(),
-        first_intakes(),
-        frozenset(imported),
+        stage_events(kept),
+        first_intakes(kept),
+        frozenset(imported.values_list("batch_id", flat=True)),
     )
+
+
+def descendants(rows: list[tuple], top_id: int) -> list[tuple]:
+    """The rows of `top_id` and what descends from it, in the order read."""
+    below: defaultdict[int, list[int]] = defaultdict(list)
+    for row in rows:
+        if row[1] is not None:
+            below[row[1]].append(row[0])
+    wanted = [top_id]
+    for pk in wanted:  # grows as it is walked
+        wanted.extend(below.get(pk, ()))
+    keep = set(wanted)
+    return [row for row in rows if row[0] in keep]
 
 
 # --------------------------------------------------------- multiplication
@@ -295,6 +312,10 @@ def factors(
 def stage_ranks() -> dict[str, int]:
     found = Stage.objects.values_list("code", "sort_order")
     return {code: order for code, order in found if order is not None}
+
+
+def saleable_rank(ranks: dict[str, int]) -> int:
+    return ranks[SALEABLE_STAGE]
 
 
 def stage_at(family: Family, batch_id: int, before: Moment | None = None) -> str | None:

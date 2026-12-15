@@ -97,6 +97,11 @@ def section(page: Response, name: str) -> str:
     return found[start : start + 1 + stop.start()] if stop else found[start:]
 
 
+def without_dates(found: str) -> str:
+    """The words minus ISO dates, which hold digits of their own."""
+    return re.sub(r"\d{4}-\d{2}-\d{2}", "", found)
+
+
 def timeline_events(page: Response) -> list[int]:
     """The event ids the timeline links to, in the order shown."""
     html = text(page)
@@ -319,7 +324,7 @@ def test_ac7_plants_and_vessels_are_never_one_sum(
     found = section(reader.get(line_page(top)), "Contamination")
 
     assert "Thrown away: 40 plants · 3 vessels" in found
-    assert "43" not in found
+    assert "43" not in without_dates(found)
 
 
 def test_f11_8_quarantined_then_8_lost_is_not_16(
@@ -333,7 +338,7 @@ def test_f11_8_quarantined_then_8_lost_is_not_16(
 
     assert "Quarantined: 8 vessels" in found
     assert "Thrown away: 8 vessels" in found
-    assert "16" not in found
+    assert "16" not in without_dates(found)
 
 
 def test_f10_a_loss_after_release_is_not_in_the_log(
@@ -394,17 +399,18 @@ def test_ac1_the_heading_counts_batches_and_open_ones(
 def test_f6_a_transfer_to_another_line_names_it_and_adds_no_batch(
     reader: Client, tech: User, stock: Stock
 ) -> None:
+    [other] = transfer(
+        uuid.uuid4(), tech, stock.other_top, a_move(qty=1, stage_code="A1")
+    ).batch_ids  # a Nursery batch of the other line
     transfer(
         uuid.uuid4(), tech, stock.second_child,
-        a_move(qty=1, destination_id=stock.other_top, stage_code="A1", media_code=None),
+        a_move(qty=1, destination_id=other, stage_code="A1", media_code=None),
     )  # fmt: skip
 
     page = reader.get(line_page(stock.top))
 
-    assert f"to {name_of(batch_of(stock.other_top))}" in section(page, "Timeline")
-    assert str(stock.other_top) not in set(
-        re.findall(r'href="/batches/(\d+)/"', text(page))
-    )
+    assert f"to {name_of(batch_of(other))}" in section(page, "Timeline")
+    assert str(other) not in set(re.findall(r'href="/batches/(\d+)/"', text(page)))
 
 
 # ------------------------------------------------------------ F13: voided top
@@ -596,22 +602,26 @@ def grown(tech: User, plant: int, children: int) -> int:
 def test_ac12_the_number_of_queries_does_not_grow_with_the_line(
     reader: Client, tech: User, plant: int
 ) -> None:
-    small, large = grown(tech, plant, 2), grown(tech, plant, 29)
+    small, large = (
+        grown(tech, plant, 2),
+        grown(tech, plant, 20),
+    )  # 20 is the most a session makes
     reader.get(line_page(small))  # first request pays for the session
 
     assert reads(reader, line_page(small)) == reads(reader, line_page(large))
 
 
-def test_ac12_the_page_reads_13_queries_and_the_two_every_page_pays(
+def test_ac12_the_page_reads_13_queries_and_what_every_page_pays(
     reader: Client, tech: User, plant: int
 ) -> None:
-    """Design §4.2 counts 13 for the page's own work; the session and the
-    signed-in user make 2 more for every page. G3 restates the figure if the
-    framework's count differs, in the gate log."""
+    """Design §4.2 counts 13 for the page's own work. Measured at G3, the rest is
+    1 for `read_line`'s own permission check and 7 the framework charges every
+    signed-in page (session, user, password check, the view's permission check,
+    and 3 to save the session); the G2 figure of 2 left those out."""
     top = grown(tech, plant, 2)
     reader.get(line_page(top))
 
-    assert reads(reader, line_page(top)) == 13 + 2
+    assert reads(reader, line_page(top)) == 13 + 1 + 7
 
 
 def test_ac12_the_plant_page_does_not_read_a_query_per_line(

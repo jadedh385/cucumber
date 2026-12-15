@@ -37,6 +37,8 @@ from cucumber.batches.forms import (
     SplitForm,
     StartForm,
 )
+from cucumber.batches.line import top_id
+from cucumber.batches.line_pages import line_url
 from cucumber.batches.models import Batch, BatchStatus
 from cucumber.batches.services import (
     Start,
@@ -292,6 +294,7 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "plant_url": reverse("plant", args=[found.plant_id]),
         "plant_label": label_of(found.plant),
         "parent": parent and (pages.name_of(parent), pages.batch_url(parent.pk)),
+        "line": line_link(found),
         "children": [(pages.name_of(c), pages.batch_url(c.pk)) for c in children],
         "can_split": is_open and may_work,
         "can_close": is_open and may_work and found.live_count == 0,
@@ -313,6 +316,16 @@ def batch(request: HttpRequest, batch_id: int) -> HttpResponse:
         "review_url": f"{reverse('review_queue')}?batch={found.pk}",
     }
     return render(request, "batches/batch.html", context)
+
+
+def line_link(found: Batch) -> tuple[str, str]:
+    """`Line of PHL001 · B001` and the address of that line (U2.1 AC11)."""
+    top = found
+    if found.parent_batch_id:
+        top = Batch.objects.select_related("plant").get(
+            pk=top_id(found.plant_id, found.pk)
+        )
+    return _("Line of %(batch)s") % {"batch": pages.name_of(top)}, line_url(top.pk)
 
 
 def container_changes_of(found: Batch) -> Table | None:

@@ -194,17 +194,21 @@ def sessions(first: date | None, last: date | None) -> tuple[SubcultureSession, 
     )
 
 
+def _listed(batches: Collection[int] | None) -> list[int] | None:
+    return None if batches is None else list(batches)
+
+
 def stage_events(
     batches: Collection[int] | None = None,
 ) -> dict[int, tuple[Effective, ...]]:
     """By batch id, oldest first: every effective event with a `stage_to`, and
     every one that brought units in with a medium. `batches` keeps those
     batches' only (U2.1 F3)."""
-    if batches is not None:
-        raise NotImplementedError("U2.1 G3")
     # Only these carry a stage or bring units in (`models.SHAPES`, the writers).
     actions = [Action.INTAKE.value, Action.TRANSFER.value, Action.STAGE_CHANGE.value]
-    return by_batch(rows(STAGE_EVENTS_SQL, {"batches": None, "actions": actions}))
+    return by_batch(
+        rows(STAGE_EVENTS_SQL, {"batches": _listed(batches), "actions": actions})
+    )
 
 
 def first_intakes(
@@ -212,9 +216,7 @@ def first_intakes(
 ) -> dict[int, Effective]:
     """By batch id: its first effective Intake, with or without a stage.
     `batches` keeps those batches' only (U2.1 F3)."""
-    if batches is not None:
-        raise NotImplementedError("U2.1 G3")
-    params = {"batches": None, "actions": [Action.INTAKE.value]}
+    params = {"batches": _listed(batches), "actions": [Action.INTAKE.value]}
     return {
         batch_id: events[0]
         for batch_id, events in by_batch(rows(EVENTS_SQL, params)).items()

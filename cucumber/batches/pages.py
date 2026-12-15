@@ -332,9 +332,37 @@ def history_rows(
     voided: set[int],
     differences: dict[int, int],
     others: dict[Any, Event],
+    *,
+    marks_unchecked: bool = False,
 ) -> tuple[Row, ...]:
-    """Rows from events already read, in the order given (U2.1 §4.2). G2 stub."""
-    raise NotImplementedError("U2.1 G3")
+    """Rows from events already read, in the order given (U2.1 §4.2). Each
+    event's batch, and its parent if read, come from `batches`. `others` is by
+    operation (a batch's own page) or, where both sides of a transfer are shown
+    (a line), by the event it is the other side of."""
+    return tuple(
+        Row(
+            cells=(
+                when_text(event.occurred_at),
+                week_of(event.occurred_at),
+                action_text(
+                    event,
+                    event.pk in voided,
+                    marks_unchecked and not getattr(event, "is_reviewed", True),
+                ),
+                quantity_text(event, batches[event.batch_id].count_unit, differences)
+                or "—",
+                detail_text(
+                    batches[event.batch_id],
+                    event,
+                    batches.get(batches[event.batch_id].parent_batch_id),
+                    others.get(event.pk) or others.get(event.operation_id),
+                ),
+                done_by_text(event),
+            ),
+            href=reverse("event", args=[event.pk]),
+        )
+        for event in events
+    )
 
 
 def batch_history(
@@ -364,23 +392,11 @@ def batch_history(
     )
     differences = count_differences(Event.objects.effective_events(batch.pk))
     others = transfer_sides(batch, events)
-    rows = tuple(
-        Row(
-            cells=(
-                when_text(event.occurred_at),
-                week_of(event.occurred_at),
-                action_text(
-                    event,
-                    event.pk in voided,
-                    marks_unchecked and not getattr(event, "is_reviewed", True),
-                ),
-                quantity_text(event, batch.count_unit, differences) or "—",
-                detail_text(batch, event, parent, others.get(event.operation_id)),
-                done_by_text(event),
-            ),
-            href=reverse("event", args=[event.pk]),
-        )
-        for event in events
+    family = {batch.pk: batch}
+    if parent is not None:
+        family[parent.pk] = parent
+    rows = history_rows(
+        events, family, voided, differences, others, marks_unchecked=marks_unchecked
     )
     columns = (
         Column(_("When"), is_main=True),

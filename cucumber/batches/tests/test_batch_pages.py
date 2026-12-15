@@ -167,6 +167,7 @@ def test_s5_1_the_plant_page_lists_its_batches_open_first(
     shown = words(tech_client.get(f"/plants/{held}/?batches=all"))
 
     assert "Batches" in shown
+    shown = shown[shown.index("Show only open batches") :]  # after the Lines table
     assert shown.index("PHL004 · B001") < shown.index("PHL004 · B002")
     assert "PHL004 · B003" in shown  # the split's child, open
     assert shown.index("PHL004 · B003") < shown.index("PHL004 · B002")

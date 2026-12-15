@@ -197,10 +197,11 @@ def test_ac4_a_voided_stage_change_is_not_a_stage_date(
     )
     void(supervisor, stage.pk, VOID_REASON)
 
-    stages = [s.stage for s in read_line(supervisor, stock.top).stages]
+    stages = {s.stage: s for s in read_line(supervisor, stock.top).stages}
 
-    assert "A1" not in stages  # the Transfer child's A1 is dated today and counts
-    assert read_line(supervisor, stock.top).stages[-1].on == ago(0)
+    # Only the A1 of the Split and Transfer children, dated today, is left.
+    assert stages["A1"].on == ago(0)
+    assert stages["A1"].batch_id != stock.first_child
 
 
 def test_f2_a_stage_reached_before_a_lower_one_shows_no_days(
@@ -229,7 +230,9 @@ def test_f6_units_moved_to_another_line_s_batch_add_no_stage_here(
     supervisor: User, tech: User, stock: Stock
 ) -> None:
     before = read_line(supervisor, stock.top)
-    other = stock.other_top
+    [other] = transfer(
+        uuid.uuid4(), tech, stock.other_top, a_move(qty=1, stage_code="A1")
+    ).batch_ids  # a Nursery batch of the other line
     transfer(
         uuid.uuid4(), tech, stock.second_child,
         a_move(qty=1, destination_id=other, stage_code="A1", media_code=None),
@@ -239,7 +242,7 @@ def test_f6_units_moved_to_another_line_s_batch_add_no_stage_here(
 
     assert after.stages == before.stages
     assert other not in after.batch_ids
-    assert read_line(supervisor, other).batch_ids == (other,)
+    assert read_line(supervisor, other).top_id == stock.other_top
 
 
 # ------------------------------------------------------------ F7: imported
@@ -264,7 +267,9 @@ def test_ac6_a_contamination_with_its_reason_and_note(
 ) -> None:
     event = contaminate(tech, stock.second_child, 2, days=3, note="white fuzz")
 
-    [row] = read_line(supervisor, stock.top).contaminated[-1:]
+    [row] = read_line(supervisor, stock.top).contaminated[
+        :1
+    ]  # older than the Quarantine
 
     assert (row.event_id, row.batch_id, row.action) == (
         event, stock.second_child, "contamination",
@@ -318,7 +323,7 @@ def test_ac6_a_loss_on_a_normal_batch_is_not_in_the_log(
 def test_f10_a_loss_after_release_is_an_ordinary_loss(
     supervisor: User, tech: User, stock: Stock
 ) -> None:
-    released(tech, stock.quarantined, days=2)
+    released(tech, stock.quarantined)
     lost(tech, stock.quarantined, 1)
 
     assert actions_of(read_line(supervisor, stock.top)) == ["quarantine", "release"]
