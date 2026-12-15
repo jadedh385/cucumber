@@ -5,6 +5,7 @@ shows the same refusals a script gets. Each form maps a rule to the field it
 shows under; a rule not in the map is a message on top.
 """
 
+import json
 import re
 import uuid
 from collections.abc import Sequence
@@ -396,10 +397,12 @@ class CorrectForm(FixForm):
         qty_label: Any,
         least: int,
         has_stage: bool,
+        has_qty: bool = True,
         **kwargs: Any,
     ) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["qty"] = log_qty(qty_label, least)
+        if has_qty:
+            self.fields["qty"] = log_qty(qty_label, least)
         if not has_stage:
             del self.fields["stage"]
         self.order_fields(self.field_order)
@@ -452,6 +455,7 @@ class SubcultureForm(LogForm):
         "subculture_children_range": "children",
         "subculture_child_unit": "count_unit",
         "subculture_needs_medium": "media_code",
+        "batch_estimate_vessel_only": "plants_per_vessel",
         "batch_lab_needs_stage": "stage",
         "subculture_child_not_seed": "stage",
         "note_reserved_start": "note",
@@ -461,8 +465,8 @@ class SubcultureForm(LogForm):
     }
     field_order: ClassVar[list[str]] = [  # type: ignore[misc]
         "operation_id", "taken", "children", "per_child", "count_unit",
-        "container_type", "media_code", "stage", "thrown", "thrown_reason",
-        "kept", "note", "date", "staff_id", "step",
+        "container_type", "plants_per_vessel", "media_code", "stage", "thrown",
+        "thrown_reason", "kept", "note", "date", "staff_id", "step",
     ]  # fmt: skip
 
     taken = session_qty(_("Units taken"), 1)
@@ -485,6 +489,12 @@ class SubcultureForm(LogForm):
     )
     container_type = ListChoiceField(
         ListName.CONTAINER_TYPES, label=_("Container type")
+    )
+    plants_per_vessel = whole_number(
+        _("Plants per vessel"),
+        "batch_estimate_vessel_only",
+        required=False,
+        help_text=escape(_("Only for vessels. A guess is fine.")),
     )
     media_code = ListChoiceField(
         ListName.MEDIA_CODES,
@@ -509,6 +519,14 @@ class SubcultureForm(LogForm):
         stage = self.fields["stage"]
         # A new batch never starts at the seed stage (Q2); the service refuses it too.
         stage.choices = [c for c in stage.choices if c[0] != SEED_STAGE]  # type: ignore[attr-defined]
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean() or {}
+        if data.get("count_unit") != CountUnit.VESSEL:
+            # Hidden when the children count plants: its prefill never blocks (F6).
+            self.errors.pop("plants_per_vessel", None)
+            data["plants_per_vessel"] = None
+        return data
 
 
 # ------------------------------------------------- Change stage, Transfer (U1.6)
@@ -546,8 +564,9 @@ NEW, EXISTING = "new", "existing"
 
 
 class TransferForm(LogForm):
-    """Units to the other place (§5.2). The new batch's container is the
-    source's: carried, not asked (F10)."""
+    """Units to the other place (§5.2). From a plant batch or a vessel batch
+    outside S0 the units may cross: Counts, Container type, the in-number and
+    Plants per vessel are asked too (U5.8b F2, F3)."""
 
     REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
         **LogForm.REFUSAL_FIELDS,
@@ -565,9 +584,12 @@ class TransferForm(LogForm):
                 "transfer_before_destination",
             )
         },
+        "transfer_unit_fields_unused": "qty_in",
+        "batch_estimate_vessel_only": "plants_per_vessel",
     }
     field_order: ClassVar[list[str]] = [  # type: ignore[misc]
-        "operation_id", "qty", "into", "destination", "stage", "media_code",
+        "operation_id", "qty", "into", "destination", "count_unit",
+        "container_type", "qty_in", "plants_per_vessel", "stage", "media_code",
         "note", "date", "staff_id", "step",
     ]  # fmt: skip
 
@@ -591,6 +613,25 @@ class TransferForm(LogForm):
     media_code = ListChoiceField(
         ListName.MEDIA_CODES, label=_("Medium"), required=False
     )
+    count_unit = forms.ChoiceField(
+        label=_("Counts"),
+        choices=[c for c in CountUnit.choices if c[0] in CHILD_UNITS],
+        required=False,
+        widget=forms.RadioSelect,
+    )
+    container_type = ListChoiceField(
+        ListName.CONTAINER_TYPES, label=_("Container type"), required=False
+    )
+    qty_in = session_qty("", 1, required=False)
+    plants_per_vessel = whole_number(
+        _("Plants per vessel"),
+        "batch_estimate_vessel_only",
+        required=False,
+        help_text=escape(_("Only for vessels. A guess is fine.")),
+    )
+    UNIT_FIELDS: ClassVar[tuple[str, ...]] = (
+        "count_unit", "container_type", "qty_in", "plants_per_vessel",
+    )  # fmt: skip
 
     def __init__(
         self,
@@ -598,10 +639,29 @@ class TransferForm(LogForm):
         unit: str,
         place: str,
         destinations: list[tuple[int, str]],
+        destination_units: dict[int, str] | None = None,
+        may_change_unit: bool = False,
+        per_vessel: int | None = None,
         **kwargs: Any,
     ) -> None:
-        """`place`: where a new batch goes; `destinations`: (id, words) to offer."""
+        """`place`: where a new batch goes; `destinations`: (id, words) to offer;
+        `destination_units`: each one's count unit; `may_change_unit`: the source
+        may send its units into the other of plants / vessels (U5.8b F1)."""
         super().__init__(*args, **kwargs)
+        self.source_unit = unit
+        self.per_vessel = per_vessel  # read by the page: transfer-form.js's factor
+        self.destination_units = destination_units or {}
+        if may_change_unit:
+            self.fields["count_unit"].initial = unit
+            in_word = _("Plants in") if unit == CountUnit.VESSEL else _("Vessels in")
+            self.fields["qty_in"].label = in_word
+            if unit == CountUnit.VESSEL:
+                self.fields["qty_in"].help_text = escape(
+                    _("Filled from plants per vessel. Type the number you counted.")
+                )
+        else:
+            for name in self.UNIT_FIELDS:
+                del self.fields[name]
         noun = count_words(unit, 2).partition(" ")[2]  # "vessels", "mg"
         self.fields["qty"].label = _("How many (%(unit)s)") % {"unit": noun}
         into: list[tuple[str, Any]] = [
@@ -624,7 +684,46 @@ class TransferForm(LogForm):
                 data[hidden] = ""
             if not data.get("destination"):
                 self.add_error("destination", message_for("destination_not_listed"))
+        self.drop_unit_fields_that_dont_apply(data)
         return data
+
+    def drop_unit_fields_that_dont_apply(self, data: dict[str, Any]) -> None:
+        """A move that keeps its unit takes none of the unit fields, an existing
+        batch only the in-number, and plants no number: a stale hidden value
+        never blocks a save (U1.6 G4 M3, U5.8b F3)."""
+        if "count_unit" not in self.fields:
+            return
+        every = set(self.UNIT_FIELDS)
+        if data.get("into") == EXISTING:
+            unit = self.destination_units.get(data.get("destination") or 0)
+            keeps_unit = unit is None or unit == self.source_unit
+            dropped = every - {"qty_in"} if not keeps_unit else every
+        else:
+            unit = data.get("count_unit") or self.source_unit
+            keeps_unit = unit == self.source_unit
+            no_number = {"plants_per_vessel"} if unit != CountUnit.VESSEL else set()
+            dropped = every if keeps_unit else no_number
+        for name in dropped:
+            self.errors.pop(name, None)
+            data[name] = None
+        if (
+            not keeps_unit
+            and data.get("qty_in") is None
+            and "qty_in" not in self.errors
+        ):
+            self.add_error("qty_in", message_for("log_qty_range").format(least=1))
+
+    @property
+    def destination_units_json(self) -> str:
+        """Each listed batch's count unit, for transfer-form.js."""
+        return json.dumps(self.destination_units)
+
+    qty_max = START_QTY_MAX
+
+    @property
+    def has_unit_fields(self) -> bool:
+        """The source may send its units across (the page loads transfer-form.js)."""
+        return "count_unit" in self.fields
 
     @property
     def destination_id(self) -> int | None:

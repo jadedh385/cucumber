@@ -33,6 +33,7 @@ from cucumber.core.tests.stock import (
 from cucumber.events.models import Event
 from cucumber.events.moves import (
     Move,
+    accepts_unit,
     check_destination,
     destinations,
     other_location,
@@ -62,9 +63,6 @@ NEW_WORDS = {
     ),
     "destination_not_listed": "Choose one of the batches listed.",
     "transfer_other_plant": "That batch is another plant.",
-    "transfer_other_unit": (
-        "That batch counts {theirs}; this one counts {ours}. Choose a new batch."
-    ),
     "transfer_same_place": (
         "A transfer moves units to the other place."
         " To keep units apart here, use Split."
@@ -528,12 +526,6 @@ def test_a_person_with_no_role_can_neither_change_stage_nor_transfer(
     assert everything() == before
 
 
-def test_ac9_another_unit_is_refused(tech: User, plant: int, source: int) -> None:
-    plants = intake_into_new_batch(tech, plant, 30)  # counts plants, in the Nursery
-
-    refused_move(tech, source, a_move(destination_id=plants), "transfer_other_unit")
-
-
 def test_ac9_an_unknown_destination_is_refused(tech: User, source: int) -> None:
     refused_move(tech, source, a_move(destination_id=999_999), "batch_not_found")
 
@@ -612,14 +604,15 @@ def test_f8_destinations_lists_exactly_the_batches_check_destination_accepts(
 
     accepted = set()
     for pk in [source, *candidates.values()]:
+        other = Batch.objects.get(pk=pk)
         try:
-            check_destination(
-                Batch.objects.get(pk=source), Batch.objects.get(pk=pk), None
-            )
+            check_destination(Batch.objects.get(pk=source), other, None)
         except Refused:
             continue
-        accepted.add(pk)
-    assert listed == accepted == {nursery}
+        if accepts_unit(Batch.objects.get(pk=source), other.count_unit):
+            accepted.add(pk)
+    # U5.8b F5: vessels outside S0 may go into plants
+    assert listed == accepted == {nursery, candidates["other-unit"]}
 
 
 def test_f8_other_location_is_lab_to_nursery_and_back(

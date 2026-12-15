@@ -50,7 +50,8 @@ BASE = {"note", "date", "operation_id", "step"}
 FIELDS = {
     "subculture": BASE
     | {"taken", "children", "per_child", "count_unit", "container_type"}
-    | {"media_code", "stage", "thrown", "thrown_reason", "kept"},
+    | {"media_code", "stage", "thrown", "thrown_reason", "kept"}
+    | {"plants_per_vessel"},  # U5.8b F6
     "quarantine": BASE | {"qty"},
     "release": BASE,
 }

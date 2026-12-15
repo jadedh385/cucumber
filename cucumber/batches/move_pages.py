@@ -71,14 +71,22 @@ def transfer_summary(source: Batch, move: Move, preview: MovePreview) -> str:
             "there": place_of(new),
         }
         medium = move.media_code if new.location_id == Location.LAB else None
-        container = _("in %(container)s, as now.") % {
-            "container": source.container_type.label
-        }
+        if new.count_unit == source.count_unit:
+            container = _("in %(container)s, as now.") % {
+                "container": source.container_type.label
+            }
+        else:  # the units change: say the number in and the new container
+            head += ", " + _("%(held)s") % {"held": count_text(new)}
+            container = _("in %(container)s.") % {"container": new.container_type.label}
         lines.append(
             ", ".join([head, *[p for p in (new.stage_id, medium) if p], container])
         )
     else:
         into = after[move.destination_id]
+        if into.count_unit != source.count_unit:
+            moved += " " + _("(%(held)s in)") % {
+                "held": count_words(into.count_unit, move.qty_in or 0)
+            }
         lines.append(
             _(
                 "%(moved)s from %(name)s (%(here)s)"

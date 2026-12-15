@@ -106,7 +106,10 @@ def subculture_form(request: HttpRequest, batch: Batch) -> SubcultureForm:
         return SubcultureForm(request.POST, unit=unit, can_enter_for_others=others)
     # A new batch starts on the parent's stage; a seed lot has none to offer (Q1 a).
     stage = None if batch.stage_id == SEED_STAGE else batch.stage_id
-    initial = SubcultureForm.fresh(step="check", stage=stage)
+    # Children often share the parent's box and fill: its number, to change or clear.
+    initial = SubcultureForm.fresh(
+        step="check", stage=stage, plants_per_vessel=batch.plants_per_vessel
+    )
     return SubcultureForm(initial=initial, unit=unit, can_enter_for_others=others)
 
 
@@ -118,6 +121,7 @@ def session_from(form: SubcultureForm) -> Session:
         per_child=data["per_child"],
         count_unit=data["count_unit"],
         container_type_code=data["container_type"],
+        plants_per_vessel=data["plants_per_vessel"],
         media_code=data["media_code"] or None,
         stage_code=data["stage"] or None,
         thrown=data["thrown"] or 0,

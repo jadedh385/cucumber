@@ -2,7 +2,7 @@
   The Start form, alone: the page includes it, and an HTMX answer (a refusal
   or the check step) swaps it. With `summary` it is the check step: what will
   be saved, the answers kept as hidden fields, and Save or Change (U1.3 §5.3).
-{% endcomment %}{% load i18n %}<form method="post" action="{{ action }}" novalidate hx-post="{{ action }}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="this" hx-swap="outerHTML">
+{% endcomment %}{% load i18n %}<form method="post" action="{{ action }}" novalidate hx-post="{{ action }}" hx-sync="this:drop" hx-disabled-elt="find button[type=submit]" hx-target="this" hx-swap="outerHTML"{% if form.per_vessel %} data-per-vessel="{{ form.per_vessel }}"{% endif %}{% if form.has_unit_fields %} data-source-unit="{{ form.source_unit }}" data-destination-units="{{ form.destination_units_json }}" data-qty-max="{{ form.qty_max }}"{% endif %}>
   {% csrf_token %}
   {% if back is not None %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   {% if summary %}

@@ -251,7 +251,8 @@ def insert_reference_rows() -> None:
                    ('correction_wrong_date', 'Wrong date', 'correction', true)
             ON CONFLICT DO NOTHING;
         INSERT INTO container_types (code, label, active)
-            VALUES ('magenta_box', 'Magenta box', true), ('jar', 'Jar', true)
+            VALUES ('magenta_box', 'Magenta box', true), ('jar', 'Jar', true),
+                   ('pot_4in', '4-inch pot', true)
             ON CONFLICT DO NOTHING;
     """)
     if fetch_one("SELECT to_regclass('sale_channels')")[0] is not None:

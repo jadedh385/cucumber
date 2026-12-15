@@ -11,11 +11,12 @@ from datetime import datetime
 from functools import partial
 
 from django.contrib.auth.models import User
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
+from cucumber.batches.in_plants import batch_basis
 from cucumber.batches.models import Batch, BatchOrigin, BatchStatus
-from cucumber.batches.services import START_QTY_MAX
+from cucumber.batches.services import START_QTY_MAX, check_estimate
 from cucumber.core.refusals import refuse, said
 from cucumber.events.models import Event
 from cucumber.events.projection import last_count_at
@@ -31,7 +32,7 @@ from cucumber.events.services import (
 from cucumber.events.subculture import check_take
 from cucumber.events.writing import checked_free_note, lock_batches
 from cucumber.ids.issuing import lock_plants
-from cucumber.references.fixed import SEED_STAGE, Action, count_words
+from cucumber.references.fixed import SEED_STAGE, Action, CountUnit, count_words
 from cucumber.references.models import Location
 from cucumber.references.reading import needs_medium
 
@@ -44,9 +45,13 @@ class Move:
     destination_id: int | None  # None = a new batch at the other location
     stage_code: str | None  # the new batch's; never written for an existing one
     media_code: str | None  # the new batch's, Lab only (F3)
+    qty_in: int | None = None  # in, when the unit changes (U5.8b F2)
+    count_unit: str | None = None  # a new batch's; None = the source's (U5.8b F3)
+    container_type_code: str | None = None  # a new batch's; None = the source's
+    plants_per_vessel: int | None = None  # a new vessel batch's, from plants
     note: str = ""
     occurred_at: datetime | None = None
-    staff_id: int | None = None  # no container type: carried from the source (F10)
+    staff_id: int | None = None
 
 
 # ------------------------------------------------------------- stage change
@@ -176,6 +181,10 @@ def check_transfer(source: Batch, destination: Batch | None, move: Move) -> str:
     check_source(source)
     if not 1 <= move.qty <= START_QTY_MAX:
         raise said("log_qty_range", least=1)
+    # The unit first: a seed lot's new batch returns early in check_new_batch.
+    unit = incoming_unit(source, destination, move)
+    check_unit(source, unit)
+    check_unit_fields(source, destination, move, unit)
     if destination is not None:
         check_destination(source, destination, move.occurred_at)
     else:
@@ -196,12 +205,6 @@ def check_destination(
         raise refuse("transfer_destination_quarantined")
     if destination.plant_id != source.plant_id:
         raise refuse("transfer_other_plant")
-    if destination.count_unit != source.count_unit:
-        raise said(
-            "transfer_other_unit",
-            theirs=unit_words(destination.count_unit),
-            ours=unit_words(source.count_unit),
-        )
     if destination.location_id != other_location(source):
         raise refuse("transfer_same_place")
     if (destination.stage_id == SEED_STAGE) != (source.stage_id == SEED_STAGE):
@@ -222,6 +225,66 @@ def settled_since(batch: Batch) -> datetime:
 def unit_words(unit: str) -> str:
     """`vessels`, `plants`, `seeds`, `mg`: the unit's plural, without a number."""
     return count_words(unit, 2).removeprefix("2 ")
+
+
+def may_change_unit(source: Batch) -> bool:
+    """A plant batch, or a vessel batch outside S0: its units may cross (U5.8b F1)."""
+    return source.count_unit == CountUnit.PLANT or (
+        source.count_unit == CountUnit.VESSEL and source.stage_id != SEED_STAGE
+    )
+
+
+def accepts_unit(source: Batch, unit: str) -> bool:
+    """Units of `source` may go into a batch counting `unit` (U5.8b F1)."""
+    return unit == source.count_unit or (
+        unit in (CountUnit.PLANT, CountUnit.VESSEL) and may_change_unit(source)
+    )
+
+
+def per_vessel(source: Batch) -> int:
+    """The plants a vessel of `source` counts as: the prefill's factor (U5.8b F2)."""
+    return batch_basis(source).per
+
+
+def incoming_unit(source: Batch, destination: Batch | None, move: Move) -> str:
+    """The unit the batch taking the units counts."""
+    if destination is not None:
+        return destination.count_unit
+    return move.count_unit or source.count_unit
+
+
+def check_unit(source: Batch, unit: str) -> None:
+    if not accepts_unit(source, unit):
+        raise said(
+            "transfer_other_unit",
+            theirs=unit_words(unit),
+            ours=unit_words(source.count_unit),
+        )
+
+
+def check_unit_fields(
+    source: Batch, destination: Batch | None, move: Move, unit: str
+) -> None:
+    """The in-number and a new batch's own unit, container and number (U5.8b F2, F3).
+
+    They belong only to a move that changes unit; a new batch's last three
+    never go to an existing destination.
+    """
+    new_batch_fields = (
+        move.count_unit,
+        move.container_type_code,
+        move.plants_per_vessel,
+    )
+    if unit == source.count_unit:
+        if move.qty_in is not None or any(f is not None for f in new_batch_fields):
+            raise refuse("transfer_unit_fields_unused")
+        return
+    if destination is not None and any(f is not None for f in new_batch_fields):
+        raise refuse("transfer_unit_fields_unused")
+    if move.qty_in is None or not 1 <= move.qty_in <= START_QTY_MAX:
+        raise said("log_qty_range", least=1)
+    if destination is None:
+        check_estimate(unit, move.plants_per_vessel)
 
 
 def check_new_batch(source: Batch, move: Move) -> None:
@@ -248,18 +311,23 @@ def transfer_events(
         occurred_at=move.occurred_at,
         staff_id=move.staff_id,
     )
+    qty_in = move.qty_in if move.qty_in is not None else move.qty
     out = event(batch_id=source.pk, qty_out=move.qty)
     if destination is not None:
         # The units take the destination's stage (spec Q4): no stage, no medium.
-        return [out, event(batch_id=destination.pk, qty_in=move.qty)]
+        return [out, event(batch_id=destination.pk, qty_in=qty_in)]
     location = other_location(source)
+    unit = move.count_unit or source.count_unit
+    changes_unit = unit != source.count_unit
     new = NewBatch(
         plant_id=source.plant_id,
         origin=BatchOrigin.TRANSFER,
         location_code=location,
-        count_unit=source.count_unit,
-        container_type_code=source.container_type_id,
-        plants_per_vessel=source.plants_per_vessel,
+        count_unit=unit,
+        container_type_code=move.container_type_code or source.container_type_id,
+        plants_per_vessel=(
+            move.plants_per_vessel if changes_unit else source.plants_per_vessel
+        ),
         parent_batch_id=source.pk,
     )
     is_seed_lot = source.stage_id == SEED_STAGE
@@ -267,7 +335,7 @@ def transfer_events(
         out,
         event(
             new_batch=new,
-            qty_in=move.qty,
+            qty_in=qty_in,
             stage_to=SEED_STAGE if is_seed_lot else move.stage_code,
             media_code=(
                 move.media_code
@@ -290,11 +358,14 @@ def destinations(source: Batch) -> QuerySet[Batch]:
     The date rule (F11) needs the entry's date, so the service alone checks it.
     """
     same_lot = {"stage_id": SEED_STAGE} if source.stage_id == SEED_STAGE else {}
+    units = Q(count_unit=source.count_unit)
+    if may_change_unit(source):  # the other of plants / vessels; S0 is cut below
+        units = Q(count_unit__in=[CountUnit.PLANT, CountUnit.VESSEL])
     batches = Batch.objects.filter(
+        units,
         plant_id=source.plant_id,
         status=BatchStatus.OPEN,
         quarantined=False,
-        count_unit=source.count_unit,
         location_id=other_location(source),
         **same_lot,
     ).exclude(pk=source.pk)

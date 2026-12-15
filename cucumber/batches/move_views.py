@@ -21,15 +21,17 @@ from cucumber.core.requests import redirect_to
 from cucumber.events.moves import (
     Move,
     destinations,
+    may_change_unit,
     moved_batches,
     other_location,
+    per_vessel,
     stage_change,
     transfer,
     write_stage_change,
     write_transfer,
 )
 from cucumber.events.previews import preview_move
-from cucumber.references.fixed import SEED_STAGE
+from cucumber.references.fixed import SEED_STAGE, CountUnit
 from cucumber.references.models import Location
 
 # ------------------------------------------------------------- Change stage
@@ -98,11 +100,19 @@ def batch_stage_change(request: HttpRequest, batch_id: int) -> HttpResponse:
 
 
 def transfer_form(request: HttpRequest, batch: Batch) -> TransferForm:
+    listed = destinations(batch)
+    crosses = may_change_unit(batch)
     make = partial(
         TransferForm,
         unit=batch.count_unit,
         place=Location.objects.get(pk=other_location(batch)).label,
-        destinations=move_pages.destination_choices(destinations(batch)),
+        destinations=move_pages.destination_choices(listed),
+        destination_units={b.pk: b.count_unit for b in listed},
+        may_change_unit=crosses,
+        # Prefill factor for plants in; only a vessel batch has one (F2).
+        per_vessel=per_vessel(batch)
+        if crosses and batch.count_unit == CountUnit.VESSEL
+        else None,
         can_enter_for_others=done_by(request)["can_enter_for_others"],
     )
     if request.method == "POST":
@@ -119,6 +129,10 @@ def move_from(form: TransferForm) -> Move:
         destination_id=form.destination_id,
         stage_code=data["stage"] or None,
         media_code=data["media_code"] or None,
+        qty_in=data.get("qty_in"),
+        count_unit=data.get("count_unit") or None,
+        container_type_code=data.get("container_type") or None,
+        plants_per_vessel=data.get("plants_per_vessel"),
         note=data["note"],
         occurred_at=pages.occurred_at(data["date"]),
         staff_id=form.done_by,

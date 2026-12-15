@@ -223,3 +223,26 @@ def test_a_transfer_racing_a_retire_of_the_plant() -> None:
 
     refusals(results)
     assert Batch.objects.filter(plant_id=plant).count() in (1, 2)
+
+
+def test_u5_8b_two_cross_unit_transfers_out_of_one_source_both_finish(
+    held_locks: list[list[int]],
+) -> None:
+    """U5.8b §10: 5 vessels become 25 plants, twice at once; one waits."""
+    restore_reference_rows()
+    tech = make_staff("tech_1", "tech")
+    plant = make_plant(tech.pk)
+    source = started(tech, plant, qty=20)
+    to_plants = a_move(5, count_unit="plant", container_type_code="pot_4in", qty_in=25)
+
+    results = at_the_same_moment(
+        [
+            lambda: run_transfer(tech, source, to_plants),
+            lambda: run_transfer(tech, source, to_plants),
+        ]
+    )
+
+    assert not [r for r in results if isinstance(r, Exception)], results
+    made = Batch.objects.filter(parent_batch_id=source, origin="transfer")
+    assert live_count(source) == 10
+    assert sorted((b.count_unit, b.live_count) for b in made) == [("plant", 25)] * 2

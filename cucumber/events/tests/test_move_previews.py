@@ -148,7 +148,8 @@ def same_place(tech: User, plant: int) -> tuple[int, Move]:
 
 
 def another_unit(tech: User, plant: int) -> tuple[int, Move]:
-    source = started(tech, plant, qty=24)
+    """An S0 vessel lot never goes into plants (U5.8b F1)."""
+    source = started(tech, plant, stage_code="S0", plants_per_vessel=None, qty=24)
     return source, a_move(destination_id=intake_into_new_batch(tech, plant, 5))
 
 
