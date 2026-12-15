@@ -13,7 +13,7 @@ lineage trees, photos, acclimatization.
 - **Scope:** per-line timeline from initiation (P0) to rooting; contamination
   history; current batches and counts; vessel health as batch-level notes (per D-02).
 - **Acceptance:** timeline built only from events (nothing extra typed).
-- **Unit files:** [spec (G0 passed)](units/u2.1-spec.md)
+- **Unit files:** [spec (G0 passed)](units/u2.1-spec.md) · [design (G1 passed)](units/u2.1-design.md)
 - **Gate focus:** G5 Owner compares 3 real lines against lab notes.
 
 ### U2.2 · Subculture due alerts
