@@ -326,6 +326,17 @@ def action_text(event: Event, is_voided: bool, is_unchecked: bool) -> str:
     return f"{label} · {_('Not checked')}" if is_unchecked else label
 
 
+def history_rows(
+    events: list[Event],
+    batches: dict[int, Batch],
+    voided: set[int],
+    differences: dict[int, int],
+    others: dict[Any, Event],
+) -> tuple[Row, ...]:
+    """Rows from events already read, in the order given (U2.1 §4.2). G2 stub."""
+    raise NotImplementedError("U2.1 G3")
+
+
 def batch_history(
     batch: Batch, parent: Batch | None = None, *, marks_unchecked: bool = False
 ) -> Table:

@@ -199,8 +199,13 @@ def day_of(when: datetime) -> date:
     return when.astimezone(BANGKOK).date()
 
 
-def read_family() -> Family:
-    """Four queries, however many batches there are."""
+def read_family(plant_id: int | None = None, top_id: int | None = None) -> Family:
+    """Four queries, however many batches there are. With `plant_id` only that
+    plant's batches; with `top_id` too, only that batch and what descends from
+    it (U2.1 F3). Never pass a partial family to `factors()`, which reads every
+    session and would miss nodes."""
+    if plant_id is not None or top_id is not None:
+        raise NotImplementedError("U2.1 G3")
     nodes = {}
     children: defaultdict[int, list[int]] = defaultdict(list)
     found = Batch.objects.values_list(*NODE_COLUMNS)
