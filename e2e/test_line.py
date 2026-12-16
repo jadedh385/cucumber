@@ -1,6 +1,6 @@
 """U2.1 AC13, design §5.2: the line page on a 375 × 812 phone, never scrolling
 sideways, and the batch page's "Line of …" link leads to it. It adds batches,
-so it runs against the local live server only. Red until G3.
+so it runs against the local live server only.
 """
 
 import pytest
