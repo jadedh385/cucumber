@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load i18n kit %}
+{% comment %}
+  One culture line (U2.1 §5.2): stages, the open batches, the contamination log
+  and the timeline. Read only, never cached.
+{% endcomment %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ plant_url }}">← {{ plant_label }}</a></p>
+<h1 class="text-2xl font-semibold">{{ title }}</h1>
+<p class="text-base-content/70">{{ plant_name }}</p>
+<p class="mt-1 text-sm text-base-content/70">{% if is_voided %}{% translate "Voided" %}{% elif has_started %}{{ started }}{% endif %}{% if is_voided or has_started %} · {% endif %}{{ size }}</p>
+
+<h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "Stages" %}</h2>
+{% if stages %}
+<ul class="space-y-1">
+  {% for words, name, url in stages %}<li>{{ words }} <a class="link" href="{{ url }}">{{ name }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+<p class="mt-2 font-medium">{{ saleable }}</p>
+{% if is_imported %}<p class="mt-2 text-sm text-base-content/70">{% translate "Imported from V.2: this line is not in the growth figures." %}</p>{% endif %}
+
+<h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "Now" %}</h2>
+{% kit_table now %}
+
+<h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "Contamination" %}</h2>
+{% if thrown_away or quarantined %}<p class="mb-2 font-medium">{% if thrown_away %}{{ thrown_away }}{% endif %}{% if thrown_away and quarantined %} · {% endif %}{% if quarantined %}{{ quarantined }}{% endif %}</p>{% endif %}
+{% kit_table log %}
+
+<h2 class="mt-8 mb-2 text-xl font-semibold">{% translate "Timeline" %}</h2>
+{% if page.paginator.num_pages > 1 %}
+<nav class="mb-2 flex flex-wrap items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+  {% if earlier_url %}<a class="btn" href="{{ earlier_url }}">{% translate "Earlier" %}</a>{% else %}<span></span>{% endif %}
+  <span>{{ page_words }}</span>
+  <span class="flex gap-2">
+    {% if later_url %}<a class="btn" href="{{ later_url }}">{% translate "Later" %}</a>{% endif %}
+    {% if latest_url %}<a class="btn" href="{{ latest_url }}">{% translate "Latest" %}</a>{% endif %}
+  </span>
+</nav>
+{% endif %}
+{% kit_table timeline %}
+{% endblock %}
