@@ -108,7 +108,7 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | U5.6 | Environmental telemetry | M | D-09, D-30, D-31 | · | · | · | · | · | · | · |
 | U5.8a | Plants figure for plant and vessel batches | L | U5.3 | 12-12 | 12-12 | 12-13 | 12-13 | 12-14 | 12-14 | 12-14 |
 | U5.8b | Moves and subculture across count units | M | U5.8a | 12-12 | 12-14 | 12-14 | 12-14 | 12-15 | 12-15 | 12-15 |
-| U5.10 | Retire the mg count unit | S | | · | · | · | · | · | · | · |
+| U5.10 | Retire the mg count unit | S | | 12-16 | · | · | · | · | · | · |
 | U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | · | · | · | · | · | · | · |
 | **R5** | **Analytics** | | | | | | | | | · |
 
