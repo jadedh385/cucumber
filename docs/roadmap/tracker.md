@@ -53,7 +53,7 @@ Gate log: [Phase 1](gate-log/phase-1.md)
 
 | Unit | Name | Size | Blocked by | G0 | G1 | G2 | G3 | G4 | G5 | G6 |
 |---|---|:-:|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| U2.1 | Culture line view | M | | 12-15 | 12-15 | 12-16 | 12-16 | 12-16 | · | · |
+| U2.1 | Culture line view | M | | 12-15 | 12-15 | 12-16 | 12-16 | 12-16 | ▶ | · |
 | U2.2 | Subculture due alerts | S | D-11 | · | · | · | · | · | · | · |
 | U2.3 | Lineage tree viewer | M | | · | · | · | · | · | · | · |
 | U2.4 | Photos & attachments | M | | · | · | · | · | · | · | · |
