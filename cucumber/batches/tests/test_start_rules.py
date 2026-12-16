@@ -96,7 +96,7 @@ def test_f11_a_seed_lot_in_the_lab_needs_no_medium(tech: User, collection: int) 
         tech,
         collection,
         stage_code="S0",
-        count_unit="mg",
+        count_unit="seed",
         plants_per_vessel=None,
         qty=400,
         media_code=None,

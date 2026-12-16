@@ -20,7 +20,7 @@ from cucumber.batches.media_results import batches_counted, figures, rate_words
 from cucumber.batches.metrics import By, Cell
 from cucumber.batches.models import Batch
 from cucumber.batches.tests.available_stock import plants_at
-from cucumber.batches.tests.conftest import started
+from cucumber.batches.tests.conftest import started, started_old_mg
 from cucumber.batches.tests.growth_measured import jars, subcultured
 from cucumber.batches.tests.measured import ALL_TIME, table
 from cucumber.plants.tests.conftest import plant_in
@@ -91,11 +91,10 @@ def every_combination(tech: User, plant: int) -> list[int]:
             plants_per_vessel=None,
         ),  # fmt: skip
         started(tech, plant, stage_code="S0", media_code=None, plants_per_vessel=5),
-        started(
+        started_old_mg(
             tech,
             plant,
             stage_code="S0",
-            count_unit="mg",
             media_code=None,
             plants_per_vessel=None,
             qty=400,
@@ -158,7 +157,7 @@ def hand_fixture(tech: User, plant: int) -> None:
     started(tech, plant, stage_code="P4", plants_per_vessel=None, qty=12)
     started(tech, plant, stage_code="P4", plants_per_vessel=5, qty=4)
     started(tech, plant, stage_code="S0", plants_per_vessel=None, qty=6)
-    started(tech, plant, stage_code="S0", count_unit="mg", plants_per_vessel=None,
+    started_old_mg(tech, plant, stage_code="S0", plants_per_vessel=None,
             qty=400)  # fmt: skip
 
 

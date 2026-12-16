@@ -7,15 +7,19 @@ builds it. Where the count unit doesn't matter, a test uses U0.2b's
 
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth.models import User
 
+from cucumber.batches import services
 from cucumber.batches.models import Batch
 from cucumber.batches.services import Start, start_batch
 from cucumber.core.refusals import Refused
 from cucumber.core.tests.rows import fetch_one
 from cucumber.events.models import Event
+from cucumber.references.fixed import CountUnit
 
 # Every role's fixture, and who may start, split and close (G0 Q8).
 WORKERS = ["tech", "supervisor", "admin"]
@@ -44,6 +48,21 @@ def started(by: User, plant: int, **overrides: object) -> int:
     saved = start_batch(uuid.uuid4(), by, plant, a_start(**overrides))
     [batch] = saved.batch_ids
     return batch
+
+
+def started_old_mg(by: User, plant: int, **overrides: object) -> int:
+    """An old `mg` lot, as staff started them before U5.10 retired the unit.
+
+    `start_batch` refuses `mg` now, so its `mg` check is lifted for this one
+    start (the rest of `check_start` still runs, on `seed`, which is also not
+    counted in vessels). Old lots are everywhere in the tests because the
+    database still allows them.
+    """
+    real = services.check_start
+    with patch.object(
+        services, "check_start", lambda s: real(replace(s, count_unit=CountUnit.SEED))
+    ):
+        return started(by, plant, **{**overrides, "count_unit": CountUnit.MG})
 
 
 def started_unnumbered(by: User, plant: int, **overrides: object) -> int:

@@ -255,7 +255,7 @@ def test_s5_3_the_start_page_asks_for_everything(
         for tag in tags
         if 'name="count_unit"' in tag
     ]
-    assert sorted(radios) == ["mg", "plant", "seed", "vessel"]
+    assert sorted(radios) == ["plant", "seed", "vessel"]  # U5.10 F2: no mg
 
 
 def test_ac10_the_start_page_says_which_unit_a_seed_lot_uses(
@@ -263,7 +263,8 @@ def test_ac10_the_start_page_says_which_unit_a_seed_lot_uses(
 ) -> None:
     shown = words(tech_client.get(start_page(held)))
 
-    assert "Seed lots at S0: mg if weighed, seed if counted one by one" in shown
+    assert "Seed lots at S0: seed if counted one by one, vessel if too small" in shown
+    assert "mg" not in shown.replace("Seed lots", "")  # U5.10 F3
     assert "Needed in the Lab" in shown
     assert "Only for vessels" in shown
 
@@ -407,6 +408,18 @@ def test_s8_an_estimate_on_a_plant_batch_is_said(
     assert written() == (0, 0)
 
 
+def test_u5_10_f2_a_posted_mg_start_is_not_saved(
+    tech_client: Client, held: int
+) -> None:
+    """The radio is gone; a hand-made POST still cannot start an mg batch."""
+    seeds = start_form(stage="S0", count_unit="mg", plants_per_vessel="", media_code="")
+
+    response = tech_client.post(start_page(held), seeds)
+
+    assert response.status_code == 200  # the form again, not a redirect
+    assert Batch.objects.count() == 0
+
+
 def estimate_tag(response: Response) -> str:
     [tag] = re.findall(r'<input\b[^>]*name="plants_per_vessel"[^>]*>', text(response))
     return str(tag)
@@ -417,7 +430,7 @@ def test_g5_the_estimate_is_greyed_out_until_the_unit_is_vessel(
 ) -> None:
     fresh = tech_client.get(start_page(held))
     refused = tech_client.post(
-        start_page(held), start_form(count_unit="mg"), headers=HTMX
+        start_page(held), start_form(count_unit="seed"), headers=HTMX
     )
     vessel = tech_client.post(start_page(held), start_form(step="change"), headers=HTMX)
 

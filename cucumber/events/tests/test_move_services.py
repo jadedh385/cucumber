@@ -18,7 +18,7 @@ import pytest
 from django.contrib.auth.models import User
 
 from cucumber.batches.models import Batch
-from cucumber.batches.tests.conftest import counted_as, started
+from cucumber.batches.tests.conftest import counted_as, started, started_old_mg
 from cucumber.core.refusals import MESSAGES, Refused
 from cucumber.core.tests.rows import make_plant
 from cucumber.core.tests.stock import (
@@ -142,11 +142,10 @@ def nursery_source(tech: User, plant: int) -> int:
 
 @pytest.fixture
 def seed_lot(tech: User, plant: int) -> int:
-    return started(
+    return started_old_mg(
         tech,
         plant,
         stage_code="S0",
-        count_unit="mg",
         plants_per_vessel=None,
         qty=400,
     )
@@ -276,12 +275,11 @@ def test_ac4_a_seed_lot_joins_only_another_seed_lot(
     refused_move(
         tech, seed_lot, a_move(qty=10, destination_id=nursery), "transfer_other_unit"
     )
-    other_lot = started(
+    other_lot = started_old_mg(
         tech,
         plant,
         location_code="nursery",
         stage_code="S0",
-        count_unit="mg",
         plants_per_vessel=None,
         qty=50,
     )
