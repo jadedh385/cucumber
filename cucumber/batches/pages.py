@@ -194,6 +194,13 @@ def difference_text(difference: int) -> str:
     return ngettext("%(n)d more", "%(n)d more", n) % {"n": n}
 
 
+def parent_of(batches: dict[int, Batch], batch: Batch) -> Batch | None:
+    """The batch's parent when it is among `batches`, else None."""
+    if batch.parent_batch_id is None:
+        return None
+    return batches.get(batch.parent_batch_id)
+
+
 def quantity_text(event: Event, unit: str, differences: dict[int, int]) -> str:
     """`+5 plants`, `−3 vessels` or `= 8 vessels (4 fewer)`; every number says its
     unit (AC7). A count has a difference only while it counts (not voided)."""
@@ -354,7 +361,7 @@ def history_rows(
                 detail_text(
                     batches[event.batch_id],
                     event,
-                    batches.get(batches[event.batch_id].parent_batch_id),
+                    parent_of(batches, batches[event.batch_id]),
                     others.get(event.pk) or others.get(event.operation_id),
                 ),
                 done_by_text(event),

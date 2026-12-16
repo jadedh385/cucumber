@@ -13,6 +13,7 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from statistics import median
+from typing import Any
 
 from django.contrib.auth.models import User
 from django.http import Http404
@@ -233,7 +234,7 @@ def read_family(plant_id: int | None = None, top_id: int | None = None) -> Famil
     )
 
 
-def descendants(rows: list[tuple], top_id: int) -> list[tuple]:
+def descendants(rows: list[tuple[Any, ...]], top_id: int) -> list[tuple[Any, ...]]:
     """The rows of `top_id` and what descends from it, in the order read."""
     below: defaultdict[int, list[int]] = defaultdict(list)
     for row in rows:

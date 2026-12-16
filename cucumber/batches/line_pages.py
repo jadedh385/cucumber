@@ -153,7 +153,7 @@ def transfer_sides_of_line(
 
 def timeline(
     line: Line, batches: dict[int, Batch], wanted: str | None
-) -> tuple[Table, Page]:
+) -> tuple[Table, Page[Any]]:
     """Every saved row of the line's batches, oldest first (F8, F9)."""
     found = (
         Event.objects.filter(batch_id__in=line.batch_ids)
