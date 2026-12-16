@@ -232,7 +232,11 @@ def days_to_saleable(
     """`growth.lines()`'s rule: the first arrival at saleable or beyond, less the
     first Intake's day; none for a line that starts at saleable (F13)."""
     saleable = saleable_rank(ranks)
-    if start is None or ranks.get(start.stage_to or "", saleable - 1) >= saleable:
+    if (
+        saleable is None
+        or start is None
+        or ranks.get(start.stage_to or "", saleable - 1) >= saleable
+    ):
         return None
     arrival = next((r for r in reached if r.rank >= saleable), None)
     return (

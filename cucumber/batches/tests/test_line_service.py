@@ -43,6 +43,7 @@ from cucumber.batches.tests.line_stock import (
     reason_of,
     released,
 )
+from cucumber.core.tests.rows import as_system, update
 from cucumber.core.tests.stock import days_ago, log
 from cucumber.events.models import Action, Event
 from cucumber.events.moves import transfer
@@ -50,6 +51,8 @@ from cucumber.events.services import close, correct, void
 from cucumber.events.subculture import quarantine
 from cucumber.events.tests.test_move_services import a_move
 from cucumber.plants.tests.conftest import plant_in
+from cucumber.references.fixed import SALEABLE_STAGE
+from cucumber.references.tests.support import ARCHIVE_REASON
 
 pytestmark = pytest.mark.django_db
 
@@ -155,6 +158,15 @@ def test_ac5_each_stage_with_its_first_date_batch_and_days(
         ("P2", ago(20), stock.first_child, 20),
         ("A1", ago(5), stock.first_child, 15),
     ]
+
+
+def test_a_line_page_reads_when_saleable_has_no_place_in_the_order(
+    supervisor: User, stock: Stock
+) -> None:
+    with as_system(ARCHIVE_REASON):
+        update("stages", SALEABLE_STAGE, {"active": False, "sort_order": None}, "code")
+
+    assert read_line(supervisor, stock.top).days_to_saleable is None
 
 
 def test_ac5_the_line_is_not_saleable_yet(supervisor: User, stock: Stock) -> None:

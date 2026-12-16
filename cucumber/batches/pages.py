@@ -242,14 +242,20 @@ def moved_text(event: Event, other: Event | None) -> str:
 
 
 def transfer_sides(batch: Batch, events: list[Event]) -> dict[Any, Event]:
-    """The other side of each transfer on the page, by operation: one query."""
+    """The other side of each transfer on the page, by the event it is the other
+    side of: one query."""
     operations = {e.operation_id for e in events if e.action == Action.TRANSFER}
     others = (
         Event.objects.filter(operation_id__in=operations, action=Action.TRANSFER)
         .exclude(batch_id=batch.pk)
         .select_related("batch__plant", "batch__location")
     )
-    return {other.operation_id: other for other in others}
+    by_operation = {other.operation_id: other for other in others}
+    return {
+        e.pk: by_operation[e.operation_id]
+        for e in events
+        if e.operation_id in by_operation
+    }
 
 
 def origin_text(batch: Batch, event: Event, parent: Batch | None) -> str:
@@ -344,8 +350,7 @@ def history_rows(
 ) -> tuple[Row, ...]:
     """Rows from events already read, in the order given (U2.1 §4.2). Each
     event's batch, and its parent if read, come from `batches`. `others` is by
-    operation (a batch's own page) or, where both sides of a transfer are shown
-    (a line), by the event it is the other side of."""
+    the event it is the other side of."""
     return tuple(
         Row(
             cells=(
@@ -362,7 +367,7 @@ def history_rows(
                     batches[event.batch_id],
                     event,
                     parent_of(batches, batches[event.batch_id]),
-                    others.get(event.pk) or others.get(event.operation_id),
+                    others.get(event.pk),
                 ),
                 done_by_text(event),
             ),

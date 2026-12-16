@@ -83,3 +83,34 @@ def test_history_rows_gives_the_rows_batch_history_gives(
     )
 
     assert rows == batch_history(batch, parent).rows
+
+
+def a_transfer_and_its_page(tech: User, stock: Stock) -> tuple[Batch, list[Event]]:
+    batch = Batch.objects.get(pk=stock.first_child)
+    events = list(Event.objects.filter(batch_id=batch.pk, action="transfer"))
+    assert events
+    return batch, events
+
+
+def test_transfer_sides_are_by_the_event_they_are_the_other_side_of(
+    tech: User, stock: Stock
+) -> None:
+    batch, events = a_transfer_and_its_page(tech, stock)
+
+    assert set(transfer_sides(batch, events)) == {e.pk for e in events}
+
+
+def test_an_operation_id_is_never_taken_for_an_event(tech: User, stock: Stock) -> None:
+    """A key that is another event's id must not pick this event's other side."""
+    batch, events = a_transfer_and_its_page(tech, stock)
+    other = next(iter(transfer_sides(batch, events).values()))
+
+    rows = history_rows(
+        events,
+        {batch.pk: batch, other.batch_id: other.batch},
+        set(),
+        {},
+        {events[0].operation_id: other},
+    )
+
+    assert "PHL004 · B006" not in rows[0].cells[4]

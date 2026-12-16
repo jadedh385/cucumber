@@ -315,8 +315,9 @@ def stage_ranks() -> dict[str, int]:
     return {code: order for code, order in found if order is not None}
 
 
-def saleable_rank(ranks: dict[str, int]) -> int:
-    return ranks[SALEABLE_STAGE]
+def saleable_rank(ranks: dict[str, int]) -> int | None:
+    """None when saleable has no place in the order (retired, no sort_order)."""
+    return ranks.get(SALEABLE_STAGE)
 
 
 def stage_at(family: Family, batch_id: int, before: Moment | None = None) -> str | None:
