@@ -37,6 +37,7 @@ from cucumber.batches.tests.available_stock import (
 )
 
 # U5.8a: vessels count as plants in reports; with no number, one plant each.
+from cucumber.batches.tests.conftest import started_old_mg
 from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.core.tests.rows import make_plant, update
 from cucumber.core.tests.stock import (
@@ -246,12 +247,11 @@ def test_ac3_mg_batches_are_never_added_to_plants_and_vessels_are(  # U5.8a
     plant = portfolio(user)
     plants_at(tech, plant, 4)
     started(tech, plant, stage_code="P4", media_code=None, plants_per_vessel=5)
-    started(
+    started_old_mg(
         tech,
         plant,
         stage_code="P4",
         media_code=None,
-        count_unit="mg",
         plants_per_vessel=None,
     )
 

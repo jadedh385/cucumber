@@ -25,7 +25,7 @@ from django.contrib.auth.models import User
 
 from cucumber.batches.models import Batch
 from cucumber.batches.services import START_QTY_MAX
-from cucumber.batches.tests.conftest import counted_as, started
+from cucumber.batches.tests.conftest import counted_as, started, started_old_mg
 from cucumber.batches.tests.growth_measured import started_on
 from cucumber.core.refusals import MESSAGES, Refused
 from cucumber.core.tests.stock import days_ago, live_count, log
@@ -149,11 +149,10 @@ def vessel_lot(tech: User, plant: int) -> int:
 
 @pytest.fixture
 def mg_lot(tech: User, plant: int) -> int:
-    return started(
+    return started_old_mg(
         tech,
         plant,
         stage_code="S0",
-        count_unit="mg",
         plants_per_vessel=None,
         qty=400,
     )
@@ -557,8 +556,8 @@ def batches_at_both_places(tech: User, plant: int) -> dict[str, int]:
         "lab-vessel-lot": started(
             tech, plant, stage_code="S0", plants_per_vessel=None, qty=5
         ),
-        "lab-mg-lot": started(
-            tech, plant, stage_code="S0", count_unit="mg", plants_per_vessel=None
+        "lab-mg-lot": started_old_mg(
+            tech, plant, stage_code="S0", plants_per_vessel=None
         ),
         "nursery-vessels": started(
             tech, plant, location_code="nursery", stage_code="A1", qty=40
@@ -572,12 +571,11 @@ def batches_at_both_places(tech: User, plant: int) -> dict[str, int]:
             plants_per_vessel=None,
             qty=5,
         ),
-        "nursery-mg-lot": started(
+        "nursery-mg-lot": started_old_mg(
             tech,
             plant,
             location_code="nursery",
             stage_code="S0",
-            count_unit="mg",
             plants_per_vessel=None,
         ),
     }

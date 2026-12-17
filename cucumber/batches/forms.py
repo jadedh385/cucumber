@@ -109,6 +109,7 @@ class StartForm(OperationForm):
         "batch_lab_needs_stage": "stage",
         "batch_count_unit_valid": "count_unit",
         "batch_seed_lot_unit": "count_unit",
+        "batch_count_unit_retired": "count_unit",
         "start_qty_range": "qty",
         "batch_estimate_vessel_only": "plants_per_vessel",
         "batch_needs_medium": "media_code",
@@ -131,11 +132,12 @@ class StartForm(OperationForm):
     )
     count_unit = forms.ChoiceField(
         label=_("Counts"),
-        choices=CountUnit.choices,
+        # `mg` is for old rows only (U5.10)
+        choices=[c for c in CountUnit.choices if c[0] != CountUnit.MG],
         widget=forms.RadioSelect,
         help_text=escape(
             _(
-                "Seed lots at S0: mg if weighed, seed if counted one by one, "
+                "Seed lots at S0: seed if counted one by one, "
                 "vessel if too small to count"
             )
         ),

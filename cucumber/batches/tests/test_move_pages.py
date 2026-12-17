@@ -29,7 +29,12 @@ from django.test.utils import CaptureQueriesContext
 
 from cucumber.accounts.tests.helpers import redirect_target, text
 from cucumber.batches.models import Batch
-from cucumber.batches.tests.conftest import NOT_WORKERS, WORKERS, started
+from cucumber.batches.tests.conftest import (
+    NOT_WORKERS,
+    WORKERS,
+    started,
+    started_old_mg,
+)
 from cucumber.batches.tests.fixes import client, said, written
 from cucumber.batches.tests.test_batch_pages import (
     HTMX,
@@ -103,11 +108,10 @@ def nursery(tech: User, fix_plant: int, source: int) -> int:
 
 @pytest.fixture
 def seed_lot(tech: User, fix_plant: int) -> int:
-    return started(
+    return started_old_mg(
         tech,
         fix_plant,
         stage_code="S0",
-        count_unit="mg",
         plants_per_vessel=None,
         qty=400,
     )

@@ -27,6 +27,7 @@ from cucumber.batches.tests.conftest import (
     written,
 )
 from cucumber.core.audit import Reason
+from cucumber.core.refusals import MESSAGES
 from cucumber.core.tests.rows import insert
 from cucumber.core.tests.stock import not_allowed, refused
 from cucumber.core.tests.trail import (
@@ -214,18 +215,18 @@ def test_s4_1_a_quantity_out_of_range_is_refused(
     tech: User, held: int, qty: int
 ) -> None:
     with refused("start_qty_range"):
-        started(tech, held, qty=qty, count_unit="mg", plants_per_vessel=None)
+        started(tech, held, qty=qty, count_unit="seed", plants_per_vessel=None)
 
     assert written() == (0, 0)
 
 
-def test_s4_1_ten_kilograms_of_seed_in_mg_is_the_most(tech: User, held: int) -> None:
+def test_s4_1_ten_million_seeds_is_the_most(tech: User, held: int) -> None:
     batch = started(
         tech,
         held,
         location_code="nursery",
         stage_code="S0",
-        count_unit="mg",
+        count_unit="seed",
         plants_per_vessel=None,
         qty=START_QTY_MAX,
     )
@@ -240,7 +241,7 @@ def test_ac7_an_unknown_count_unit_is_refused(tech: User, held: int) -> None:
     assert written() == (0, 0)
 
 
-@pytest.mark.parametrize("unit", ["plant", "mg", "seed"])
+@pytest.mark.parametrize("unit", ["plant", "seed"])
 def test_ac9_an_estimate_on_a_batch_not_counted_in_vessels_is_refused(
     tech: User, held: int, unit: str
 ) -> None:
@@ -286,8 +287,8 @@ def test_ac10_a_seed_lot_in_plants_is_refused(tech: User, held: int, unit: str) 
     assert written() == (0, 0)
 
 
-@pytest.mark.parametrize("unit", ["mg", "seed"])
-def test_ac10_a_seed_lot_starts_in_mg_or_seeds(
+@pytest.mark.parametrize("unit", ["seed", "vessel"])
+def test_ac10_a_seed_lot_starts_in_seeds_or_vessels(
     tech: User, held: int, unit: str
 ) -> None:
     batch = started(
@@ -301,6 +302,45 @@ def test_ac10_a_seed_lot_starts_in_mg_or_seeds(
     )
 
     assert (counted_as(batch)[0], batch_of(batch).live_count) == (unit, 400)
+
+
+# ------------------------------------------------ mg retired for new starts
+RETIRED_STARTS = {
+    "seed-lot-in-the-lab": {"stage_code": "S0", "media_code": None},
+    "seed-lot-in-the-nursery": {"location_code": "nursery", "stage_code": "S0"},
+    "outside-s0": {"stage_code": "P1"},
+}
+
+
+@pytest.mark.parametrize("where", RETIRED_STARTS.values(), ids=RETIRED_STARTS)
+def test_u5_10_f1_a_new_batch_cannot_count_in_mg(
+    tech: User, held: int, where: dict[str, object]
+) -> None:
+    with refused("batch_count_unit_retired"):
+        start_batch(
+            uuid.uuid4(),
+            tech,
+            held,
+            a_start(count_unit="mg", plants_per_vessel=None, **where),
+        )
+
+    assert written() == (0, 0)
+
+
+def test_u5_10_f1_the_quantity_is_judged_before_the_unit(tech: User, held: int) -> None:
+    """The plain rules keep their order: an out-of-range mg start says why."""
+    with refused("start_qty_range"):
+        started(tech, held, qty=0, count_unit="mg", plants_per_vessel=None)
+
+
+def test_u5_10_f3_the_words_for_the_retired_unit() -> None:
+    assert MESSAGES["batch_seed_lot_unit"] == (
+        "A seed lot at S0 counts in seeds or vessels."
+    )
+    assert MESSAGES["batch_count_unit_retired"] == (
+        "New batches no longer count in mg."
+        " Count the seeds one by one, or use vessels if they are too small to count."
+    )
 
 
 # ----------------------------------------------------- container type (AC8)
