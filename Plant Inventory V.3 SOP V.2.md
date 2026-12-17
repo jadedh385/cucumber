@@ -58,7 +58,7 @@ to a LINE photo to manual retyping, which introduced errors.
 | SKU | `<GENUS3><nnn>` (from the 1 000th in a genus: 4 digits, `PHL1000`; issued SKUs never change) | `HYA001`, `PHL003`, `ALC015` |
 | Batch | `BAT-nnnnn` (shown as `<SKU or PLT> · Bnnn`) | `BAT-00117` → `PHL001 · B003` |
 | Event | `EVT-nnnnn` | `EVT-01502` |
-| Variant SKU | `<SKU>-<suffix>`: a plain number is plants per selling unit, `V` is one vessel, `W<mg>` is a weight | `PHL001-1`, `PHL001-5`, `PHL001-V`, `DRS001-W1000` |
+| Variant SKU | `<SKU>-<suffix>`: a plain number is plants per selling unit, `V` is one vessel | `PHL001-1`, `PHL001-5`, `PHL001-V` |
 
 A variant SKU is **not an issued ID**. It is built from the plant's SKU and
 the selling unit (see Counting below), so it has no sequence of its own. It is
@@ -99,7 +99,7 @@ are not compared alphabetically.
 
 | Order | Code | Stage | In use |
 |:-:|---|---|---|
-| 0 | `S0` | Seed (a seed lot, counted in `mg` or `seed`) | ✅ new (U0.9 Q1) |
+| 0 | `S0` | Seed (a seed lot, counted in `seed` or `vessel`) | ✅ new (U0.9 Q1) |
 | 1 | `P0` | Sterilization / new species introduction | ✅ |
 | 2 | `P1` | Multiplication | ✅ |
 | 3 | `P2` | Growth | ✅ |
@@ -109,8 +109,8 @@ are not compared alphabetically.
 | — | `T1` | Digital content | reserved |
 | — | `C0` | Clean | reserved |
 
-- A seed lot in the Lab is a batch at `S0`, counted in `mg` (weighed) or `seed`
-  (counted), and stays `S0` for
+- A seed lot in the Lab is a batch at `S0`, counted in `seed` (one by one) or `vessel`
+  (too small to count), and stays `S0` for
   life. Germinated seedlings move into a new child batch, counted in plants or
   vessels; the stage they start in is decided at U1.5 G0.
 - Lab batches **always** have a stage. Cultures grow through P0 → P1 → P2 → A1 →
@@ -133,10 +133,10 @@ confirmed at U1.3 G0)
 |---|---|
 | **Plant** | Count unit `plant`. One individual you can pick up and separate: a rooted plantlet, a deflasked seedling, a potted plant, a cutting once taken. |
 | **Vessel** | Count unit `vessel`. One container counted as a whole (flask, jar, tube, magenta box, cup, culture bag), whether its contents can be counted or not (callus, protocorms, sown seed). |
-| **mg** | Count unit `mg`. An amount of material too small or numerous to count, mainly seed, in whole milligrams so counts stay whole numbers. |
-| **Seed** | Count unit `seed`. A seed lot counted one seed at a time. A seed lot at `S0 · Seed` uses `mg` (weighed) or `seed` (counted); the two are never added together. |
+| **mg** | Count unit `mg`, **retired for new batches** (U5.10). Old lots keep it, and so do their split, transfer and quarantine children; weighed seed is now counted as `seed` or `vessel`, and the weight is not stored. |
+| **Seed** | Count unit `seed`. A seed lot counted one seed at a time. A seed lot at `S0 · Seed` counts in `seed` or `vessel`; an old `mg` lot is never added to either. |
 | **Batch** | **Holds** a count; it is never what gets counted. Each batch has one count unit, fixed for its whole life. The unit changes only when stock moves into a new child batch by subculture or transfer, with each side recorded in its own unit. A split always keeps the parent's unit and container type. |
-| **Selling unit** | One way of selling a plant: the count unit it draws on and how many it takes, e.g. single = 1 plant, bag of 5 = 5 plants, flask = 1 vessel, 1 g packet = 1,000 mg. Bags are made up at packing, not kept as batches. Each selling unit has its own eligible stages. |
+| **Selling unit** | One way of selling a plant: the count unit it draws on and how many it takes, e.g. single = 1 plant, bag of 5 = 5 plants, flask = 1 vessel. Bags are made up at packing, not kept as batches. Each selling unit has its own eligible stages. |
 
 - **Count units** are a **fixed list**: `plant`, `vessel`, `mg`, `seed`. Like event
   actions, they can't be added, renamed or deactivated, because stock sums
@@ -421,6 +421,7 @@ its stage's default interval (D-11).
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
 | V.2 (amended) | 2026-12-09 | A bought plant joins the Portfolio without a vendor or Zoho reference; the "Zoho link missing" list stays (D-43, U1.12). §3, §5 rule 4. |
+| V.2 (amended) | 2026-12-17 | `mg` retired for new batches: Start no longer offers it and refuses it; old lots and their children keep it; weighed seed is counted as `seed` or `vessel`; the 1 g packet selling unit and `W<mg>` SKU suffix are withdrawn (U5.10, D-22, D-23). §3. |
 | V.2 (amended) | 2026-12-03 | A wrongly picked container type can be corrected on the batch page, with a reason: Supervisor and Admin any time, the person who saved the batch within 10 minutes (U1.11). SOP-10, §7. |
 | V.2 (amended) | 2026-12-02 | Recipe versions carry an "in use from" date (up to 7 days back); Tech, Supervisor and Admin post append-only comments on a medium; contamination % per version on the medium page, shown from 5 batches (U3.4b). §3, §7. |
 | V.2 (amended) | 2026-11-27 | Media recipes with numbered versions; Tech, Supervisor and Admin edit them and add media codes, components and units; switching off stays Admin only (D-35 to D-39, U3.4a). §3, §7. |

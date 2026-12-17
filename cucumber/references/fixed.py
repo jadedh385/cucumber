@@ -37,7 +37,7 @@ class CountUnit(models.TextChoices):
 
     PLANT = "plant", "Plant"
     VESSEL = "vessel", "Vessel"
-    MG = "mg", "mg"
+    MG = "mg", "mg"  # old lots only; no new batch starts in mg (U5.10)
     SEED = "seed", "Seed"
 
 

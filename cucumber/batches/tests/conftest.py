@@ -44,25 +44,29 @@ def a_start(**overrides: object) -> Start:
 
 
 def started(by: User, plant: int, **overrides: object) -> int:
-    """The id of a batch `by` started on `plant` (a fresh operation)."""
-    saved = start_batch(uuid.uuid4(), by, plant, a_start(**overrides))
+    """The id of a batch `by` started on `plant` (a fresh operation).
+
+    An `mg` start is an old lot: `start_batch` refuses `mg` since U5.10, so its
+    `mg` check is lifted for this one start (the rest of `check_start` still
+    runs, on `seed`, which is also not counted in vessels). Old lots are
+    everywhere in the tests because the database still allows them.
+    """
+    start = a_start(**overrides)
+    real = services.check_start
+    old_lot = start.count_unit == CountUnit.MG
+    with patch.object(
+        services,
+        "check_start",
+        (lambda s: real(replace(s, count_unit=CountUnit.SEED))) if old_lot else real,
+    ):
+        saved = start_batch(uuid.uuid4(), by, plant, start)
     [batch] = saved.batch_ids
     return batch
 
 
 def started_old_mg(by: User, plant: int, **overrides: object) -> int:
-    """An old `mg` lot, as staff started them before U5.10 retired the unit.
-
-    `start_batch` refuses `mg` now, so its `mg` check is lifted for this one
-    start (the rest of `check_start` still runs, on `seed`, which is also not
-    counted in vessels). Old lots are everywhere in the tests because the
-    database still allows them.
-    """
-    real = services.check_start
-    with patch.object(
-        services, "check_start", lambda s: real(replace(s, count_unit=CountUnit.SEED))
-    ):
-        return started(by, plant, **{**overrides, "count_unit": CountUnit.MG})
+    """An old `mg` lot, as staff started them before U5.10 retired the unit."""
+    return started(by, plant, **{**overrides, "count_unit": CountUnit.MG})
 
 
 def started_unnumbered(by: User, plant: int, **overrides: object) -> int:
