@@ -136,3 +136,4 @@ data entry (SOP §8).
 - **Gate focus:** G2 property-based test: available = sellable − open
   reservations for random sequences · G5 Owner reserves and ships a real
   pre-order.
+- **Unit files:** [spec (G0 in progress)](units/u5.7-spec.md)
