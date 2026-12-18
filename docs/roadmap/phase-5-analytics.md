@@ -93,6 +93,21 @@ data entry (SOP §8).
 - **Touches:** availability (only plant-counted batches are sellable today, so
   the numbers would rise), moves, subculture, metrics, dashboard.
 
+### U5.9 · Quarantine a whole batch in place
+- **Size:** M (estimate, confirm at G0) · **Deps:** none · **Decisions:** reopens part of D-02
+- **Source:** Owner question, 2026-12-18 (an action on a whole batch keeping its number); first drafted 2026-12-12
+- **Scope:** when every unit of a batch is quarantined, the batch itself is flagged
+  quarantined and keeps its number; no child batch, no empty parent. A partial
+  quarantine still splits into a child. Release works as today.
+- **Open for G0:** the new event action and the database rule that today allows
+  `quarantined` only on quarantine-origin batches; how contamination % counts the
+  units held; whether Subculture or Transfer of a whole batch should also keep the
+  number (recommended: not here); subculture from quarantine (recommended: still
+  Release first).
+- **Touches:** `is_quarantined`, the `batches` quarantine constraint (a migration),
+  media results, the contamination log, the Quarantine page.
+- **Unit files:** [spec (G0 not started)](units/u5.9-spec.md)
+
 ### U5.10 · Retire the mg count unit
 - **Size:** S (estimate, confirm at G0) · **Deps:** none (U5.8a keeps `mg` apart meanwhile)
 - **Source:** Owner request, 2026-12-13
