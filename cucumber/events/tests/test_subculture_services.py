@@ -22,7 +22,7 @@ from django.contrib.auth.models import User
 
 from cucumber.accounts.permissions import Permission, row_of
 from cucumber.batches.models import Batch
-from cucumber.batches.tests.conftest import counted_as, started
+from cucumber.batches.tests.conftest import counted_as, started, started_old_mg
 from cucumber.core.refusals import MESSAGES, Refused
 from cucumber.core.tests.stock import (
     days_ago,
@@ -159,11 +159,10 @@ def parent(tech: User, plant: int) -> int:
 @pytest.fixture
 def seed_lot(tech: User, plant: int) -> int:
     """A Lab seed lot: 400 mg at S0 (AC19)."""
-    return started(
+    return started_old_mg(
         tech,
         plant,
         stage_code="S0",
-        count_unit="mg",
         plants_per_vessel=None,
         qty=400,
     )

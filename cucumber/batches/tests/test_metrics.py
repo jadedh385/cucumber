@@ -24,7 +24,7 @@ from cucumber.batches.metrics import (
 )
 
 # U5.8a: vessels count as plants in reports; with no number, one plant each.
-from cucumber.batches.tests.conftest import VOID_REASON
+from cucumber.batches.tests.conftest import VOID_REASON, started_old_mg
 from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.measured import (
     ALL_TIME,
@@ -187,9 +187,7 @@ def test_ac4_two_weeks_stay_apart(tech: User, supervisor: User, plant: int) -> N
 
 
 def test_ac4_a_germination_is_output(tech: User, supervisor: User, plant: int) -> None:
-    lot = started(
-        tech, plant, stage_code="S0", count_unit="mg", plants_per_vessel=None, qty=400
-    )
+    lot = started_old_mg(tech, plant, stage_code="S0", plants_per_vessel=None, qty=400)
     session = a_session(taken=100, count_unit="vessel", stage_code="P0")
     subculture_session(uuid.uuid4(), tech, lot, session)
 

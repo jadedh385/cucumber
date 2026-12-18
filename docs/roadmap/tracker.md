@@ -53,7 +53,7 @@ Gate log: [Phase 1](gate-log/phase-1.md)
 
 | Unit | Name | Size | Blocked by | G0 | G1 | G2 | G3 | G4 | G5 | G6 |
 |---|---|:-:|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| U2.1 | Culture line view | M | | · | · | · | · | · | · | · |
+| U2.1 | Culture line view | M | | 12-15 | 12-15 | 12-16 | 12-16 | 12-16 | 12-16 | 12-16 |
 | U2.2 | Subculture due alerts | S | D-11 | · | · | · | · | · | · | · |
 | U2.3 | Lineage tree viewer | M | | · | · | · | · | · | · | · |
 | U2.4 | Photos & attachments | M | | · | · | · | · | · | · | · |
@@ -107,9 +107,10 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | U5.5 | GPS mapping | S | | · | · | · | · | · | · | · |
 | U5.6 | Environmental telemetry | M | D-09, D-30, D-31 | · | · | · | · | · | · | · |
 | U5.8a | Plants figure for plant and vessel batches | L | U5.3 | 12-12 | 12-12 | 12-13 | 12-13 | 12-14 | 12-14 | 12-14 |
-| U5.8b | Moves and subculture across count units | M | U5.8a | 12-12 | 12-14 | 12-14 | 12-14 | 12-15 | · | · |
-| U5.10 | Retire the mg count unit | S | | · | · | · | · | · | · | · |
-| U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | · | · | · | · | · | · | · |
+| U5.8b | Moves and subculture across count units | M | U5.8a | 12-12 | 12-14 | 12-14 | 12-14 | 12-15 | 12-15 | 12-15 |
+| U5.10 | Retire the mg count unit | S | | 12-16 | 12-16 | 12-17 | 12-17 | 12-17 | 12-17 | 12-17 |
+| U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | ▶ | · | · | · | · | · | · |
+| U5.9 | Quarantine a whole batch in place | M | | · | · | · | · | · | · | · |
 | **R5** | **Analytics** | | | | | | | | | · |
 
 Gate log: [Phase 5](gate-log/phase-5.md)

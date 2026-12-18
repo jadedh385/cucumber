@@ -126,6 +126,7 @@ PAGE_ROWS = {
     # U1.3 design §10: the batch pages.
     "batch": Permission.VIEW_PLANTS,
     "batch_start": Permission.LOG_WORK,
+    "batch_line": Permission.VIEW_PLANTS,
     "batch_split": Permission.SPLIT_CLOSE_LOSS,
     "batch_close": Permission.SPLIT_CLOSE_LOSS,
     "batch_reopen": Permission.UNDO_OWN,

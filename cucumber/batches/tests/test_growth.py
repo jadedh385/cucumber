@@ -31,7 +31,7 @@ from cucumber.batches.metrics import Period
 from cucumber.batches.models import Batch, BatchStatus
 
 # U5.8a: vessels count as plants in reports; with no number, one plant each.
-from cucumber.batches.tests.conftest import VOID_REASON
+from cucumber.batches.tests.conftest import VOID_REASON, started_old_mg
 from cucumber.batches.tests.conftest import started_unnumbered as started
 from cucumber.batches.tests.growth_measured import (
     ALL_TIME,
@@ -128,8 +128,8 @@ def test_f1_contaminated_units_of_the_session_are_not_used_or_made(
 def test_ac12_a_germination_is_left_out(
     tech: User, supervisor: User, plant: int
 ) -> None:
-    seeds = started(
-        tech, plant, stage_code="S0", count_unit="mg", container_type_code="jar",
+    seeds = started_old_mg(
+        tech, plant, stage_code="S0", container_type_code="jar",
         plants_per_vessel=None, qty=500,
     )  # fmt: skip
     subculture_session(uuid.uuid4(), tech, seeds, a_session(taken=100))

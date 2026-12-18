@@ -83,14 +83,18 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ),
     ("batches/pages.py", "plant"): (3, FIELD + " (select_related) and a message blank"),
     ("batches/views.py", "plant"): (
-        5,
+        6,
         "a template context key, the plant page's URL name and the `plant` field"
         " (select_related); not a count unit",
     ),
     ("urls.py", "plant"): (1, URL_NAME),
     ("accounts/menu.py", "plant"): (1, URL_NAME),
     ("plants/pages.py", "plant"): (1, URL_NAME),
-    ("plants/views.py", "plant"): (1, "the plant page's template context key"),
+    ("plants/views.py", "plant"): (
+        2,
+        "the plant page's template context key and the `plant` field (select_related)",
+    ),
+    ("batches/line_pages.py", "plant"): (1, FIELD + " (select_related)"),
     ("plants/templates/plants/_new_form.html", "plant"): (2, URL_NAME),
     ("core/guards.py", "plant"): (1, "a word in a guard message (every new plant)"),
     ("core/db_rules.py", "void"): (1, "the `void` reason list, not the action"),

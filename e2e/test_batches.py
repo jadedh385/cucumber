@@ -104,7 +104,7 @@ def test_the_estimate_is_greyed_out_unless_the_unit_is_vessel(
     page.locator(unit.format("vessel")).check()
     expect(estimate).to_be_enabled()
     estimate.fill("5")
-    for other in ("mg", "seed", "plant"):
+    for other in ("seed", "plant"):
         page.locator(unit.format(other)).check()
         expect(estimate).to_be_disabled()
         expect(estimate).to_have_value("")
@@ -123,7 +123,7 @@ def test_the_estimate_is_greyed_out_unless_the_unit_is_vessel(
     tap(page, page.get_by_role("button", name="Change"))
     expect(estimate).to_be_enabled()
     expect(estimate).to_have_value("5")
-    page.locator(unit.format("mg")).check()
+    page.locator(unit.format("plant")).check()
     expect(estimate).to_be_disabled()
 
 

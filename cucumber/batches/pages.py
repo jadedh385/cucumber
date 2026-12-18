@@ -194,6 +194,13 @@ def difference_text(difference: int) -> str:
     return ngettext("%(n)d more", "%(n)d more", n) % {"n": n}
 
 
+def parent_of(batches: dict[int, Batch], batch: Batch) -> Batch | None:
+    """The batch's parent when it is among `batches`, else None."""
+    if batch.parent_batch_id is None:
+        return None
+    return batches.get(batch.parent_batch_id)
+
+
 def quantity_text(event: Event, unit: str, differences: dict[int, int]) -> str:
     """`+5 plants`, `−3 vessels` or `= 8 vessels (4 fewer)`; every number says its
     unit (AC7). A count has a difference only while it counts (not voided)."""
@@ -235,14 +242,20 @@ def moved_text(event: Event, other: Event | None) -> str:
 
 
 def transfer_sides(batch: Batch, events: list[Event]) -> dict[Any, Event]:
-    """The other side of each transfer on the page, by operation: one query."""
+    """The other side of each transfer on the page, by the event it is the other
+    side of: one query."""
     operations = {e.operation_id for e in events if e.action == Action.TRANSFER}
     others = (
         Event.objects.filter(operation_id__in=operations, action=Action.TRANSFER)
         .exclude(batch_id=batch.pk)
         .select_related("batch__plant", "batch__location")
     )
-    return {other.operation_id: other for other in others}
+    by_operation = {other.operation_id: other for other in others}
+    return {
+        e.pk: by_operation[e.operation_id]
+        for e in events
+        if e.operation_id in by_operation
+    }
 
 
 def origin_text(batch: Batch, event: Event, parent: Batch | None) -> str:
@@ -326,6 +339,44 @@ def action_text(event: Event, is_voided: bool, is_unchecked: bool) -> str:
     return f"{label} · {_('Not checked')}" if is_unchecked else label
 
 
+def history_rows(
+    events: list[Event],
+    batches: dict[int, Batch],
+    voided: set[int],
+    differences: dict[int, int],
+    others: dict[Any, Event],
+    *,
+    marks_unchecked: bool = False,
+) -> tuple[Row, ...]:
+    """Rows from events already read, in the order given (U2.1 §4.2). Each
+    event's batch, and its parent if read, come from `batches`. `others` is by
+    the event it is the other side of."""
+    return tuple(
+        Row(
+            cells=(
+                when_text(event.occurred_at),
+                week_of(event.occurred_at),
+                action_text(
+                    event,
+                    event.pk in voided,
+                    marks_unchecked and not getattr(event, "is_reviewed", True),
+                ),
+                quantity_text(event, batches[event.batch_id].count_unit, differences)
+                or "—",
+                detail_text(
+                    batches[event.batch_id],
+                    event,
+                    parent_of(batches, batches[event.batch_id]),
+                    others.get(event.pk),
+                ),
+                done_by_text(event),
+            ),
+            href=reverse("event", args=[event.pk]),
+        )
+        for event in events
+    )
+
+
 def batch_history(
     batch: Batch, parent: Batch | None = None, *, marks_unchecked: bool = False
 ) -> Table:
@@ -353,23 +404,11 @@ def batch_history(
     )
     differences = count_differences(Event.objects.effective_events(batch.pk))
     others = transfer_sides(batch, events)
-    rows = tuple(
-        Row(
-            cells=(
-                when_text(event.occurred_at),
-                week_of(event.occurred_at),
-                action_text(
-                    event,
-                    event.pk in voided,
-                    marks_unchecked and not getattr(event, "is_reviewed", True),
-                ),
-                quantity_text(event, batch.count_unit, differences) or "—",
-                detail_text(batch, event, parent, others.get(event.operation_id)),
-                done_by_text(event),
-            ),
-            href=reverse("event", args=[event.pk]),
-        )
-        for event in events
+    family = {batch.pk: batch}
+    if parent is not None:
+        family[parent.pk] = parent
+    rows = history_rows(
+        events, family, voided, differences, others, marks_unchecked=marks_unchecked
     )
     columns = (
         Column(_("When"), is_main=True),

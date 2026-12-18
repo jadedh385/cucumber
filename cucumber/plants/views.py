@@ -10,6 +10,7 @@ A save says what happened and goes to the plant's page: a 302, or to htmx a
 from typing import Any
 
 from django.contrib import messages
+from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
@@ -27,8 +28,12 @@ from cucumber.accounts.permissions import (
 )
 from cucumber.accounts.views import signed_in_user
 from cucumber.batches.availability import sellable, sellable_detail
+from cucumber.batches.line import plant_lines
+from cucumber.batches.line_pages import lines_table
+from cucumber.batches.models import Batch
 from cucumber.batches.pages import plant_batches
 from cucumber.core.answers import answer_refused, refused_on
+from cucumber.core.kit import Table
 from cucumber.core.refusals import Refused
 from cucumber.core.requests import redirect_to
 from cucumber.ids.formats import plant_id
@@ -208,6 +213,15 @@ def plant_new(request: HttpRequest) -> HttpResponse:
 # ----------------------------------------------------------------- the plant
 
 
+def lines_of(user: User, found: Plant) -> Table | None:
+    """The plant's "Lines" table, or None when it has none (U2.1 F12)."""
+    rows = plant_lines(user, found.pk)
+    if not rows:
+        return None
+    tops = Batch.objects.filter(pk__in=[row.top_id for row in rows])
+    return lines_table(rows, {top.pk: top for top in tops.select_related("plant")})
+
+
 @allowed_for(Permission.VIEW_PLANTS)
 @never_cache
 @require_safe
@@ -228,6 +242,7 @@ def plant(request: HttpRequest, plant_id: int) -> HttpResponse:
         "availability": availability_section(
             found, sellable_detail(user, [found.pk])[found.pk]
         ),
+        "lines": lines_of(user, found),
         "batches": plant_batches(found, open_only=is_open_only),
         "is_open_only": is_open_only,
         "start_url": reverse("batch_start", args=[found.pk]),

@@ -101,6 +101,10 @@ MESSAGES: dict[str, str] = {
     # U1.3 (design §8)
     "start_qty_range": gettext_noop("Start with 1 to 10,000,000."),
     "batch_count_unit_valid": gettext_noop("Choose what this batch counts."),
+    "batch_count_unit_retired": gettext_noop(
+        "New batches no longer count in mg. Count the seeds one by one, "
+        "or use vessels if they are too small to count."
+    ),
     "batch_estimate_vessel_only": gettext_noop(
         "Plants per vessel is only for batches counted in vessels, from 1 to 10,000."
     ),
@@ -115,9 +119,7 @@ MESSAGES: dict[str, str] = {
     "batch_container_changed": gettext_noop(
         "This batch was changed by someone else. Check again."
     ),
-    "batch_seed_lot_unit": gettext_noop(
-        "A seed lot at S0 counts in mg (weighed), seeds (counted) or vessels."
-    ),
+    "batch_seed_lot_unit": gettext_noop("A seed lot at S0 counts in seeds or vessels."),
     "batch_count_unit_fixed": gettext_noop(
         "A batch's count unit never changes. Move the stock into a new batch instead."
     ),
