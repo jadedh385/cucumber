@@ -115,13 +115,13 @@ data entry (SOP §8).
 - **Scope:** the Subculture page accepts Units taken 0: the parent keeps its count and
   the new batches start with the typed number. Contaminated units must be 0 with taken
   0. Growth leaves such sessions out of the multiplication factor.
-- **Open for G0:** same page or a separate "Take cuttings" action (recommended: same
-  page); whether cuttings count as output in metrics (recommended: yes); a 0-unit
-  session's quantity not correctable (recommended: void and re-enter).
+- **Settled at G0 (2026-12-19):** the same Subculture page, no separate action;
+  cuttings count as output in metrics; a 0-unit session's quantity is not correctable
+  (void and re-enter).
 - **Touches:** `SubcultureForm.taken`, `check_numbers` and `subculture_none_used`, the
   `event_subculture_shape` constraint (a migration), `growth.factors()`, the batch
   history line and the Correct page for such an event.
-- **Unit files:** [spec (G0 not started)](units/u5.11-spec.md)
+- **Unit files:** [spec (G0 passed)](units/u5.11-spec.md)
 
 ### U5.10 · Retire the mg count unit
 - **Size:** S (estimate, confirm at G0) · **Deps:** none (U5.8a keeps `mg` apart meanwhile)

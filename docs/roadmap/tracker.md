@@ -112,7 +112,7 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | U5.10 | Retire the mg count unit | S | | 12-16 | 12-16 | 12-17 | 12-17 | 12-17 | 12-17 | 12-17 |
 | U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | 12-29 | ▶ | · | · | · | · | · |
 | U5.9 | Quarantine a whole batch in place | M | | · | · | · | · | · | · | · |
-| U5.11 | Subculture with no units taken (cuttings) | S | | · | · | · | · | · | · | · |
+| U5.11 | Subculture with no units taken (cuttings) | S | | 12-19 | · | · | · | · | · | · |
 | **R5** | **Analytics** | | | | | | | | | · |
 
 Gate log: [Phase 5](gate-log/phase-5.md)
