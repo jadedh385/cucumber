@@ -35,7 +35,7 @@ from cucumber.batches.pages import plant_batches
 from cucumber.core.answers import answer_refused, refused_on
 from cucumber.core.kit import Table
 from cucumber.core.refusals import Refused
-from cucumber.core.requests import redirect_to
+from cucumber.core.requests import is_htmx, redirect_to
 from cucumber.ids.formats import plant_id
 from cucumber.plants import pages
 from cucumber.plants.availability_pages import availability_section
@@ -94,7 +94,8 @@ def plants(request: HttpRequest) -> HttpResponse:
     typed = request.GET.get("q", "")[:MOST_SEARCH_SHOWN]
     asked = request.GET.get("status")
     status = next((s for s in LISTED_STATUSES if s == asked), None)
-    results = search_plants(typed, status)
+    # Typing (htmx) lists an ID's plant; Enter or the button opens it (I-4).
+    results = search_plants(typed, status, may_open=not is_htmx(request))
     if results.opens is not None:
         if results.former_sku:
             now = pages.label_of(results.opens)

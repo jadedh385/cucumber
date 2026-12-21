@@ -3,7 +3,8 @@ U1.2 AC17, design §11: the Admin promotes, retires and brings back a plant.
 
 Search from any page (the icon, Q1 a), register with the duplicates step,
 open the plant, correct its notes. No sideways scroll, 44 px targets. They
-add plants, so they run against the local live server only.
+add plants, so they run against the local live server only. I-4: the box
+updates as you type and finds a seller in the note; an ID opens only on Enter.
 """
 
 import re
@@ -14,6 +15,7 @@ from playwright.sync_api import Page, expect
 from cucumber.accounts.permissions import Role
 from cucumber.core.tests.rows import make_plant
 from cucumber.core.tests.stock import make_staff, restore_reference_rows
+from cucumber.ids.formats import plant_id
 from e2e.pages import fits_the_phone, is_staging, sign_in_as, small_targets, tap
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -43,6 +45,28 @@ def test_a_tech_searches_from_the_top_bar_icon(as_tech: Page) -> None:
     page.keyboard.press("Enter")
     expect(page.get_by_text("No plant matches")).to_be_visible()
     fits_one_hand(page)
+
+
+def test_i4_the_box_finds_a_seller_as_you_type_and_opens_an_id_on_enter(
+    as_tech: Page, site_url: str
+) -> None:
+    page = as_tech
+    someone = make_staff("tech_other", "tech")
+    sold = make_plant(
+        someone.pk, full_name="gloriosum", source="purchase", source_note="Green Leaf"
+    )
+    page.goto(f"{site_url}/plants/")
+    box = page.locator("main input[name=q]")
+
+    box.press_sequentially("green leaf")
+    expect(page.get_by_text("Matched seller")).to_be_visible()
+    expect(page).to_have_url(re.compile(r"q=green(\+|%20)leaf"))
+
+    box.fill(plant_id(sold))
+    expect(page.get_by_text(f"Matched {plant_id(sold)}")).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/plants/\?"))
+    box.press("Enter")
+    expect(page).to_have_url(re.compile(rf"/plants/{sold}/$"))
 
 
 def test_a_tech_registers_after_checking_the_duplicates_and_corrects_notes(

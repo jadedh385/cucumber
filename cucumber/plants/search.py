@@ -10,7 +10,18 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from django.contrib.postgres.search import TrigramWordSimilarity
-from django.db.models import Case, F, Func, IntegerField, Q, QuerySet, Value, When
+from django.db.models import (
+    BooleanField,
+    Case,
+    F,
+    Func,
+    IntegerField,
+    Q,
+    QuerySet,
+    TextField,
+    Value,
+    When,
+)
 from django.db.models.functions import Greatest, StrIndex
 
 from cucumber.ids.formats import plant_id as plant_label
@@ -30,6 +41,7 @@ SPACE_LIKE = ("Zs", "Cc")
 PLANT_ORDER = ("genus__name", "name_key", "id")
 # The list with nothing typed (I-3), and the statuses that can be picked (I-2).
 LISTED_STATUSES = (PlantStatus.COLLECTION, PlantStatus.PORTFOLIO)
+MATCHED_SELLER = "Matched seller"  # the seller is free text in the note (I-4)
 
 
 @dataclass(frozen=True)
@@ -70,17 +82,36 @@ class Rows(Sequence[Hit]):
         return self._plants.count()
 
     def __iter__(self) -> Iterator[Hit]:
-        return (Hit(plant) for plant in self._plants)
+        return (_row(plant) for plant in self._plants)
 
     def __getitem__(self, index):  # type: ignore[no-untyped-def]
         if isinstance(index, slice):
-            return [Hit(plant) for plant in self._plants[index]]
-        return Hit(self._plants[index])
+            return [_row(plant) for plant in self._plants[index]]
+        return _row(self._plants[index])
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Sequence) and list(self) == list(other)
 
     __hash__ = None  # type: ignore[assignment]
+
+
+def _row(plant: Plant) -> Hit:
+    """A paged row, marked when only its seller note matched (`by_seller`)."""
+    return Hit(plant, MATCHED_SELLER if getattr(plant, "by_seller", False) else "")
+
+
+def _sellers(plants: QuerySet[Plant], text: str) -> QuerySet[Plant]:
+    """Plants whose seller note holds `text`, any case, runs of spaces as one."""
+    # Not the models helper: a text column needs its output type named.
+    note = Func(
+        F("source_note"),
+        Value(r"\s+"),
+        Value(" "),
+        Value("g"),
+        function="regexp_replace",
+        output_field=TextField(),
+    )
+    return plants.alias(note=note).filter(note__icontains=" ".join(text.split()))
 
 
 def word_similarity(typed: Any, stored: Any) -> Func:
@@ -174,17 +205,21 @@ def _split_ids(
     return hits, " ".join(rest)
 
 
-def search_plants(text: str, status: PlantStatus | None = None) -> Results:
+def search_plants(
+    text: str, status: PlantStatus | None = None, may_open: bool = True
+) -> Results:
     """`status` narrows the list and the search; an exact ID opens regardless.
     A search with no `status` covers every status but Voided, so nobody
-    registers a plant that exists as Candidate or Retired (I-3)."""
+    registers a plant that exists as Candidate or Retired (I-3). Plants whose
+    seller note holds the text are listed too, marked (I-4). While typing
+    (`may_open` false) an exact ID is a row, not a page to open."""
     tidy = _tidy(text)
     plants = _visible() if status is None else _visible().filter(status=status)
     if not tidy:
         listed_now = plants.filter(status__in=LISTED_STATUSES)
         return Results(hits=Rows(listed_now))
     found = _found(tidy)
-    if found is not None and found.kind is Kind.PLANT:
+    if may_open and found is not None and found.kind is Kind.PLANT:
         return Results(opens=found.record, former_sku=found.former_sku)  # type: ignore[arg-type]
     genera, rest = _leading_genera(tidy)
     codes = {genus.code for genus in genera}
@@ -200,16 +235,30 @@ def search_plants(text: str, status: PlantStatus | None = None) -> Results:
             .filter(score__gte=CLOSE_MATCH)
             .order_by("-score", "id")[:MOST_CLOSE_MATCHES]
         )
-        wanted = (
+        named = (
             Q(genus__in=genera)
             | Q(pk__in=exact.values("pk"))
             | Q(pk__in=close.values("pk"))
         )
-        return Results(genus_code=code, hits=Rows(plants.filter(wanted)))
+        sellers = Q(pk__in=_sellers(plants, tidy).values("pk"))
+        by_seller = Case(
+            When(named, then=Value(False)),
+            default=Value(True),
+            output_field=BooleanField(),
+        )
+        rows = plants.filter(named | sellers).annotate(by_seller=by_seller)
+        return Results(genus_code=code, hits=Rows(rows))
     hits = _name_hits(scope, rest, codes, status)
     if genera and not hits:  # nothing in the genus: the whole text is a name
-        return Results(genus_code=code, hits=_name_hits(plants, tidy, set(), status))
-    return Results(genus_code=code, hits=hits)
+        hits = _name_hits(plants, tidy, set(), status)
+    return Results(genus_code=code, hits=_with_sellers(hits, plants, tidy))
+
+
+def _with_sellers(hits: list[Hit], plants: QuerySet[Plant], text: str) -> list[Hit]:
+    """`hits`, then the plants only their seller note matched, marked (I-4)."""
+    listed = [hit.plant.pk for hit in hits]
+    sellers = _sellers(plants, text).exclude(pk__in=listed)
+    return [*hits, *(Hit(plant, MATCHED_SELLER) for plant in _ordered(sellers))]
 
 
 def _leading_genera(text: str) -> tuple[list[Genus], str]:

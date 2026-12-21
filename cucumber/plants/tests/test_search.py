@@ -13,6 +13,7 @@ import pytest
 
 from cucumber.core.tests.rows import give_sku, issue_sku, make_plant
 from cucumber.ids.formats import batch_id, plant_id
+from cucumber.plants.models import PlantStatus
 from cucumber.plants.search import (
     CLOSE_MATCH,
     LONGEST_SEARCH,
@@ -20,6 +21,7 @@ from cucumber.plants.search import (
     Results,
     search_plants,
 )
+from cucumber.plants.tests.conftest import plant_in
 
 pytestmark = pytest.mark.django_db
 
@@ -368,3 +370,56 @@ def test_a_control_character_in_the_text_is_dropped_not_a_crash(
     results = search_plants(typed)
 
     assert results.opens is None
+
+
+# ------------------------------------------------- seller in the note (I-4)
+def seller_plant(user: int, note: str, status: str = "collection", **kw: object) -> int:
+    values: dict[str, object] = {"full_name": "gloriosum", "source": "purchase"}
+    return plant_in(status, user, None, **{**values, "source_note": note, **kw})
+
+
+@pytest.mark.parametrize("typed", ["green leaf", "GREEN LEAF", "  green   leaf  "])
+def test_i4_a_seller_in_the_note_is_found_and_marked(user: int, typed: str) -> None:
+    plant = seller_plant(user, "Bought from Green  Leaf Nursery, Chiang Mai")
+
+    results = search_plants(typed)
+
+    assert reason_for(results, plant) == "Matched seller"
+
+
+def test_i4_a_seller_that_starts_like_a_genus_is_still_found(user: int) -> None:
+    plant = seller_plant(user, "Alo Garden", genus_code="PHL")
+
+    for typed in ("alo garden", "Alo"):
+        assert reason_for(search_plants(typed), plant) == "Matched seller"
+
+
+def test_i4_a_plant_named_like_the_text_is_not_marked_seller(user: int) -> None:
+    plant = seller_plant(user, "gloriosum shop")
+
+    assert reason_for(search_plants("gloriosum"), plant) == ""
+
+
+def test_i4_the_status_narrows_seller_matches_and_voided_never_shows(
+    user: int,
+) -> None:
+    kept = seller_plant(user, "Green Leaf", status="portfolio", full_name="portfolio")
+    seller_plant(user, "Green Leaf", status="collection", full_name="collection")
+    seller_plant(user, "Green Leaf", status="voided", full_name="voided")
+
+    picked = search_plants("green leaf", PlantStatus.PORTFOLIO)
+
+    assert [hit.plant.pk for hit in picked.hits] == [kept]
+    assert len(search_plants("green leaf").hits) == 2
+
+
+# ------------------------------------------------ typing never opens (I-4)
+def test_i4_while_typing_an_id_lists_its_plant_instead_of_opening_it(
+    user: int,
+) -> None:
+    plant = make_plant(user, full_name="gloriosum")
+
+    results = search_plants(plant_id(plant), may_open=False)
+
+    assert results.opens is None
+    assert reason_for(results, plant) == f"Matched {plant_id(plant)}"
