@@ -363,3 +363,36 @@ def test_q2_only_the_admin_opens_the_admin_page(
     person: str, request: pytest.FixtureRequest
 ) -> None:
     assert client_of(request.getfixturevalue(person)).get(ADMIN_HOME).status_code == 403
+
+
+# ------------------------------------------------- search as you type (I-4)
+TYPING = {"HX-Request": "true"}
+
+
+def test_i4_the_box_searches_as_you_type_and_keeps_the_url(
+    tech_client: Client,
+) -> None:
+    html = text(tech_client.get(PLANTS))
+
+    box = re.search(r'<input type="search"[^>]*autofocus[^>]*>', html)
+    assert box and 'hx-get="/plants/"' in box[0] and 'hx-push-url="true"' in box[0]
+    assert 'id="plant-results"' in html
+
+
+def test_i4_a_typed_id_is_listed_not_opened(tech_client: Client, user: int) -> None:
+    plant = make_plant(user, full_name="gloriosum")
+
+    response = tech_client.get(PLANTS, {"q": plant_id(plant)}, headers=TYPING)
+
+    assert response.status_code == 200
+    assert plant_links(response) == [str(plant)]
+
+
+def test_i4_a_seller_search_says_so_when_nothing_matches(
+    tech_client: Client, user: int
+) -> None:
+    make_plant(user, source="purchase", source_note="Green Leaf")
+
+    html = text(tech_client.get(PLANTS, {"q": "blue leaf"}))
+
+    assert "No plant matches blue leaf." in html
