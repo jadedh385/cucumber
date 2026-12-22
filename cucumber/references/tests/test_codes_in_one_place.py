@@ -74,6 +74,7 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ("events/moves.py", "plant"): (1, FIELD + " (select_related)"),
     ("events/counts.py", "plant"): (1, FIELD + " (select_related)"),
     ("batches/count_views.py", "plant"): (1, FIELD + " (select_related)"),
+    ("batches/due.py", "plant"): (1, FIELD + " (select_related)"),
     ("batches/forms.py", "plant"): (1, FIELD + " (select_related)"),
     ("events/subculture.py", "contamination"): (1, "the uuid5 name of F1's id"),
     ("events/subculture.py", "quarantine"): (1, "the uuid5 name of F1's id"),

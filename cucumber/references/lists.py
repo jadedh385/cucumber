@@ -18,6 +18,7 @@ SALE_CHANNEL_PATTERN = CONTAINER_TYPE_PATTERN  # shopify; the same shape
 # then at most 12 letters or digits of the name, then a 10-character hash.
 MEDIA_KEY_PATTERN = CONTAINER_TYPE_PATTERN
 LABEL_MAX_LENGTH = 100
+SUBCULTURE_DAYS_MAX = 365  # U2.2 Q2 a: catches 2100 for 21
 SURROGATES = range(0xD800, 0xE000)
 
 
@@ -44,6 +45,7 @@ class Change(StrEnum):
     LABEL = "label"
     SWITCH_OFF = "switch_off"
     SWITCH_ON = "switch_on"
+    SUBCULTURE_DAYS = "subculture_days"  # U2.2: stages only
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ class ListRules:
     key_made: bool = False
 
 
-ALL_CHANGES = frozenset(Change)
+ALL_CHANGES = frozenset(Change) - {Change.SUBCULTURE_DAYS}
 SWITCHING = frozenset({Change.LABEL, Change.SWITCH_OFF, Change.SWITCH_ON})
 LABEL_ONLY = frozenset({Change.LABEL})
 NO_CHANGES: frozenset[Change] = frozenset()
@@ -82,7 +84,7 @@ LIST_RULES: dict[ListName, ListRules] = {
     for rules in (
         ListRules(
             ListName.STAGES,
-            SWITCHING,
+            SWITCHING | {Change.SUBCULTURE_DAYS},
             "stages_order_fixed",
             None,
             (),

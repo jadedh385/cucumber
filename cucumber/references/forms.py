@@ -13,7 +13,12 @@ from django.utils.translation import gettext_lazy as _
 
 from cucumber.core.audit import Reason
 from cucumber.core.kit import ReasonChoiceField
-from cucumber.references.lists import EDITABLE_TABLES, LIST_RULES, ListName
+from cucumber.references.lists import (
+    EDITABLE_TABLES,
+    LIST_RULES,
+    SUBCULTURE_DAYS_MAX,
+    ListName,
+)
 from cucumber.references.models import ReasonList
 from cucumber.references.pages import label_title
 from cucumber.references.services import label_rule, unique_rule
@@ -67,6 +72,22 @@ class LabelForm(forms.Form):
     def __init__(self, name: ListName, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.fields["label"] = label_field(name)
+
+
+class SubcultureDaysForm(forms.Form):
+    """A stage's days between subcultures; blank clears them (U2.2 F9)."""
+
+    REFUSAL_FIELDS: ClassVar[dict[str, str]] = {
+        "stages_subculture_days_positive": "days"
+    }
+
+    days = forms.IntegerField(
+        label=_("Days between subcultures"),
+        required=False,
+        min_value=1,
+        max_value=SUBCULTURE_DAYS_MAX,
+        help_text=_("Blank: batches at this stage are never listed as due"),
+    )
 
 
 class SwitchOffForm(forms.Form):

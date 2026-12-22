@@ -58,6 +58,7 @@ class Item:
     label: str  # a genus's name
     active: bool
     sort_order: int | None = None  # stages only
+    subculture_days: int | None = None  # stages only (U2.2)
 
 
 def fixed_items(name: ListName) -> tuple[Item, ...]:
@@ -74,9 +75,10 @@ def manager(name: ListName) -> models.Manager[models.Model]:
 
 
 def rows(name: ListName) -> models.QuerySet[models.Model, tuple[Any, ...]]:
-    """The list's rows as `Item` arguments: code, label, active (and order)."""
-    order = ("sort_order",) if name is ListName.STAGES else ()
-    return manager(name).values_list("code", label_column(name), "active", *order)
+    """The list's rows as `Item` arguments: code, label, active (and, for stages,
+    order and days)."""
+    extra = ("sort_order", "default_subculture_days") if name is ListName.STAGES else ()
+    return manager(name).values_list("code", label_column(name), "active", *extra)
 
 
 def order_column(name: ListName) -> str:

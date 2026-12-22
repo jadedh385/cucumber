@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load i18n kit %}
+{% comment %}
+  Lab batches due or overdue for a subculture (U2.2 §5): the head counts
+  batches, every row is a Lab batch, so Lab is said once. Never cached.
+{% endcomment %}
+{% block title %}{% translate "Subculture due" %}{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-semibold">{% translate "Subculture due · Lab" %}</h1>
+{% if head %}<p class="mb-4">{{ head }}</p>{% endif %}
+{% kit_table table %}
+{% endblock %}

@@ -12,6 +12,12 @@
   <h2 class="mb-2 text-lg font-semibold">{{ change_title }}</h2>
   {% include "references/_label_form.html" %}
 </section>
+{% if days_form %}
+<section class="mt-6">
+  <h2 class="mb-2 text-lg font-semibold">{% translate "Days between subcultures" %}</h2>
+  {% include "references/_days_form.html" %}
+</section>
+{% endif %}
 {% if can_switch %}
 <section class="mt-6">
   {% if found.active %}
