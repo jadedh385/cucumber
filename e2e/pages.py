@@ -31,7 +31,8 @@ WITH_A_ROLE_PAGES = EVERYONE_S_PAGES | {"/plants/"}
 ADMIN_S_PAGES = WITH_A_ROLE_PAGES | {"/admin/", "/staff/", "/lists/"}
 
 EMPTY_LIST = {"/batches/empty/"}
-COUNT_SHEET = {"/batches/count/"}  # U1.7 Q1 a: a Home tile for Tech and above
+# U1.7 Q1 a: a Home tile for Tech and above; U2.2 G0 Q6: so is the due list.
+COUNT_SHEET = {"/batches/count/", "/batches/due/"}
 REGISTER_PLANT = {"/plants/new/"}  # the Register button on the plants list (U1.1)
 REVIEW_QUEUE = {"/review/"}  # U1.8 Q3 a: a Home tile for the reviewers
 # U3.4a G2 (Owner 2026-11-25): Media is a Home tile for every role, not a

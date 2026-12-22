@@ -79,9 +79,12 @@ def home(request: HttpRequest) -> HttpResponse:
     context = {"no_work": no_work, "see_empty": see_empty}
     if may(role, Permission.LOG_WORK):  # no count run for anyone else (F17)
         # Imported here: events imports accounts, so a module-level import loops.
+        from cucumber.batches import due, due_pages
         from cucumber.events import counts
 
         context["overdue"] = counts.overdue_count(bangkok_today())
+        overdue_due, _due_today = due.due_counts(bangkok_today())
+        context["due_tile"] = due_pages.tile_text(overdue_due)
     if may(role, Permission.REVIEW_EVENTS):  # nothing is read for anyone else (F22)
         from cucumber.events.reviews import waiting_count
 

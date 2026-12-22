@@ -32,6 +32,7 @@ from cucumber.references import pages
 from cucumber.references.forms import (
     AddItemForm,
     LabelForm,
+    SubcultureDaysForm,
     SwitchOffForm,
     SwitchOnForm,
 )
@@ -42,6 +43,7 @@ from cucumber.references.services import (
     add_item,
     add_named,
     edit_label,
+    set_subculture_days,
     switch_off,
     switch_on,
 )
@@ -49,7 +51,7 @@ from cucumber.references.services import (
 EDIT = Permission.EDIT_REFERENCE_LISTS
 ITEM_PAGE = "references/item.html"
 ADD_PAGE = "references/item_new.html"
-ListForm = AddItemForm | LabelForm | SwitchOffForm | SwitchOnForm
+ListForm = AddItemForm | LabelForm | SubcultureDaysForm | SwitchOffForm | SwitchOnForm
 
 
 def editable(list_name: str) -> ListName:
@@ -147,6 +149,13 @@ def item_context(
         "label_url": item_url(name, found.code, "label"),
         "label_form": forms_given.get("label_form")
         or LabelForm(name, initial={"label": found.label}),
+        "days_url": item_url(name, found.code, "days"),
+        "days_form": forms_given.get("days_form")
+        or (
+            SubcultureDaysForm(initial={"days": found.subculture_days})
+            if can(name, Change.SUBCULTURE_DAYS)
+            else None
+        ),
         "can_switch": can(name, Change.SWITCH_OFF),
         "off_url": item_url(name, found.code, "off"),
         "off_form": forms_given.get("off_form") or SwitchOffForm(),
@@ -205,6 +214,26 @@ def list_item_label(request: HttpRequest, list_name: str, code: str) -> HttpResp
         ),
         "label_form",
         "references/_label_form.html",
+    )
+
+
+@allowed_for(EDIT)
+@require_POST
+def list_item_days(request: HttpRequest, list_name: str, code: str) -> HttpResponse:
+    name, found = item_of(list_name, code)
+    if not can(name, Change.SUBCULTURE_DAYS):
+        raise Http404
+    form = SubcultureDaysForm(request.POST)
+    return item_saved_or_refused(
+        request,
+        name,
+        found,
+        form,
+        lambda: set_subculture_days(
+            signed_in_user(request), found.code, form.cleaned_data["days"]
+        ),
+        "days_form",
+        "references/_days_form.html",
     )
 
 

@@ -337,6 +337,10 @@ MESSAGES: dict[str, str] = {
     "stages_order_fixed": gettext_noop(
         "Stages can't be added or moved in the order here. That needs a release."
     ),
+    # U2.2: the days between subcultures; the database check is the backstop.
+    "stages_subculture_days_positive": gettext_noop(
+        "Days between subcultures must be a whole number from 1 to 365."
+    ),
     "locations_fixed": gettext_noop(
         "Lab and Nursery are fixed. You can change their labels only."
     ),

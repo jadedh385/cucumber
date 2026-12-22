@@ -151,6 +151,9 @@ PAGE_ROWS = {
     "batch_transfer": Permission.LOG_WORK,
     # U1.7 design §7: the count sheet.
     "count_sheet": Permission.LOG_WORK,
+    # U2.2 design §5.1, §7: the due list, and a stage's days (Admin).
+    "subculture_due": Permission.VIEW_PLANTS,
+    "list_item_days": Permission.EDIT_REFERENCE_LISTS,
     # U1.8 design §7: the review page and the event page's mark.
     "review_queue": Permission.REVIEW_EVENTS,
     "event_review": Permission.REVIEW_EVENTS,

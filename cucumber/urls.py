@@ -8,7 +8,13 @@ from cucumber.accounts.forms import LoginForm
 from cucumber.accounts.permissions import Permission, allowed_for
 from cucumber.batches import container_views as containers
 from cucumber.batches import count_views as counts
-from cucumber.batches import dashboard_views, line_views, media_results, metrics_views
+from cucumber.batches import (
+    dashboard_views,
+    due_views,
+    line_views,
+    media_results,
+    metrics_views,
+)
 from cucumber.batches import fix_views as fixes
 from cucumber.batches import move_views as moves
 from cucumber.batches import review_views as reviews
@@ -57,6 +63,8 @@ urlpatterns = [
     path("batches/empty/", batches.empty_batches, name="empty_batches"),
     # U1.7: before batches/<int:batch_id>/, as batches/empty/ is (A-N4).
     path("batches/count/", counts.collection_count, name="count_sheet"),
+    # U2.2: before batches/<int:batch_id>/ too.
+    path("batches/due/", due_views.subculture_due, name="subculture_due"),
     path("batches/<int:batch_id>/", batches.batch, name="batch"),
     path("batches/<int:batch_id>/line/", line_views.line, name="batch_line"),
     path("batches/<int:batch_id>/split/", batches.batch_split, name="batch_split"),
@@ -146,6 +154,11 @@ urlpatterns = [
         "lists/<str:list_name>/<str:code>/label/",
         references.list_item_label,
         name="list_item_label",
+    ),
+    path(
+        "lists/<str:list_name>/<str:code>/days/",
+        references.list_item_days,
+        name="list_item_days",
     ),
     path(
         "lists/<str:list_name>/<str:code>/off/",

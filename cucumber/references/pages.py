@@ -63,12 +63,26 @@ def state_text(found: Item) -> str:
 def table_columns(name: ListName) -> tuple[Column, ...]:
     """A made key is not a column: staff see the label only (U3.4a F7)."""
     state = Column(_("State"))
+    if name is ListName.STAGES:
+        return (
+            Column(_("Code"), is_main=True),
+            Column(label_title(name)),
+            Column(_("Subculture every")),
+            state,
+        )
     if LIST_RULES[name].key_made:
         return (Column(label_title(name), is_main=True), state)
     return (Column(_("Code"), is_main=True), Column(label_title(name)), state)
 
 
 def row_cells(name: ListName, found: Item) -> tuple[str, ...]:
+    if name is ListName.STAGES:
+        every = (
+            _("%(n)d days") % {"n": found.subculture_days}
+            if found.subculture_days
+            else "—"
+        )
+        return (found.code, found.label, every, state_text(found))
     if LIST_RULES[name].key_made:
         return (found.label, state_text(found))
     return (found.code, found.label, state_text(found))

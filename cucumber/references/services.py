@@ -39,6 +39,7 @@ from cucumber.references.lists import (
     MEDIA_KEY_HASH,
     MEDIA_KEY_LETTERS,
     MEDIA_KEY_PREFIX,
+    SUBCULTURE_DAYS_MAX,
     Change,
     ListName,
     ListRules,
@@ -123,6 +124,21 @@ def edit_label(
         check_label_free(name, current.code, new_label)
         save(name, current.code, {label_column(name): new_label})
     return replace(current, label=new_label)
+
+
+def set_subculture_days(
+    by: User, code: str, days: int | None, *, via: str | None = None
+) -> Item:
+    """Set or clear a stage's days between subcultures; blank clears (F9, AC16)."""
+    allowed(by, ListName.STAGES, Change.SUBCULTURE_DAYS)
+    if days is not None and not 1 <= days <= SUBCULTURE_DAYS_MAX:
+        raise refuse("stages_subculture_days_positive")
+    with database_refusals(), audited(by, via=via):
+        current = locked(ListName.STAGES, code.strip())
+        if current.subculture_days == days:
+            return current
+        save(ListName.STAGES, current.code, {"default_subculture_days": days})
+    return replace(current, subculture_days=days)
 
 
 def switch_off(
