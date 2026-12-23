@@ -225,6 +225,17 @@ def test_a_split_of_a_split_walks_two_levels(tech: User, batch: int) -> None:
     assert len(rows_on(tech, later(DAYS))) == 3
 
 
+def test_a_parent_cycle_ends_instead_of_looping(tech: User, batch: int) -> None:
+    split(uuid.uuid4(), tech, batch, 6, "first")
+    [first] = Batch.objects.filter(parent_batch_id=batch)
+    split(uuid.uuid4(), tech, first.pk, 2, "second")
+    [second] = Batch.objects.filter(parent_batch_id=first.pk)
+    with as_system():
+        update("batches", first.pk, {"parent_batch_id": second.pk})
+
+    assert rows_on(tech, later(DAYS)) is not None  # returns, not hangs
+
+
 def test_a_released_quarantine_child_takes_its_parents_clock(
     tech: User, batch: int
 ) -> None:

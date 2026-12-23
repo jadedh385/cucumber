@@ -77,10 +77,11 @@ def with_ancestors(
     waiting = [batch for batch in batches if wants_parent(batch, have)]
     while waiting:
         ids = {b.parent_batch_id for b in waiting if b.parent_batch_id is not None}
-        found |= Batch.objects.in_bulk(ids - found.keys())
-        have |= Event.objects.effective_events_of(ids - read)
-        read |= ids
-        waiting = [found[pk] for pk in ids if wants_parent(found[pk], have)]
+        new = ids - read  # a parent cycle ends here instead of looping
+        found |= Batch.objects.in_bulk(new - found.keys())
+        have |= Event.objects.effective_events_of(new)
+        read |= new
+        waiting = [found[pk] for pk in new if wants_parent(found[pk], have)]
     return found, have
 
 
@@ -96,7 +97,9 @@ def clock_start(
     event (an imported batch). None when it has no event at all (F6).
     """
     giver: Batch | None = batch
-    while giver is not None:
+    seen: set[int] = set()
+    while giver is not None and giver.pk not in seen:
+        seen.add(giver.pk)
         entry = medium_entry(events.get(giver.pk, []))
         if entry is not None:
             made = giver.origin == BatchOrigin.SUBCULTURE
