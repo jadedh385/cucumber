@@ -116,8 +116,9 @@ are not compared alphabetically.
 - Lab batches **always** have a stage. Cultures grow through P0 → P1 → P2 → A1 →
   P4; purchased potted plants enter directly at P4 (D-15).
 - Collection batches at the Nursery may leave stage blank.
-- Each stage has a **default subculture interval** in days, used for due alerts
-  (D-11). A per-protocol override can be added later (roadmap U4.2).
+- Each stage has a **default subculture interval** in days (1 to 365), used for due alerts
+  (D-11). The Admin sets it on the stage in Lists; a stage with no days set raises no
+  alert. A per-protocol override can be added later (roadmap U4.2).
 
 **Media codes:** `M001`–`M004`, `G001`, `G002`, `R001`, managed as a list in the
 app. A media code names a medium recipe. Each code has a recipe with numbered
@@ -379,8 +380,11 @@ units             = sum of live_count over the plant's open batches that are
 min_saleable_qty  = plant's own value if set, else the global default   -- T-2
 ```
 
-**Subculture due:** a batch is due when the days since its last subculture reach
-its stage's default interval (D-11).
+**Subculture due:** an open Lab batch (not quarantined, not empty) is due when the days
+since its units got their medium (its last Subculture, else its first event) reach
+its stage's default interval (D-11). It is due on day N and overdue from day N + 1.
+The list is at **Subculture due** on Home (Tech and above) and `/batches/due/`;
+a subculture, or a stage change to a stage with other days, clears or moves it at once (U2.2).
 
 **Metrics** (all come from events + lineage, so no extra data entry):
 - Multiplication factor per SKU per cycle
@@ -421,6 +425,7 @@ its stage's default interval (D-11).
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
 | V.2 (amended) | 2026-12-09 | A bought plant joins the Portfolio without a vendor or Zoho reference; the "Zoho link missing" list stays (D-43, U1.12). §3, §5 rule 4. |
+| V.2 (amended) | 2026-12-24 | Subculture due alerts: the Admin sets days between subcultures per stage; due list and Home tile for Tech and above, list for Read-only (U2.2). §3, §8. |
 | V.2 (amended) | 2026-12-17 | `mg` retired for new batches: Start no longer offers it and refuses it; old lots and their children keep it; weighed seed is counted as `seed` or `vessel`; the 1 g packet selling unit and `W<mg>` SKU suffix are withdrawn (U5.10, D-22, D-23). §3. |
 | V.2 (amended) | 2026-12-03 | A wrongly picked container type can be corrected on the batch page, with a reason: Supervisor and Admin any time, the person who saved the batch within 10 minutes (U1.11). SOP-10, §7. |
 | V.2 (amended) | 2026-12-02 | Recipe versions carry an "in use from" date (up to 7 days back); Tech, Supervisor and Admin post append-only comments on a medium; contamination % per version on the medium page, shown from 5 batches (U3.4b). §3, §7. |
