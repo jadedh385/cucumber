@@ -71,6 +71,7 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
     reached = set(pages_within_two_taps(page, site_url))
     if site_url.startswith("https://"):  # only the Admin runs there
         reached -= ONLY_WITH_DATA  # staging may or may not have them
+        reached -= {"/batches/<id>/"}  # U2.2: a late batch on the due list
     assert reached == expected
 
 
