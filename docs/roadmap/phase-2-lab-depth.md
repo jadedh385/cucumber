@@ -21,7 +21,7 @@ lineage trees, photos, acclimatization.
 - **Source:** deck 01 "subculture alerts"
 - **Scope:** due / overdue flag per batch, using the D-11 interval rule; list on home screen.
 - **Acceptance:** batch becomes due exactly at interval; subculture clears the flag.
-- **Unit files:** [spec](units/u2.2-spec.md) · [design](units/u2.2-design.md) · [G5 verify](units/u2.2-g5-verify.md) · [G6 release (plan)](units/u2.2-g6-release.md)
+- **Unit files:** [spec](units/u2.2-spec.md) · [design](units/u2.2-design.md) · [G5 verify](units/u2.2-g5-verify.md) · [G6 release](units/u2.2-g6-release.md)
 - **Gate focus:** G2 time-travel tests (fixed clock).
 
 ### U2.3 · Lineage tree viewer
