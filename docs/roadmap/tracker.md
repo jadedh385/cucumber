@@ -75,6 +75,7 @@ Gate log: [Phase 2](gate-log/phase-2.md)
 | U3.4a | Media formulation templates: recipes, versions, permission | M | | 11-23 | 11-25 | 11-25 | 11-25 | 11-26 | 11-27 | 11-27 |
 | U3.4b | Media formulation templates: comments, results | M | U3.4a (D-24 for multiplication) | 11-23 | 12-01 | 12-01 | 12-01 | 12-01 | 12-02 | 12-02 |
 | U3.5 | Media batch preparation | L | D-12 | · | · | · | · | · | · | · |
+| U3.6 | Push plant and selling-unit items to Zoho Books | M | U3.2, U1.9, U5.2 | · | · | · | · | · | · | · |
 | **R3** | **Media & materials** | | | | | | | | | · |
 
 Gate log: [Phase 3](gate-log/phase-3.md)

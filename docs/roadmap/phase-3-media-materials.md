@@ -81,3 +81,17 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 - **Acceptance:** lot consumption deducted atomically; pH outside range needs a note;
   traceability from any plant batch → media lot → chemical lots.
 - **Gate focus:** G2 end-to-end traceability test.
+
+### U3.6 · Push plant and selling-unit items to Zoho Books
+- **Size:** M, to confirm at G0 · **Deps:** U3.2, U1.9, U5.2 · **Decisions:** D-30, D-31, D-33
+- **Source:** [U5.7 spec](units/u5.7-spec.md) Q2 (2026-12-25): Zoho Books owns the selling price, so every plant and selling unit someone can order needs a Zoho item. Today items are made by hand.
+- **Scope:** create and update the Zoho Books **item** for a plant and selling unit (D-23: linked by plant ID + selling unit, not SKU text), through the same Zoho connection and job runner as the vendor copy (U3.2). Cucumber never writes or reads a price.
+- **G0 to settle:**
+  1. **Which item fields Cucumber owns** (proposal: name, SKU label, unit, active flag) and which stay Zoho-only (price, tax, account, stock tracking). A field Cucumber owns is overwritten on each push; staff edits in Zoho are lost.
+  2. **How existing items are matched** before the first push: by SKU label, by hand-made list, or by a one-off review screen, so no duplicate item is created. Where the match is stored (`zoho_ref` is for purchases and is Owner-only).
+  3. **When a push happens:** on plant or selling-unit change, on request, or in a nightly job; and what staff see when Zoho refuses.
+  4. **Renames and withdrawn items:** an item is made inactive, never deleted (principle 2, items already used on Zoho orders).
+- **Acceptance (draft):** no price field exists in Cucumber; an item is never created twice for the same plant and selling unit; a failed push is shown and retried, not lost; the Zoho token stays out of the code.
+- **Gate focus:** G1 the matching rule; G4 Zoho token and write scope.
+- **Not blocking U5.7:** reservations need only (channel, order ID).
+
