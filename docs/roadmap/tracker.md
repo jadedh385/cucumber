@@ -75,6 +75,7 @@ Gate log: [Phase 2](gate-log/phase-2.md)
 | U3.4a | Media formulation templates: recipes, versions, permission | M | | 11-23 | 11-25 | 11-25 | 11-25 | 11-26 | 11-27 | 11-27 |
 | U3.4b | Media formulation templates: comments, results | M | U3.4a (D-24 for multiplication) | 11-23 | 12-01 | 12-01 | 12-01 | 12-01 | 12-02 | 12-02 |
 | U3.5 | Media batch preparation | L | D-12 | · | · | · | · | · | · | · |
+| U3.6 | Push plant and selling-unit items to Zoho Books | M | U3.2, U1.9, U5.2 | · | · | · | · | · | · | · |
 | **R3** | **Media & materials** | | | | | | | | | · |
 
 Gate log: [Phase 3](gate-log/phase-3.md)
@@ -109,7 +110,7 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | U5.8a | Plants figure for plant and vessel batches | L | U5.3 | 12-12 | 12-12 | 12-13 | 12-13 | 12-14 | 12-14 | 12-14 |
 | U5.8b | Moves and subculture across count units | M | U5.8a | 12-12 | 12-14 | 12-14 | 12-14 | 12-15 | 12-15 | 12-15 |
 | U5.10 | Retire the mg count unit | S | | 12-16 | 12-16 | 12-17 | 12-17 | 12-17 | 12-17 | 12-17 |
-| U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | ▶ | · | · | · | · | · | · |
+| U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | 12-29 | ▶ | · | · | · | · | · |
 | U5.9 | Quarantine a whole batch in place | M | | · | · | · | · | · | · | · |
 | U5.11 | Subculture with no units taken (cuttings) | S | | · | · | · | · | · | · | · |
 | **R5** | **Analytics** | | | | | | | | | · |

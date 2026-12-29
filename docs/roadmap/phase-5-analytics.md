@@ -137,18 +137,17 @@ data entry (SOP §8).
 - **Touches:** U1.3 count units, D-22, D-23, new-batch form, `count_words`.
 
 ### U5.7 · Reservations
-- **Size:** M · **Deps:** U5.2, U5.8, U1.4 · **Decisions:** D-20, D-23, D-28, **D-29 and D-33 (decided here, at G0)**
+- **Size:** M · **Deps:** U5.2, U5.8, U1.4 · **Decisions:** D-20, D-23, D-28, D-29, D-33 (resolved at G0, 2026-12-29)
 - **Source:** D-20; [Shopify roadmap plan](../research/shopify-roadmap-plan.md) I4
-- **Scope:** append-only reservation ledger: a quantity per plant in the
-  selling unit's count unit (plants, vessels or mg), with a channel and an
-  external reference (Zoho sales order today). Available = sellable − reserved.
-  Packing picks the batch, writes the `sale` event and releases the
-  reservation; cancelling releases it without a sale. A count or correction
-  that drops sellable below reserved is handled as D-20 decides.
-- **Acceptance:** reservations are never edited, only added or released;
-  availability changes as soon as a reservation is added or released; the same
-  external reference can't reserve twice; no customer data stored (D-04) unless D-29 says otherwise; the same external order can't be recorded twice (G0 picks the key: one order may take from several batches, so (channel, order ID) alone is not enough, U1.4 AC9); the order-handling code names no platform ([readiness assessment](../research/sales-integration-readiness.md) G11).
+- **Scope:** append-only reservation ledger counting **plants**, keyed by
+  channel, order ID and plant (Zoho sales order today). Available = sellable −
+  reserved. A `sale` with the same channel and order ID releases the
+  reservation by itself; cancelling releases all or part with a reason. Stock
+  below reserved shows 0 and marks orders short. Supervisor and Owner reserve.
+- **Acceptance:** AC1–AC15 in the [spec](units/u5.7-spec.md): no customer data,
+  price or note; one open reservation per (channel, order ID, plant); one sale
+  per (channel, order ID, batch); the order-handling code names no platform.
 - **Gate focus:** G2 property-based test: available = sellable − open
   reservations for random sequences · G5 Owner reserves and ships a real
   pre-order.
-- **Unit files:** [spec (G0 in progress)](units/u5.7-spec.md)
+- **Unit files:** [spec (G0 signed off)](units/u5.7-spec.md)
