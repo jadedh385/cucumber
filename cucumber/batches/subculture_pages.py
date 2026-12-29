@@ -20,13 +20,16 @@ def seq_of(batch: Batch) -> str:
     return name_of(batch).rpartition(" · ")[2]
 
 
-def session_summary(parent: Batch, session: Session, preview: SessionPreview) -> str:
-    """What the check step says a subculture will save (§5.3, AC14).
-
-    The new batches' numbers are only a preview (F7): "from PHL004 · B004".
-    """
+def parent_lines(parent: Batch, session: Session, preview: SessionPreview) -> list[str]:
+    """What the session does to the parent; 0 taken is cuttings (U5.11 §5)."""
     name = name_of(parent)
     unit = parent.count_unit
+    after = count_words(unit, preview.parent.after)
+    if session.taken == 0:
+        return [
+            _("Cuttings from %(name)s: no units taken.") % {"name": name},
+            _("%(name)s keeps its %(held)s.") % {"name": name, "held": after},
+        ]
     taken = _("Subculture %(name)s: %(taken)s taken: %(used)d used") % {
         "name": name,
         "taken": count_words(unit, session.taken),
@@ -40,6 +43,19 @@ def session_summary(parent: Batch, session: Session, preview: SessionPreview) ->
         }
     if session.kept:
         taken += ", " + _("%(n)d kept") % {"n": session.kept}
+    will_hold = _("%(name)s will hold %(after)s (now %(before)d).") % {
+        "name": name,
+        "after": after,
+        "before": preview.parent.before,
+    }
+    return [f"{taken}.", will_hold]
+
+
+def session_summary(parent: Batch, session: Session, preview: SessionPreview) -> str:
+    """What the check step says a subculture will save (§5.3, AC14).
+
+    The new batches' numbers are only a preview (F7): "from PHL004 · B004".
+    """
     first = preview.children[0]
     new = ngettext(
         "%(n)d new batch from %(first)s, %(each)s each,"
@@ -56,13 +72,7 @@ def session_summary(parent: Batch, session: Session, preview: SessionPreview) ->
         "stage": session.stage_code,
     }
     lines = [
-        f"{taken}.",
-        _("%(name)s will hold %(after)s (now %(before)d).")
-        % {
-            "name": name,
-            "after": count_words(unit, preview.parent.after),
-            "before": preview.parent.before,
-        },
+        *parent_lines(parent, session, preview),
         new,
     ]
     if preview.quarantined is not None:

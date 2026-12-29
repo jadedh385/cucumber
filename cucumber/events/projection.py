@@ -126,7 +126,16 @@ def first_below_zero(events: Sequence[Effective]) -> Effective | None:
 def first_empty_cut(events: Sequence[Effective]) -> Effective | None:
     """The first Subculture with 0 units out (cuttings) dated when the batch
     held nothing, else None (U5.11 F3)."""
-    raise NotImplementedError("U5.11 G3")
+    return next(
+        (
+            step.event
+            for step in running_totals(events)
+            if step.event.action == Action.SUBCULTURE
+            and step.event.qty_out == 0
+            and step.before < 1
+        ),
+        None,
+    )
 
 
 def last_count_at(events: Sequence[Effective]) -> datetime | None:

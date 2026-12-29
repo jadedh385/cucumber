@@ -24,7 +24,12 @@ from cucumber.events.entries import (
     new_event,
 )
 from cucumber.events.models import Event
-from cucumber.events.projection import Effective, first_below_zero, last_count_at
+from cucumber.events.projection import (
+    Effective,
+    first_below_zero,
+    first_empty_cut,
+    last_count_at,
+)
 from cucumber.events.services import (
     NewEvent,
     Saved,
@@ -178,6 +183,8 @@ def check_row(batch: Batch, entry: LogEntry, events: Sequence[Effective]) -> Non
     # Named here: refresh's own check fires after the inserts, naming no batch (D-M2).
     if first_below_zero([*events, proposed]) is not None:
         raise refuse("batch_count_not_negative")
+    if first_empty_cut([*events, proposed]) is not None:
+        raise refuse("subculture_nothing_to_cut")
 
 
 def in_row(batch: Batch, refusal: Refused) -> RowRefused:

@@ -89,7 +89,8 @@ def side_text(event: Event) -> str:
         "joiner": _("out of") if event.action == Action.SPLIT else _("of"),
         "batch": name_of(event.batch),
     }
-    return _("the %(where)s (%(qty)s)") % {"where": where, "qty": f"{sign}{qty}"}
+    shown = f"{sign}{qty}" if sign or event.counted_qty is not None else "—"
+    return _("the %(where)s (%(qty)s)") % {"where": where, "qty": shown}
 
 
 def change_words(change: BatchChange, *, is_single: bool) -> str:
@@ -156,7 +157,7 @@ class Shape:
     time_of_day: time
     stage: str | None
     has_stage: bool
-    has_qty: bool = True  # False for a transfer that changed the unit (U5.8b F4)
+    has_qty: bool = True  # False: unit-changing transfer, or cuttings
 
 
 def shape_of(event: Event, current: Effective) -> Shape:
@@ -178,7 +179,11 @@ def shape_of(event: Event, current: Effective) -> Shape:
     )
     sides = list(Event.objects.filter(operation_id=event.operation_id))
     return Shape(
-        has_qty=not (event.action == Action.TRANSFER and changes_unit_across(sides)),
+        has_qty=not (
+            (event.action == Action.TRANSFER and changes_unit_across(sides))
+            # Cuttings: the units' direction can't change (U5.11 F6).
+            or (event.action == Action.SUBCULTURE and current.qty_out == 0)
+        ),
         field=field,
         label=str(label),
         least=least,

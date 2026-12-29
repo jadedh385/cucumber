@@ -256,6 +256,7 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 
 **SOP-4 · Subculture** (Tech or above, each session)
 1. Pick the parent batch, then log a `Subculture` event (`qty_out` = units used).
+   For cuttings, where the plants stay in the parent, units taken is 0.
 2. The app creates the child batch or batches with `parent_batch_id`, the media
    code (optional prepared lot, D-12) and the stage, and logs `Intake` on each child.
 3. Contaminated units that are **thrown away**: log a `Contamination` event (the
@@ -424,6 +425,7 @@ a subculture, or a stage change to a stage with other days, clears or moves it a
 |---|---|---|
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
+| V.2 (amended) | 2026-12-29 | A subculture may take 0 units: cuttings, where the plants stay in the parent and only the new batches are recorded (U5.11). SOP-4. |
 | V.2 (amended) | 2026-12-09 | A bought plant joins the Portfolio without a vendor or Zoho reference; the "Zoho link missing" list stays (D-43, U1.12). §3, §5 rule 4. |
 | V.2 (amended) | 2026-12-24 | Subculture due alerts: the Admin sets days between subcultures per stage; due list and Home tile for Tech and above, list for Read-only (U2.2). §3, §8. |
 | V.2 (amended) | 2026-12-17 | `mg` retired for new batches: Start no longer offers it and refuses it; old lots and their children keep it; weighed seed is counted as `seed` or `vessel`; the 1 g packet selling unit and `W<mg>` SKU suffix are withdrawn (U5.10, D-22, D-23). §3. |

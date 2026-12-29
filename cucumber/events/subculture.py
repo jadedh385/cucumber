@@ -87,7 +87,7 @@ def check_parent(parent: Batch) -> None:
 
 def check_numbers(session: Session) -> None:
     for qty, least in (
-        (session.taken, 1),
+        (session.taken, 0),  # 0: cuttings (U5.11)
         (session.per_child, 1),
         (session.thrown, 0),
         (session.kept, 0),
@@ -96,7 +96,10 @@ def check_numbers(session: Session) -> None:
             raise said("log_qty_range", least=least)
     if not 1 <= session.children <= MOST_CHILDREN:
         raise refuse("subculture_children_range")
-    if session.used < 1:
+    if session.taken == 0:
+        if session.thrown or session.kept:
+            raise refuse("subculture_none_taken")
+    elif session.used < 1:
         raise refuse("subculture_none_used")
 
 

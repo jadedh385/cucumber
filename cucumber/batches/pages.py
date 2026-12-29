@@ -289,11 +289,13 @@ def detail_text(
 
 
 def first_entry_words(refused: Refused) -> str:
-    """ "First: Out of 2026-11-10 14:02." for a below-zero refusal, else "" (U1.4b F1).
+    """ "First: Out of 2026-11-10 14:02." for a refusal that names an entry:
+    below zero (U1.4b F1) or cuttings from nothing (U5.11 F3); else "".
 
     An id that no longer exists (a rolled-back backdated Split) gives no line.
     """
-    if refused.rule != "batch_count_not_negative" or not refused.event_ids:
+    named = ("batch_count_not_negative", "subculture_nothing_to_cut")
+    if refused.rule not in named or not refused.event_ids:
         return ""
     event = Event.objects.filter(pk=refused.event_ids[0]).first()
     if event is None:
