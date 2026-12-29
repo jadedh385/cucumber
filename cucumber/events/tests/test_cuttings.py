@@ -3,9 +3,6 @@
 
 The parent is PHL004 · B001 from `started`: 12 vessels in Magenta boxes, Lab
 at P2. `cuttings()` takes 0 and makes 3 new batches of 10 plants.
-
-Red until G3: 0 taken is refused as `log_qty_range`, the database refuses the
-row, the two new words don't exist and `first_empty_cut` is a stub.
 """
 
 import uuid

@@ -121,7 +121,8 @@ data entry (SOP §8).
 - **Touches:** `SubcultureForm.taken`, `check_numbers` and `subculture_none_used`, the
   `event_subculture_shape` constraint (a migration), `growth.factors()`, the batch
   history line and the Correct page for such an event.
-- **Unit files:** [spec (G0 passed)](units/u5.11-spec.md), [design (G1 in progress)](units/u5.11-design.md)
+- **Unit files:** [spec (G0 passed)](units/u5.11-spec.md), [design](units/u5.11-design.md)
+- **U5.11 follow-ups (G4 LOW):** on the Correct page, a quantity correction refused as `subculture_nothing_to_cut` shows under **Date**; no test for that quantity correction, or for the Void refusal on the page; the count sheet refusal has no "First: …" line; a session with 0 taken can add any number of units without showing in the multiplication factor (by design, F4); the "nothing to cut" rule is in the service only, not the database; `batches/forms.py` is 823 lines (limit 800).
 
 ### U5.10 · Retire the mg count unit
 - **Size:** S (estimate, confirm at G0) · **Deps:** none (U5.8a keeps `mg` apart meanwhile)

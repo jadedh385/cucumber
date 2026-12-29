@@ -3,8 +3,6 @@ the growth figures.
 
 The parent is `fix_batch`, PHL004 · B001: 12 vessels, Lab at P2. The form
 takes 0 and makes 3 new batches of 10 plants.
-
-Red until G3: the form asks for 1 or more, so nothing with 0 taken saves.
 """
 
 import uuid

@@ -3,9 +3,6 @@
 Forward loosens `event_subculture_shape` and changes no row. Its undo refuses,
 naming the count, while any Subculture with 0 out exists, a voided one too:
 its row stays, and the old rule would reject it.
-
-Red until G3: each looks the migration up by name first, so it stops on
-"Cannot find". They migrate the test database, so they commit.
 """
 
 import pytest
