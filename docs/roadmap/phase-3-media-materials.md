@@ -25,6 +25,7 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
   Cucumber. No customers.
 - **Acceptance:** no price or payment fields exist; no create/edit screens for
   vendors; a vendor renamed in Zoho shows the new name after the next sync.
+- **Replaceable accounting tool (Owner, 2026-12-30):** Zoho Books may be replaced; losing the data copied or pushed is acceptable. Keep everything Zoho-specific in one module and use neutral names for stored fields, permissions and page words (for example "accounting ID", not `zoho_contact_id`), so a switch replaces that module. Includes renaming the existing `vendors.zoho_contact_id` key (migration).
 - **Gate focus:** G4 personal data stored only as decided; Zoho API token kept
   out of the code.
 
@@ -92,6 +93,7 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
   3. **When a push happens:** on plant or selling-unit change, on request, or in a nightly job; and what staff see when Zoho refuses.
   4. **Renames and withdrawn items:** an item is made inactive, never deleted (principle 2, items already used on Zoho orders).
 - **Acceptance (draft):** no price field exists in Cucumber; an item is never created twice for the same plant and selling unit; a failed push is shown and retried, not lost; the Zoho token stays out of the code.
+- **Replaceable accounting tool (Owner, 2026-12-30):** Zoho Books may be replaced; losing the data copied or pushed is acceptable. Keep everything Zoho-specific in one module and use neutral names for stored fields, permissions and page words (for example "accounting ID", not `zoho_contact_id`), so a switch replaces that module. Uses the same module and names as U3.2.
 - **Gate focus:** G1 the matching rule; G4 Zoho token and write scope.
 - **Not blocking U5.7:** reservations need only (channel, order ID).
 
