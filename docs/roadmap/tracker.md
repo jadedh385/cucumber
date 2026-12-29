@@ -110,7 +110,7 @@ Gate log: [Phase 4](gate-log/phase-4.md)
 | U5.8a | Plants figure for plant and vessel batches | L | U5.3 | 12-12 | 12-12 | 12-13 | 12-13 | 12-14 | 12-14 | 12-14 |
 | U5.8b | Moves and subculture across count units | M | U5.8a | 12-12 | 12-14 | 12-14 | 12-14 | 12-15 | 12-15 | 12-15 |
 | U5.10 | Retire the mg count unit | S | | 12-16 | 12-16 | 12-17 | 12-17 | 12-17 | 12-17 | 12-17 |
-| U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | ▶ | · | · | · | · | · | · |
+| U5.7 | Reservations | M | U5.8a, D-20, D-29, D-33 | 12-29 | ▶ | · | · | · | · | · |
 | U5.9 | Quarantine a whole batch in place | M | | · | · | · | · | · | · | · |
 | U5.11 | Subculture with no units taken (cuttings) | S | | · | · | · | · | · | · | · |
 | **R5** | **Analytics** | | | | | | | | | · |
