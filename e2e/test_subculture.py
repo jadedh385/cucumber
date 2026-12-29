@@ -86,3 +86,35 @@ def test_a_tech_subcultures_with_one_kept_and_releases_it(
     tap(page, page.get_by_role("button", name="Save"))
     expect(page.get_by_text(re.compile(r"released\."))).to_be_visible()
     fits_one_hand(page)
+
+
+def test_u5_11_a_tech_records_cuttings_and_the_parent_keeps_its_units(
+    as_tech: Page, site_url: str
+) -> None:
+    page = as_tech
+    starter = make_staff("tech_other", "tech")
+    [batch] = start_batch(
+        uuid.uuid4(), starter, make_plant(starter.pk), a_start()
+    ).batch_ids
+    page.goto(f"{site_url}/batches/{batch}/subculture/")
+    expect(page.get_by_text("0 if the plants stay in this batch")).to_be_visible()
+    fits_one_hand(page)
+    page.locator(field("taken")).fill("0")
+    page.locator(field("children")).fill("3")
+    page.locator(field("per_child")).fill("10")
+    page.locator(f"{field('count_unit')}[value=plant]").check()
+    page.locator(field("container_type")).select_option("jar")
+    page.locator(field("media_code")).select_option("M001")
+    page.locator(field("stage")).select_option("P1")
+    tap(page, page.get_by_role("button", name="Check"))
+    expect(page.get_by_text(re.compile(r"keeps its 12 vessels"))).to_be_visible()
+    fits_one_hand(page)
+    tap(page, page.get_by_role("button", name="Save"))
+    expect(
+        page.get_by_text(re.compile(r"Subculture saved\..* holds 12 vessels"))
+    ).to_be_visible()
+    fits_one_hand(page)
+
+    assert Batch.objects.get(pk=batch).live_count == 12
+    made = Batch.objects.filter(parent_batch_id=batch)
+    assert [each.live_count for each in made] == [10, 10, 10]
