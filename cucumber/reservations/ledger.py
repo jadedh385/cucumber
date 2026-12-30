@@ -42,6 +42,7 @@ LEFT JOIN LATERAL (
     ORDER BY c.id DESC LIMIT 1
 ) fix ON true
 WHERE b.plant_id = ANY(%(plants)s) AND e.action = 'sale'
+    AND EXISTS (SELECT 1 FROM reservations r WHERE r.plant_id = b.plant_id)
     AND NOT EXISTS (SELECT 1 FROM events v WHERE v.voids_event_id = e.id)
 ORDER BY 6
 """

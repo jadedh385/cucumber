@@ -399,3 +399,17 @@ def test_another_person_s_operation_is_not_answered(
 
     with refused("operation_saved_by_other"):
         reserve(operation, admin, held, 5, SHOPIFY, "SO-1")
+
+
+def test_g4_a_huge_order_id_is_refused_without_normalising_it(
+    supervisor: User, held: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """NFC is quadratic on some text, so length is checked first."""
+
+    def normalised(_: str) -> str:
+        raise AssertionError("normalised a huge order ID")
+
+    monkeypatch.setattr("cucumber.events.entries.tidy_text", normalised)
+
+    with refused("sale_order_id_valid"):
+        try_to_reserve(supervisor, held, order_id="x" * 601)

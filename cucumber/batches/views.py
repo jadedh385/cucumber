@@ -413,7 +413,7 @@ def check_log_step(
     if action == Action.SALE and short_after_sale(
         batch,
         entry.sale_channel or "",
-        entry.order_id or "",
+        tidy_text(entry.order_id or ""),  # as the save will write it
         entry.qty,
         outcome.live_after,
     ):

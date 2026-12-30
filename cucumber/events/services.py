@@ -663,7 +663,7 @@ def write_correction(
     fixes = corrections_for(target, changes)
     originals = [original for original, _ in fixes]
     check_correction(standing, originals)
-    locked = lock_batches({original.batch_id for original in originals})
+    locked = lock_with_plants({original.batch_id for original in originals})
     if any(batch.status != BatchStatus.OPEN for batch in locked.values()):
         raise refuse("batch_not_open")
     if Event.objects.filter(voids_event__in=originals).exists():
@@ -695,6 +695,12 @@ def write_correction(
     review_fixed_originals(recorded_by, originals)
     review_admin_entry(recorded_by, fix_ids)
     return Saved(operation_id, tuple(fix_ids))
+
+
+def lock_with_plants(batch_ids: set[int]) -> dict[int, Batch]:
+    """Plant, then batch (§4.5): a release reads the ledger under the plant lock."""
+    lock_plants(plants_of(batch_ids))
+    return lock_batches(batch_ids)
 
 
 def corrections_for(target: Event, changes: Restated) -> list[tuple[Event, Restated]]:

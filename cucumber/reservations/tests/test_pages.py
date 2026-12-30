@@ -568,3 +568,16 @@ def test_ac11_a_repeated_sale_is_refused_under_the_order_id(
 
     assert live_count(stock) == 11
     assert orders_of(held) == ()
+
+
+def test_g4_the_warning_matches_the_order_id_as_it_will_be_saved(
+    supervisor: User, tech: User, held: int, stock: int
+) -> None:
+    """A pasted no-break space is tidied away on save, so it is the same order."""
+    reserved(supervisor, held, 12, "SO 1")
+    asked = log_form("sale", 5, step="check", order_id="SO\xa01")
+
+    checked = client_of(tech).post(batch_page(stock, "sale"), asked)
+
+    assert 'value="save"' in text(checked)
+    assert WARNING not in words(checked)

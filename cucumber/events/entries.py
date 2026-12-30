@@ -33,7 +33,7 @@ from cucumber.events.services import (
 from cucumber.events.writing import checked_free_note
 from cucumber.plants.services import tidy_text
 from cucumber.references.fixed import Action, count_words
-from cucumber.references.labels import has_hidden_character
+from cucumber.references.labels import far_too_long, has_hidden_character
 from cucumber.references.lists import ListName, storable
 
 LOGGED = (Action.COUNT, Action.CONTAMINATION, Action.OUT, Action.SALE, Action.LOSS)
@@ -151,6 +151,8 @@ def checked_order(channel: str | None, typed: str | None) -> str:
     if not channel:
         raise refuse("sale_channel_required")
     check_codes(ListName.SALE_CHANNELS, {channel})
+    if far_too_long(typed or "", ORDER_ID_MAX):  # NFC is slow on huge text
+        raise refuse("sale_order_id_valid")
     order_id = tidy_text(typed or "")
     if (
         not 1 <= len(order_id) <= ORDER_ID_MAX

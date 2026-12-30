@@ -15,11 +15,13 @@ from cucumber.core.refusals import Refused
 from cucumber.core.tests.rows import fetch_one
 from cucumber.core.tests.stock import make_staff, restore_reference_rows
 from cucumber.events.models import Event
+from cucumber.events.services import correct
 from cucumber.events.tests.test_concurrency import (
     LOCK_HOLD_SECONDS,
     THREAD_TIMEOUT_SECONDS,
     at_the_same_moment,
 )
+from cucumber.ids.issuing import lock_plants
 from cucumber.reservations.tests.support import (
     SHOPIFY,
     open_of,
@@ -32,6 +34,7 @@ from cucumber.reservations.tests.support import (
 pytestmark = pytest.mark.django_db(transaction=True)
 
 ORDER = (SHOPIFY, "so-1")
+WRONG_QTY = "correction_wrong_quantity"
 
 
 def rules(results: list[object]) -> list[str]:
@@ -162,3 +165,32 @@ def test_s4_a_reservation_waits_for_a_sale_of_the_same_plant(
     assert rules(done) == []
     assert waited, "the reservation did not wait for the sale"
     assert open_of(held) == {ORDER: 5}
+
+
+def test_g4_a_correction_waits_for_the_plant_lock(
+    people: tuple[User, User], held: int
+) -> None:
+    """A release reads the ledger under this lock; a correction changes it."""
+    _, tech = people
+    admin = make_staff("admin_1", "admin")
+    sale = sold(tech, plants_at(tech, held, 12), 5)
+    done: list[object] = []
+
+    def correct_now() -> None:
+        try:
+            done.append(correct(admin, sale, WRONG_QTY, qty_out=2))
+        except Exception as error:
+            done.append(error)
+        finally:
+            connection.close()
+
+    other = threading.Thread(target=correct_now, daemon=True)
+    with transaction.atomic():
+        lock_plants({held})
+        other.start()
+        time.sleep(LOCK_HOLD_SECONDS)
+        waited = done == []
+    other.join(THREAD_TIMEOUT_SECONDS)
+
+    assert rules(done) == []
+    assert waited, "the correction did not wait for the plant lock"
