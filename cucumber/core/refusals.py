@@ -342,7 +342,8 @@ MESSAGES: dict[str, str] = {
     "release_reason_required": gettext_noop("Choose a reason."),
     "sale_already_recorded": gettext_noop(
         "This order already has a sale from this batch. A Supervisor can"
-        " correct that sale's quantity."
+        " correct that sale's quantity,"
+        " then release anything still reserved."
     ),
     # IDs (U0.8 design §7)
     "genera_code_not_id_prefix": gettext_noop(

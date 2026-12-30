@@ -563,7 +563,8 @@ def test_ac11_a_repeated_sale_is_refused_under_the_order_id(
         response = client.post(url, log_form("sale", 1, step=step, order_id="so-1"))
         assert (
             "This order already has a sale from this batch. A Supervisor can"
-            " correct that sale's quantity."
+            " correct that sale's quantity,"
+            " then release anything still reserved."
         ) in words(response)
 
     assert live_count(stock) == 11

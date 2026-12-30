@@ -92,7 +92,8 @@ DESIGN_MESSAGES = {
     "release_reason_required": "Choose a reason.",
     "sale_already_recorded": (
         "This order already has a sale from this batch. A Supervisor can"
-        " correct that sale's quantity."
+        " correct that sale's quantity,"
+        " then release anything still reserved."
     ),
 }
 

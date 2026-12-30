@@ -60,7 +60,8 @@ def test_ac11_a_second_sale_for_the_order_from_the_batch_is_refused(
     assert refusal.rule == RULE
     assert refusal.message == (
         "This order already has a sale from this batch. A Supervisor can"
-        " correct that sale's quantity."
+        " correct that sale's quantity,"
+        " then release anything still reserved."
     )
     assert live_count(ten) == 9
 
