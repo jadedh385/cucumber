@@ -332,6 +332,16 @@ def test_ac10_packing_the_order_itself_does_not_warn(
     assert warns(stock, 6, "so-2") is False
 
 
+def test_f9_the_warning_matches_order_ids_as_the_database_does(
+    supervisor: User, held: int, stock: int
+) -> None:
+    """SQL lower() makes "İ" a plain "i"; Python's does not."""
+    reserved(supervisor, held, 6, "SO-İ")
+    reserved(supervisor, held, 6, "SO-2")
+
+    assert warns(stock, 6, "so-i") is False
+
+
 def test_f7_packing_more_than_the_order_reserved_warns_for_the_others(
     supervisor: User, held: int, stock: int
 ) -> None:

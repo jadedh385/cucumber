@@ -641,6 +641,48 @@ END
 """
 
 
+# U5.7 §3 (`reservations 0001`, `events 0005`).
+U57_TABLES = ("reservations", "reservation_releases")
+U57_AUDITED = tuple(Audited(table, "id") for table in U57_TABLES)
+EVENT_IDS = sequence_of("events")
+
+# One sale per (batch, channel, order ID) unless voided. The batch's row lock
+# makes a racing save wait, then see the first one (F2).
+SALE_ONCE_BODY = """
+BEGIN
+  IF NEW.action <> 'sale' THEN
+    RETURN NEW;
+  END IF;
+  PERFORM 1 FROM public.batches WHERE id = NEW.batch_id FOR NO KEY UPDATE;
+  IF EXISTS (
+    SELECT 1 FROM public.events s
+     WHERE s.action = 'sale' AND s.batch_id = NEW.batch_id
+       AND s.sale_channel = NEW.sale_channel
+       AND lower(s.order_id) = lower(NEW.order_id)
+       AND NOT EXISTS (SELECT 1 FROM public.events v WHERE v.voids_event_id = s.id)
+  ) THEN
+    RAISE EXCEPTION 'Order % already has a sale from batch %',
+      NEW.order_id, NEW.batch_id
+      USING ERRCODE = 'restrict_violation', CONSTRAINT = 'sale_already_recorded';
+  END IF;
+  RETURN NEW;
+END
+"""
+
+
+def id_from_event_ids(table: str) -> Sql:
+    """Ids from the events' own sequence, so all three share one order (F1)."""
+    name = f"{table}_id_from_sequence"
+    return Sql(
+        forward=(
+            f"ALTER TABLE {table} ALTER COLUMN id DROP IDENTITY;"
+            f"CREATE TRIGGER {name} BEFORE INSERT ON {table} FOR EACH ROW"
+            f" EXECUTE FUNCTION cucumber_id_from_sequence({quoted((EVENT_IDS,))});"
+        ),
+        reverse=f"DROP TRIGGER {name} ON {table};",
+    )
+
+
 def recipe_insert_rule(table: str, rule: str, function: str) -> Sql:
     """A BEFORE INSERT rule on a recipe table, named `<table>_<rule>` (U3.4a §3.1)."""
     return _trigger(table, rule, "BEFORE INSERT", function)

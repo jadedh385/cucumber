@@ -27,7 +27,7 @@ from cucumber.accounts.permissions import (
     standing,
 )
 from cucumber.accounts.views import signed_in_user
-from cucumber.batches.availability import sellable, sellable_detail
+from cucumber.batches.availability import sellable_detail
 from cucumber.batches.line import plant_lines
 from cucumber.batches.line_pages import lines_table
 from cucumber.batches.models import Batch
@@ -68,6 +68,7 @@ from cucumber.plants.services import (
     saved_a_moment_ago,
     tidy_text,
 )
+from cucumber.reservations.pages import plant_section
 
 # U1.3 §5.1: where Start is offered (the service refuses the rest).
 BATCH_STATUSES = (PlantStatus.CANDIDATE, PlantStatus.COLLECTION, PlantStatus.PORTFOLIO)
@@ -108,7 +109,9 @@ def plants(request: HttpRequest) -> HttpResponse:
     empty = pages.nothing_found(typed, results.genus_code, may_register, status)
     page = Paginator(results.hits, PAGE_SIZE).get_page(request.GET.get("page"))
     shown = list(page.object_list)
-    available = sellable(hit.plant.pk for hit in shown)
+    available = sellable_detail(
+        signed_in_user(request), [hit.plant.pk for hit in shown]
+    )
     table = pages.plants_table(shown, empty, available)
     context = {
         "q": typed,
@@ -234,15 +237,15 @@ def plant(request: HttpRequest, plant_id: int) -> HttpResponse:
     user = signed_in_user(request)
     show_zoho = may(standing(user).role, Permission.SEE_ZOHO_REFS)
     is_open_only = request.GET.get("batches") != "all"
+    availability = sellable_detail(user, [found.pk])[found.pk]
     context = {
+        "reservations": plant_section(user, found, availability),
         "detail": pages.plant_detail(found, show_zoho),
         "can_correct": bool(fields_open_to(user, found)),
         "edit_url": pages.plant_url(found.pk, "edit"),
         "buttons": pages.move_buttons(found, moves_for(user, found)),
         "history": pages.status_history(found),
-        "availability": availability_section(
-            found, sellable_detail(user, [found.pk])[found.pk]
-        ),
+        "availability": availability_section(found, availability),
         "lines": lines_of(user, found),
         "batches": plant_batches(found, open_only=is_open_only),
         "is_open_only": is_open_only,

@@ -108,6 +108,7 @@ INSTALLED_APPS = [
     "cucumber.plants",
     "cucumber.batches",
     "cucumber.events",
+    "cucumber.reservations",  # U5.7
     # Django's widget templates, for the kit's renderer; after Cucumber's
     # apps, so theirs win (U0.10a §7.1).
     "django.forms",

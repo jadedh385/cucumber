@@ -77,6 +77,10 @@ def home(request: HttpRequest) -> HttpResponse:
     role = standing(signed_in_user(request)).role
     see_empty = may(role, Permission.SEE_EMPTY_BATCHES)
     context = {"no_work": no_work, "see_empty": see_empty}
+    if may(role, Permission.VIEW_PLANTS):
+        from cucumber.reservations.ledger import is_on
+
+        context["has_reservations"] = is_on()
     if may(role, Permission.LOG_WORK):  # no count run for anyone else (F17)
         # Imported here: events imports accounts, so a module-level import loops.
         from cucumber.batches import due, due_pages

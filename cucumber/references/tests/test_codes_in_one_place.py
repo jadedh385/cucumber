@@ -91,6 +91,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ("urls.py", "plant"): (1, URL_NAME),
     ("accounts/menu.py", "plant"): (1, URL_NAME),
     ("plants/pages.py", "plant"): (1, URL_NAME),
+    ("reservations/pages.py", "plant"): (3, URL_NAME + " and message blanks"),
+    ("reservations/views.py", "plant"): (5, URL_NAME + ", a blank and the filter"),
     ("plants/views.py", "plant"): (
         2,
         "the plant page's template context key and the `plant` field (select_related)",

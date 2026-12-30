@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from cucumber.batches.availability import Sellable
+from cucumber.batches.availability import SellableDetail
 from cucumber.core.kit import Column, Detail, Empty, Fact, Row, Table
 from cucumber.ids.formats import plant_id
 from cucumber.plants.availability_pages import list_cell
@@ -72,7 +72,7 @@ def hit_note(hit: Hit) -> str:
 
 
 def plants_table(
-    hits: list[Hit], empty: Empty, available: dict[int, Sellable]
+    hits: list[Hit], empty: Empty, available: dict[int, SellableDetail]
 ) -> Table:
     """Label (main, a link), Genus, Name, Status, why it matched if it did, and
     Available (U5.2 Q2 a, always last)."""

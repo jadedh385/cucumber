@@ -206,6 +206,7 @@ MATRIX: tuple[Row, ...] = (
         Permission.RESERVE,
         "Reserve plants and release reservations",
         REVIEWERS,
+        built=Built.BOTH,
     ),
     Row(
         Permission.ZOHO_LINK,

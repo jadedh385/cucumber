@@ -332,6 +332,18 @@ MESSAGES: dict[str, str] = {
         " switched back on."
     ),
     "account_is_system": gettext_noop("The System account can't be changed."),
+    # Reservations (U5.7 design §6)
+    "reservation_qty_range": gettext_noop("Enter a whole number, 1 or more."),
+    "reservation_exists": gettext_noop(
+        "This order already has plants of this kind reserved. Release them first."
+    ),
+    "reservation_plant_closed": gettext_noop("This plant takes no new reservations."),
+    "release_more_than_open": gettext_noop("Only {n} still reserved."),
+    "release_reason_required": gettext_noop("Choose a reason."),
+    "sale_already_recorded": gettext_noop(
+        "This order already has a sale from this batch. A Supervisor can"
+        " correct that sale's quantity."
+    ),
     # IDs (U0.8 design §7)
     "genera_code_not_id_prefix": gettext_noop(
         "PLT, BAT and EVT start other IDs. Choose another genus code."

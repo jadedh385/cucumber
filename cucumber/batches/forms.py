@@ -308,6 +308,7 @@ class SaleForm(LogForm):
         "list_item_inactive": "sale_channel",
         "event_sale_channel": "sale_channel",
         "sale_order_id_valid": "order_id",
+        "sale_already_recorded": "order_id",
         "event_order_id_valid": "order_id",
         "event_sale_order_id": "order_id",
     }

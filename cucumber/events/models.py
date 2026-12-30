@@ -24,7 +24,7 @@ from django.db.models import (
     UniqueConstraint,
     Value,
 )
-from django.db.models.functions import Cast, Length, Trim
+from django.db.models.functions import Cast, Length, Lower, Trim
 from django.db.models.lookups import Exact, GreaterThanOrEqual, LessThanOrEqual
 
 from cucumber.batches.models import Batch
@@ -327,6 +327,15 @@ class Event(models.Model):
 
     class Meta:
         db_table = "events"
+        indexes = [
+            models.Index(  # U5.7 F2: "does this order have a sale from here?"
+                F("batch"),
+                F("sale_channel"),
+                Lower("order_id"),
+                name="events_sale_order",
+                condition=Q(action=Action.SALE),
+            )
+        ]
         constraints = event_constraints()
 
     def __str__(self) -> str:
