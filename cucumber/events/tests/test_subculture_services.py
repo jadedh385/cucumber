@@ -260,7 +260,7 @@ def test_a_note_that_only_looks_like_the_key_is_saved(tech: User, parent: int) -
         ({"children": 0}, "subculture_children_range"),
         ({"children": 21}, "subculture_children_range"),
         ({"per_child": 0}, "log_qty_range"),
-        ({"taken": 0}, "log_qty_range"),
+        ({"taken": -1}, "log_qty_range"),
         ({"thrown": -1, "thrown_reason": FUNGAL}, "log_qty_range"),
         ({"kept": -1}, "log_qty_range"),
         ({"taken": 2, "thrown": 1, "thrown_reason": FUNGAL, "kept": 1},

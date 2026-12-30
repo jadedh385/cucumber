@@ -379,6 +379,7 @@ class CorrectForm(FixForm):
         "event_within_7_days": "date",
         "event_not_in_future": "date",
         "batch_count_not_negative": "qty",
+        "subculture_nothing_to_cut": "date",
         "event_correction_keeps_shape": "qty",
         "correction_no_change": "qty",
         "event_qty_not_negative": "qty",
@@ -454,6 +455,8 @@ class SubcultureForm(LogForm):
         "log_qty_range": "taken",
         "log_more_than_left": "taken",
         "subculture_none_used": "taken",
+        "subculture_none_taken": "taken",
+        "subculture_nothing_to_cut": "taken",
         "subculture_children_range": "children",
         "subculture_child_unit": "count_unit",
         "subculture_needs_medium": "media_code",
@@ -471,7 +474,7 @@ class SubcultureForm(LogForm):
         "thrown_reason", "kept", "note", "date", "staff_id", "step",
     ]  # fmt: skip
 
-    taken = session_qty(_("Units taken"), 1)
+    taken = session_qty(_("Units taken"), 0)
     children = forms.IntegerField(
         label=_("New batches"),
         min_value=1,
@@ -518,6 +521,9 @@ class SubcultureForm(LogForm):
         super().__init__(*args, **kwargs)
         noun = count_words(unit, 2).partition(" ")[2]  # "vessels", "mg"
         self.fields["taken"].label = _("Units taken (%(unit)s)") % {"unit": noun}
+        self.fields["taken"].help_text = escape(
+            _("0 if the plants stay in this batch, for example when you cut tops.")
+        )
         stage = self.fields["stage"]
         # A new batch never starts at the seed stage (Q2); the service refuses it too.
         stage.choices = [c for c in stage.choices if c[0] != SEED_STAGE]  # type: ignore[attr-defined]
@@ -528,6 +534,10 @@ class SubcultureForm(LogForm):
             # Hidden when the children count plants: its prefill never blocks (F6).
             self.errors.pop("plants_per_vessel", None)
             data["plants_per_vessel"] = None
+        if data.get("taken") == 0:  # cuttings: said under the field filled (U5.11 F2)
+            for name in ("thrown", "kept"):
+                if data.get(name):
+                    self.add_error(name, said_now("subculture_none_taken"))
         return data
 
 

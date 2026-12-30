@@ -21,6 +21,7 @@ from cucumber.events.models import Action, Event, Operation
 from cucumber.events.projection import (
     Effective,
     first_below_zero,
+    first_empty_cut,
     is_quarantined,
     project,
 )
@@ -150,13 +151,17 @@ def projected_columns(
 def refresh(batch: Batch, voided_at: datetime | None = None) -> None:
     """Recalculate the batch's projection from its effective events.
 
-    Refused if the total goes below zero at any point (rule 7). With
+    Refused if the total goes below zero at any point (rule 7), or if it
+    leaves cuttings taken from a batch holding nothing (U5.11 F3). With
     `voided_at`, the batch becomes voided too (Q8).
     """
     effective = Event.objects.effective_events(batch.pk)
     first = first_below_zero(effective)
     if first is not None:
         raise refuse("batch_count_not_negative", [first.id])
+    cut = first_empty_cut(effective)
+    if cut is not None:
+        raise refuse("subculture_nothing_to_cut", [cut.id])
     is_voided = voided_at is not None or batch.status == BatchStatus.VOIDED
     columns = projected_columns(batch.origin, effective, is_voided)
     if voided_at is not None:

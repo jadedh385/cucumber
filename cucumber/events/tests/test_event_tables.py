@@ -49,7 +49,8 @@ UNITS_IN: dict[str, object] = {"qty_in": 1}
 # Each breaks only its own action's shape rule, `event_<action>_shape`.
 BAD_SHAPES: list[tuple[str, dict[str, object]]] = [
     ("intake", {"qty_in": 0}),
-    *[(action, NO_UNITS_OUT) for action in OUT_ACTIONS],
+    # A Subculture may take 0 out: cuttings (U5.11 F1).
+    *[(action, NO_UNITS_OUT) for action in OUT_ACTIONS if action != "subculture"],
     *[(action, UNITS_IN) for action in OUT_ACTIONS],
     ("stage_change", {}),
     ("stage_change", {"stage_to": "P1", "qty_in": 1}),
@@ -84,6 +85,10 @@ def test_each_action_refuses_the_wrong_shape(
 ) -> None:
     with refused_by(f"event_{action}_shape"):
         make_event(batch, user, action, reason_for(action), **values)
+
+
+def test_u5_11_a_subculture_may_take_no_units_out(batch: int, user: int) -> None:
+    make_event(batch, user, "subculture", qty_out=0, media_code="M001")
 
 
 def test_a_transfer_moves_units_one_way(batch: int, user: int) -> None:

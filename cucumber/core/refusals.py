@@ -168,6 +168,14 @@ MESSAGES: dict[str, str] = {
         "Every unit taken is contaminated, so none are left to subculture."
         " Log a Contamination or Quarantine instead."
     ),
+    # U5.11 (design §6)
+    "subculture_none_taken": gettext_noop(
+        "No units were taken, so none can be contaminated. Leave this empty, or"
+        " log a Contamination or Quarantine on the batch."
+    ),
+    "subculture_nothing_to_cut": gettext_noop(
+        "The batch would hold nothing when cuttings were taken from it."
+    ),
     "subculture_needs_medium": gettext_noop("Choose a medium."),
     "subculture_child_unit": gettext_noop("New batches count plants or vessels."),
     "subculture_child_not_seed": gettext_noop(

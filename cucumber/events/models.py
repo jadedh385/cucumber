@@ -80,7 +80,7 @@ REASON_REQUIRED = (
 # it restates the original's values.
 SHAPES: dict[str, Q] = {
     Action.INTAKE: Q(qty_in__gt=0),
-    Action.SUBCULTURE: UNITS_OUT,
+    Action.SUBCULTURE: Q(qty_in=0),  # 0 out: cuttings (U5.11)
     Action.SPLIT: UNITS_OUT,
     Action.CONTAMINATION: UNITS_OUT,
     Action.QUARANTINE: UNITS_OUT,
