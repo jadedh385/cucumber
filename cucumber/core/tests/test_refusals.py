@@ -82,6 +82,18 @@ DESIGN_MESSAGES = {
     "subculture_nothing_to_cut": (
         "The batch would hold nothing when cuttings were taken from it."
     ),
+    # Reservations (U5.7 design §6)
+    "reservation_qty_range": "Enter a whole number, 1 or more.",
+    "reservation_exists": (
+        "This order already has plants of this kind reserved. Release them first."
+    ),
+    "reservation_plant_closed": "This plant takes no new reservations.",
+    "release_more_than_open": "Only {n} still reserved.",
+    "release_reason_required": "Choose a reason.",
+    "sale_already_recorded": (
+        "This order already has a sale from this batch. A Supervisor can"
+        " correct that sale's quantity."
+    ),
 }
 
 

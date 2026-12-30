@@ -24,6 +24,7 @@ from cucumber.references.fixed import (
     CountUnit,
 )
 from cucumber.references.reading import stages_from
+from cucumber.reservations.ledger import OpenOrder
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,14 @@ class CountedBatch:
 
 
 @dataclass(frozen=True)
+class ReservedOrder:
+    """One open order and how many of its plants are not there (U5.7 F6)."""
+
+    order: OpenOrder
+    short: int = 0
+
+
+@dataclass(frozen=True)
 class SellableDetail:
     """Staff: the three conditions and the batches (AC9)."""
 
@@ -86,6 +95,8 @@ class SellableDetail:
     units: int  # base units, before dividing by per_unit
     minimum: int
     batches: tuple[CountedBatch, ...]
+    reserved: int = 0  # plants still promised to orders (U5.7)
+    orders: tuple[ReservedOrder, ...] = ()  # oldest first
 
     @property
     def meets_minimum(self) -> bool:
@@ -187,3 +198,18 @@ def sellable_detail(
     """The same answer with its conditions and batches, for staff. Four queries."""
     require(by_user, Permission.VIEW_PLANTS)
     return _work_out(plant_ids, unit)
+
+
+def open_reservations(
+    by_user: User, plant_id: int | None = None, channel: str | None = None
+) -> tuple[ReservedOrder, ...]:
+    """Every open order, short ones first, then oldest first (U5.7 AC13)."""
+    raise NotImplementedError("U5.7 G3")
+
+
+def short_after_sale(
+    batch: Batch, channel: str, order_id: str, qty: int, live_after: int
+) -> bool:
+    """Would this sale make another order shorter (U5.7 F7)? `qty` is in the
+    batch's unit; `live_after` is the batch's count once the sale is saved."""
+    raise NotImplementedError("U5.7 G3")

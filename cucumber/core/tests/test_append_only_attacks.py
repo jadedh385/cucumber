@@ -277,6 +277,17 @@ def test_the_app_user_cant_change_or_empty_any_past_row(app_db: AppConnection) -
 
 
 # ------------------------------------------- audited tables, as the app user
+def a_reservation(staff: int) -> str:
+    """One reservation, on the operation and plant the set-up made (U5.7 §3)."""
+    return (
+        "INSERT INTO reservations"  # noqa: S608 (an id the test made)
+        " (operation_id, plant_id, quantity, sale_channel, order_id, recorded_by)"
+        f" SELECT o.id, p.id, 1, 'shopify', 'SO-1', {staff}"
+        " FROM (SELECT id FROM operations LIMIT 1) o,"
+        " (SELECT id FROM plants LIMIT 1) p"
+    )
+
+
 # The writes `cucumber_app` may make to `table` (its grants, U0.2a).
 def app_writes(table: str, staff: int) -> list[str]:
     tech = as_int(fetch_one("SELECT id FROM auth_group WHERE name = 'tech'")[0])
@@ -312,6 +323,13 @@ def app_writes(table: str, staff: int) -> list[str]:
         "media_comments": [  # U3.4b §3.2: a new comment, never a change
             "INSERT INTO media_comments (media_code, body, created_by)"
             f" VALUES ('M001', 'Browning', {staff})"
+        ],
+        "reservations": [a_reservation(staff)],  # U5.7 §3
+        "reservation_releases": [
+            f"WITH r AS ({a_reservation(staff)} RETURNING id, operation_id)"  # noqa: S608
+            " INSERT INTO reservation_releases"
+            " (operation_id, reservation_id, quantity, reason, recorded_by)"
+            f" SELECT operation_id, id, 1, 'reduced', {staff} FROM r"
         ],
         "reasons": [
             "UPDATE reasons SET label = 'Wrong batch!' WHERE code = 'void_wrong_batch'"

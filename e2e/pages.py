@@ -50,6 +50,8 @@ ONLY_WITH_DATA = {
     "/metrics/batches/",  # U5.1a: a line to open
     "/metrics/now/",  # U5.3: a stage bar to open
 }
+# U5.7 Q5: there only while the `reservations` flag is on, which staging may be.
+ONLY_WHEN_ON = {"/reservations/", "/reservations/<id>/release/"}
 PRACTICE = "/practice/"
 PRACTICE_FIELDS = ("stage", "medium", "container")
 CHECKED = "Checked. Nothing was saved (practice page)."
@@ -144,7 +146,7 @@ def sign_in_as(
 # ------------------------------------------------------------- AC6 taps
 def page_kind(path: str) -> str:
     """One name for every person's, plant's, batch's, entry's and list item's page."""
-    path = re.sub(r"^/(batches|events)/\d+/", r"/\1/<id>/", path)
+    path = re.sub(r"^/(batches|events|reservations)/\d+/", r"/\1/<id>/", path)
     path = re.sub(r"/staff/\d+/$", "/staff/<id>/", path)
     path = re.sub(r"^/plants/\d+/$", "/plants/<id>/", path)
     path = re.sub(r"^/media/(?!new/)[^/]+/$", "/media/<code>/", path)
