@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from cucumber.batches.availability import Sellable, SellableDetail, Why
+from cucumber.batches.availability import SellableDetail, Why
 from cucumber.batches.pages import batch_url, stage_text
 from cucumber.ids.formats import batch_short_name
 from cucumber.plants.models import Plant, PlantStatus
@@ -41,14 +41,22 @@ class Availability:
     first_stage: str
 
 
-def list_cell(found: Sellable) -> str:
+def with_reserved(words: str, found: SellableDetail) -> str:
+    """`… (3 reserved)`, unless something other than orders makes it "No"."""
+    if not found.reserved or found.why is not None:
+        return words
+    return _("%(words)s (%(n)d reserved)") % {"words": words, "n": found.reserved}
+
+
+def list_cell(detail: SellableDetail) -> str:
     """`Yes · 12 plants` or `No`; the reason is on the plant page (Q2 a)."""
+    found = detail.sellable
     if found.units_available == 0:
-        return _("No")
+        return with_reserved(_("No"), detail)
     words = count_words(
         found.selling_unit.count_unit, found.units_available, found.is_estimate
     )
-    return _("Yes · %(amount)s") % {"amount": words}
+    return with_reserved(_("Yes · %(amount)s") % {"amount": words}, detail)
 
 
 def _reason(plant: Plant, found: SellableDetail) -> str:
@@ -64,6 +72,8 @@ def _reason(plant: Plant, found: SellableDetail) -> str:
                 "short": count_words(unit, found.units, found.sellable.is_estimate),
                 "needed": found.minimum,
             }
+    if found.reserved >= found.units:
+        return _("All counted plants are reserved.")
     return ""
 
 
@@ -88,13 +98,14 @@ def _conditions(found: SellableDetail) -> tuple[Condition, ...]:
 
 def availability_section(plant: Plant, found: SellableDetail) -> Availability:
     unit = found.sellable.selling_unit.count_unit
-    if found.why is None:
+    if found.sellable.units_available:
         words = count_words(
             unit, found.sellable.units_available, found.sellable.is_estimate
         )
         summary = _("Available to sell: Yes, %(amount)s") % {"amount": words}
     else:
         summary = _("Available to sell: No")
+    summary = with_reserved(summary, found)
     places = all_items(ListName.LOCATIONS)
     stages = all_items(ListName.STAGES)
     lines = tuple(

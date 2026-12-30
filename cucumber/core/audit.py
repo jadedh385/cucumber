@@ -218,6 +218,8 @@ AUDITED = frozenset(
         "media_units",  # U3.4a
         "media_recipe_versions",  # U3.4a (the lines are their own record)
         "media_comments",  # U3.4b
+        "reservations",  # U5.7
+        "reservation_releases",
         "vendors",
         "auth_user",
         "auth_user_groups",

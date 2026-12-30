@@ -1,0 +1,12 @@
+{% load i18n %}
+<ul class="grid gap-3">
+  {% for line in lines %}
+  <li class="card card-border p-4">
+    <p class="font-medium">{% if line.plant %}<a class="link" href="{{ line.plant_url }}">{{ line.plant }}</a> · {% endif %}{{ line.amount }}</p>
+    {% if line.short %}<p><strong>{{ line.short }}</strong></p>{% endif %}
+    <p>{{ line.order }}</p>
+    <p>{{ line.since }}</p>
+    {% if line.release_url %}<a class="btn btn-outline mt-2 min-h-11" href="{{ line.release_url }}">{% translate "Release" %}</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

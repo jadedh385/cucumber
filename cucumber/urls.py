@@ -26,6 +26,7 @@ from cucumber.plants import views as plants
 from cucumber.plants.converters import MoveConverter
 from cucumber.references import views as references
 from cucumber.references.fixed import Action
+from cucumber.reservations import views as reservations
 
 register_converter(MoveConverter, "move")
 
@@ -56,6 +57,18 @@ urlpatterns = [
     path("plants/new/", plants.plant_new, name="plant_new"),
     path("plants/<int:plant_id>/", plants.plant, name="plant"),
     path("plants/<int:plant_id>/edit/", plants.plant_edit, name="plant_edit"),
+    # U5.7: reservations.
+    path(
+        "plants/<int:plant_id>/reserve/",
+        reservations.plant_reserve,
+        name="plant_reserve",
+    ),
+    path("reservations/", reservations.index, name="reservations"),
+    path(
+        "reservations/<int:reservation_id>/release/",
+        reservations.reservation_release,
+        name="reservation_release",
+    ),
     # U1.2: one confirm page per move.
     path("plants/<int:plant_id>/<move:move>/", plants.plant_move, name="plant_move"),
     # U1.3: batches.

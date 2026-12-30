@@ -28,6 +28,8 @@ MEDIA_0001 = "media.0001_recipes"  # U3.4a: the recipe tables
 MEDIA_0002 = "media.0002_in_use_from"  # U3.4b: the new in-order rule
 MEDIA_0003 = "media.0003_comments"  # U3.4b: the comments
 EVENTS_0002 = "events.0002_rules"
+EVENTS_0005 = "events.0005_sale_once"  # U5.7
+RESERVATIONS_0001 = "reservations.0001_initial"  # U5.7
 PLANTS_0002 = "plants.0002_rules"
 BATCHES_0002 = "batches.0002_rules"
 BATCHES_0003 = "batches.0003_count_unit"
@@ -76,6 +78,7 @@ APPEND_ONLY_BY = {
     "plant_status_changes": PLANTS_0002,
     **dict.fromkeys(db_rules.U34_RECIPE_TABLES, MEDIA_0001),  # U3.4a
     db_rules.U34_COMMENTS: MEDIA_0003,  # U3.4b
+    **dict.fromkeys(db_rules.U57_TABLES, RESERVATIONS_0001),
 }
 NO_DELETE_BY = {
     "plants": PLANTS_0002,
@@ -227,6 +230,25 @@ TRIGGERS: dict[str, tuple[Trigger, str]] = {
     # U3.4b §3.2: comments (append-only above).
     **audit_triggers([db_rules.U34_COMMENT_AUDIT], MEDIA_0003),
     **truncate_triggers([db_rules.U34_COMMENTS], MEDIA_0003),
+    # U5.7 §3: reservations (append-only above), and one sale per order.
+    **audit_triggers(db_rules.U57_AUDITED, RESERVATIONS_0001),
+    **truncate_triggers(db_rules.U57_TABLES, RESERVATIONS_0001),
+    **{
+        f"{table}_id_from_sequence": (
+            Trigger(
+                table,
+                "cucumber_id_from_sequence",
+                BEFORE_INSERT,
+                (db_rules.EVENT_IDS,),
+            ),
+            RESERVATIONS_0001,
+        )
+        for table in db_rules.U57_TABLES
+    },
+    "events_sale_once": (
+        Trigger("events", "cucumber_sale_once", BEFORE_INSERT),
+        EVENTS_0005,
+    ),
     "media_comments_as_posted": (
         Trigger(
             db_rules.U34_COMMENTS, "cucumber_media_comment_as_posted", BEFORE_INSERT
@@ -317,6 +339,10 @@ FUNCTIONS: dict[str, tuple[Function, str]] = {
         Function("9dd70df607e334667913a1549e25ec3b", FIXED_SEARCH_PATH),
         MEDIA_0003,
     ),
+    "cucumber_sale_once": (
+        Function("f538d05b0fcb590b626050c4acb89be8", FIXED_SEARCH_PATH),
+        EVENTS_0005,
+    ),
 }
 
 # ----------------------------------------------------------------- sequences
@@ -379,6 +405,7 @@ PRIVILEGES: dict[str, tuple[frozenset[str], str]] = {
     **dict.fromkeys(db_rules.U34_REFERENCE_LISTS, (ADD_CHANGE, U34_0014)),
     **dict.fromkeys(db_rules.U34_RECIPE_TABLES, (ADD, MEDIA_0001)),
     db_rules.U34_COMMENTS: (ADD, MEDIA_0003),
+    **dict.fromkeys(db_rules.U57_TABLES, (ADD, RESERVATIONS_0001)),
 }
 
 # ------------------------------------------------------------------ app role

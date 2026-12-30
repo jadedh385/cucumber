@@ -15,6 +15,7 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -28,6 +29,7 @@ from cucumber.accounts.permissions import (
 from cucumber.accounts.views import signed_in_user
 from cucumber.batches import container_pages, pages
 from cucumber.batches.answers import refused_on
+from cucumber.batches.availability import short_after_sale
 from cucumber.batches.container import container_changes, container_open_to
 from cucumber.batches.forms import (
     LOG_FORMS,
@@ -62,6 +64,7 @@ from cucumber.plants.pages import label_of
 from cucumber.plants.services import tidy_text
 from cucumber.references.fixed import SEED_STAGE, count_words
 from cucumber.references.models import ContainerType, Location, Reason, SaleChannel
+from cucumber.reservations.pages import sale_section
 
 START_PAGE = "batches/start.html"
 START_FORM = "batches/_start_form.html"
@@ -75,6 +78,9 @@ LOG_PAGE = "batches/log.html"
 LOG_FORM = START_FORM  # the same check, Save and Change form
 # Loss has its own row (`SPLIT_CLOSE_LOSS`), so its own view (U1.4a §5.1).
 WORK_ACTIONS = (Action.COUNT, Action.CONTAMINATION, Action.OUT, Action.SALE)
+TAKES_RESERVED = gettext_lazy(
+    "This takes plants reserved for another order, which will be short."
+)
 
 
 def done_by(request: HttpRequest) -> dict[str, bool]:
@@ -356,6 +362,9 @@ def log_context(
         form,
         title=pages.log_title(action, name),
         holds=pages.holds_text(batch),
+        reservations=sale_section(signed_in_user(request), batch.plant_id)
+        if action == Action.SALE
+        else None,
         # "All N" only fills the field; the service holds the rule (Q3 a).
         fill_all=batch.live_count if action == Action.CONTAMINATION else 0,
         stuck_text=None
@@ -401,6 +410,14 @@ def check_log_step(
         return answer_refused(request, LOG_PAGE, LOG_FORM, context)
     summary = pages.log_summary(batch, entry, outcome, extra_words(entry))
     context["summary"] = with_done_by(request, form, summary)
+    if action == Action.SALE and short_after_sale(
+        batch,
+        entry.sale_channel or "",
+        tidy_text(entry.order_id or ""),  # as the save will write it
+        entry.qty,
+        outcome.live_after,
+    ):
+        context["warning"] = TAKES_RESERVED
     return render(request, LOG_FORM if is_htmx(request) else LOG_PAGE, context)
 
 

@@ -45,6 +45,7 @@ SPEC: list[tuple[Permission, set[Role | None], Built]] = [
     # U1.11 design §7: two rows, as the plant ones.
     (Permission.CORRECT_BATCH_CONTAINER, {A, S}, Built.SERVICES),
     (Permission.FIX_OWN_BATCH_CONTAINER, {A, S, T}, Built.BOTH),
+    (Permission.RESERVE, {A, S}, Built.BOTH),  # U5.7 design §7
     (Permission.ZOHO_LINK, {A}, Built.LATER),
     (Permission.EDIT_REFERENCE_LISTS, {A}, Built.SERVICES),
     # U3.4a design §7: recipes, and adding to the three media lists.

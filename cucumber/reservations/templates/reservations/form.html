@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="mb-2"><a class="link" href="{{ back_url }}">← {{ back_name }}</a></p>
+<h1 class="mb-4 text-2xl font-semibold">{{ title }}</h1>
+{% if stuck %}<p class="alert alert-warning mb-4" role="status">{{ stuck }}</p>
+{% else %}{% include "batches/_start_form.html" %}{% endif %}
+<a class="btn btn-outline btn-block mt-2" href="{{ back_url }}">{% translate "Cancel" %}</a>
+{% endblock %}

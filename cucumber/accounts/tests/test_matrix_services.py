@@ -67,6 +67,7 @@ from cucumber.references.services import (
     switch_off,
     switch_on,
 )
+from cucumber.reservations.services import reserve
 
 pytestmark = pytest.mark.django_db
 
@@ -247,6 +248,10 @@ PROBES: dict[Permission, Probe] = {
     Permission.VIEW_OWN_STAFF_CONTAMINATION: Probe(lambda who, s, _: mine_of(who)),
     # U5.2 design §7: the availability detail checks `view_plants` itself.
     Permission.VIEW_PLANTS: Probe(lambda who, s, _: sellable_detail(who, [s.plant])),
+    # U5.7 design §7: the operation row shows a save, whatever tables it needs.
+    Permission.RESERVE: Probe(
+        lambda who, s, _: reserve(uuid.uuid4(), who, s.plant, 1, "shopify", "SO-1")
+    ),
     Permission.MANAGE_USERS: Probe(
         lambda who, s, _: add_account(who, "Mali", "mali@example.com", Role.TECH)
     ),

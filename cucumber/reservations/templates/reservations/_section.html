@@ -1,0 +1,9 @@
+{% load i18n %}
+{% if reservations %}
+<section id="reservations" class="mt-8 mb-4">
+  <h2 class="mb-2 text-xl font-semibold">{% translate "Open reservations" %}</h2>
+  {% if reservations.lines %}{% include "reservations/_lines.html" with lines=reservations.lines %}
+  {% else %}<p>{% translate "No open reservations." %}</p>{% endif %}
+  {% if reservations.reserve_url %}<a class="btn btn-outline mt-4 min-h-11" href="{{ reservations.reserve_url }}">{% translate "Reserve" %}</a>{% endif %}
+</section>
+{% endif %}

@@ -151,4 +151,6 @@ data entry (SOP §8).
 - **Gate focus:** G2 property-based test: available = sellable − open
   reservations for random sequences · G5 Owner reserves and ships a real
   pre-order.
-- **Unit files:** [spec (G0 signed off)](units/u5.7-spec.md)
+- **Unit files:** [spec (G0 signed off)](units/u5.7-spec.md), [design](units/u5.7-design.md)
+- **U5.7 follow-ups (G4 MEDIUM, logged):** reserve 5, pack 5, reserve 3, then correct the first sale up to 8: 3 stay reserved until released by hand (as F1 and its test say; Owner 2026-12-30: keep it, the `sale_already_recorded` message now says to release what is left; SOP note at G6); `scripts/timing_10x.py` has no reservations, so G5 must add them (the Reservations page loads every plant ever reserved, then pages in Python).
+- **U5.7 follow-ups (G4 LOW):** voiding a sale and logging it again moves it after later reservations, so it takes from them (SOP note); a seed-lot sale counts as plants once the lot leaves S0; `cucumber_flag reservations on --group` turns nothing on (needs everyone; release note); `check_release` and `release` read the order twice; reservation limits (one open per key, release no more than open) are in the services only; `batches/forms.py` (824 lines), `events/services.py` (over 800 before this unit) and `event_constraints` (63 lines) are over the limits.

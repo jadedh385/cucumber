@@ -15,6 +15,7 @@ from cucumber.media.tests.support import restore_media_rows
 from e2e.conftest import E2E_PASSWORD
 from e2e.pages import (
     DESKTOP,
+    ONLY_WHEN_ON,
     ONLY_WITH_DATA,
     ROLES,
     pages_for,
@@ -70,7 +71,7 @@ def test_every_page_is_two_taps_from_home_with_five_items_at_most(
         expected = expected | {"/plants/<id>/"}  # staging has real plants to open
     reached = set(pages_within_two_taps(page, site_url))
     if site_url.startswith("https://"):  # only the Admin runs there
-        reached -= ONLY_WITH_DATA  # staging may or may not have them
+        reached -= ONLY_WITH_DATA | ONLY_WHEN_ON  # staging may or may not have them
         reached -= {"/batches/<id>/"}  # U2.2: a late batch on the due list
     assert reached == expected
 

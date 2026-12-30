@@ -591,7 +591,7 @@ def many_plants(tech: User, user: int, how_many: int) -> list[int]:
 
 
 @pytest.mark.parametrize("how_many", [5, 300])
-def test_f11_sellable_is_three_queries_whatever_the_number_of_plants(
+def test_f11_sellable_is_four_queries_whatever_the_number_of_plants(
     tech: User, user: int, how_many: int
 ) -> None:
     plants = many_plants(tech, user, how_many)
@@ -599,11 +599,11 @@ def test_f11_sellable_is_three_queries_whatever_the_number_of_plants(
     with CaptureQueriesContext(connection) as queries:
         sellable(plants)
 
-    assert len(queries) == 3
+    assert len(queries) <= 4  # the fourth asks if reservations are on (U5.7)
 
 
 @pytest.mark.parametrize("how_many", [5, 300])
-def test_f11_sellable_detail_is_four_queries_whatever_the_number_of_plants(
+def test_f11_sellable_detail_is_five_queries_whatever_the_number_of_plants(
     tech: User, user: int, how_many: int
 ) -> None:
     plants = many_plants(tech, user, how_many)
@@ -611,4 +611,4 @@ def test_f11_sellable_detail_is_four_queries_whatever_the_number_of_plants(
     with CaptureQueriesContext(connection) as queries:
         sellable_detail(tech, plants)
 
-    assert len(queries) == 4
+    assert len(queries) <= 5

@@ -12,6 +12,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from django.contrib.auth.models import User
+from django.db.models import Value
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from cucumber.batches.models import Batch, BatchStatus
@@ -31,7 +33,7 @@ from cucumber.events.services import (
 from cucumber.events.writing import checked_free_note
 from cucumber.plants.services import tidy_text
 from cucumber.references.fixed import Action, count_words
-from cucumber.references.labels import has_hidden_character
+from cucumber.references.labels import far_too_long, has_hidden_character
 from cucumber.references.lists import ListName, storable
 
 LOGGED = (Action.COUNT, Action.CONTAMINATION, Action.OUT, Action.SALE, Action.LOSS)
@@ -84,7 +86,23 @@ def checked(batch: Batch, entry: LogEntry) -> tuple[LogEntry, Outcome]:
         note=checked_free_note(entry.note),
         order_id=checked_sale(entry) if entry.action == Action.SALE else None,
     )
+    if tidy.action == Action.SALE:
+        check_sale_once(batch, tidy)
     return tidy, outcome_of(batch, tidy)
+
+
+def check_sale_once(batch: Batch, sale: LogEntry) -> None:
+    """One sale per order from a batch, unless it was voided (U5.7 F2). The
+    database's `events_sale_once` refuses what gets past this."""
+    same = Event.objects.annotate(key=Lower("order_id")).filter(
+        batch_id=batch.pk,
+        action=Action.SALE,
+        sale_channel_id=sale.sale_channel,
+        key=Lower(Value(sale.order_id)),
+        voided_by__isnull=True,
+    )
+    if same.exists():
+        raise refuse("sale_already_recorded")
 
 
 def check_open_qty(batch: Batch, qty: int, least: int) -> None:
@@ -124,10 +142,18 @@ def as_proposed(entry: LogEntry) -> Effective:
 
 def checked_sale(entry: LogEntry) -> str:
     """A sale's order ID, tidied; it needs an active channel too (AC8)."""
-    if not entry.sale_channel:
+    return checked_order(entry.sale_channel, entry.order_id)
+
+
+def checked_order(channel: str | None, typed: str | None) -> str:
+    """The order ID tidied, on an active channel: a sale's rule, and a
+    reservation's (U5.7 §6)."""
+    if not channel:
         raise refuse("sale_channel_required")
-    check_codes(ListName.SALE_CHANNELS, {entry.sale_channel})
-    order_id = tidy_text(entry.order_id or "")
+    check_codes(ListName.SALE_CHANNELS, {channel})
+    if far_too_long(typed or "", ORDER_ID_MAX):  # NFC is slow on huge text
+        raise refuse("sale_order_id_valid")
+    order_id = tidy_text(typed or "")
     if (
         not 1 <= len(order_id) <= ORDER_ID_MAX
         or not storable(order_id)

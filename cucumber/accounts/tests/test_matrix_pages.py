@@ -157,6 +157,10 @@ PAGE_ROWS = {
     # U1.8 design §7: the review page and the event page's mark.
     "review_queue": Permission.REVIEW_EVENTS,
     "event_review": Permission.REVIEW_EVENTS,
+    # U5.7 design §4: seeing is for everyone, changing for the reviewers.
+    "reservations": Permission.VIEW_PLANTS,
+    "plant_reserve": Permission.RESERVE,
+    "reservation_release": Permission.RESERVE,
     "staff": Permission.MANAGE_USERS,
     "staff_new": Permission.MANAGE_USERS,
     "staff_detail": Permission.MANAGE_USERS,

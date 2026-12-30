@@ -137,7 +137,7 @@ def test_an_unknown_flag_is_refused_and_not_created() -> None:
     message = str(refused.value)
     assert message.startswith("No flag called needs_atention.")
     assert "Flags on local: discord_alerts, needs_attention" in message
-    assert Flag.objects.count() == 2
+    assert not Flag.objects.filter(name="needs_atention").exists()
 
 
 def test_an_unknown_group_is_refused_and_nothing_changes(owner_group: Group) -> None:
@@ -178,7 +178,7 @@ def test_list_shows_every_flag_and_who_it_is_on_for(owner_group: Group) -> None:
     assert re.fullmatch(r"\s+discord_alerts\s+off", lines[1])
     assert re.fullmatch(r"\s+needs_attention\s+on for: admin", lines[2])
     assert re.fullmatch(r"\s+print_labels\s+on", lines[3])
-    assert len(lines) == 4
+    assert len(lines) == 1 + Flag.objects.count()  # migrations add their own
 
 
 # ---------------------------------------------------- seen on the next page

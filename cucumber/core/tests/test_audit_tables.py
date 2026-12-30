@@ -44,6 +44,8 @@ AUDIT_ARGUMENTS = {
     },
     "media_recipe_versions": ("id", set(), set()),  # U3.4a §3.1
     "media_comments": ("id", set(), set()),  # U3.4b §3.2
+    "reservations": ("id", set(), set()),  # U5.7 §3
+    "reservation_releases": ("id", set(), set()),
     "vendors": ("zoho_contact_id", {"synced_at"}, set()),
     "auth_user": (
         "id",
@@ -119,6 +121,10 @@ def test_every_table_is_audited_or_deliberately_not() -> None:
 
 def test_no_table_is_on_both_lists() -> None:
     assert sorted(AUDITED & set(NOT_AUDITED)) == []
+
+
+def test_u5_7_the_reservation_tables_are_audited() -> None:
+    assert {"reservations", "reservation_releases"} <= AUDITED
 
 
 def test_every_reason_for_not_auditing_is_written_down() -> None:

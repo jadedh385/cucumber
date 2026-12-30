@@ -41,7 +41,7 @@ NEEDS: dict[str, dict[str, Any]] = {
     "contamination": {"reason_code": "contamination_fungal"},
     "out": {"reason_code": "out_given_away"},
     "loss": {"reason_code": "loss_rot"},
-    "sale": {"sale_channel": "shopify", "order_id": "SO-1"},
+    "sale": {"sale_channel": "shopify"},
 }
 CHOICES = ["count", *NEEDS]
 STEP_KINDS = ["log", "log", "log", "void", "correct"]
@@ -97,7 +97,11 @@ def try_a_log(rng: random.Random, tech: User, batch: int, kept: list[Kept]) -> N
     at = a_date(rng)
     new = Kept(LAST, at or timezone.now(), action, qty if action == "count" else -qty)
     expected = expected_refusal([*kept, new], new)
-    entry = LogEntry(action, qty, occurred_at=at, **NEEDS.get(action, {}))
+    # Each sale is its own order: one order sells once from a batch (U5.7 F2).
+    order = f"SO-{uuid.uuid4()}" if action == "sale" else None
+    entry = LogEntry(
+        action, qty, occurred_at=at, order_id=order, **NEEDS.get(action, {})
+    )
 
     try:
         saved = log_entry(uuid.uuid4(), tech, batch, entry)

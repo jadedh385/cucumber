@@ -47,6 +47,14 @@ TABLE_COLUMNS = {
         "sale_channel", "order_id",  # U1.4a §3.1
     },
     "event_reviews": {"id", "event_id", "reviewer_id", "reviewed_at", "note"},
+    "reservations": {  # U5.7 §3
+        "id", "operation_id", "plant_id", "quantity", "sale_channel", "order_id",
+        "recorded_by", "recorded_at",
+    },
+    "reservation_releases": {  # U5.7 §3
+        "id", "operation_id", "reservation_id", "quantity", "reason",
+        "recorded_by", "recorded_at",
+    },
     "audit_log": {
         "id", "actor_id", "at", "table_name", "row_pk", "action", "before",
         "after", "reason_code", "note", "via", "db_user",
@@ -68,7 +76,7 @@ PRIMARY_KEYS = {
     table: ["id"]
     for table in [
         "plants", "plant_status_changes", "batches", "events", "event_reviews",
-        "audit_log",
+        "audit_log", "reservations", "reservation_releases",  # U5.7
     ]
 }  # fmt: skip
 
@@ -103,6 +111,8 @@ CONSTRAINT_NAMES = [
     "event_sale_no_reason",  # U1.4a §3.1
     "sale_channels_code_format", "sale_channels_label_valid",
     "sale_channels_label_unique", "sale_channels_label_chars",  # U1.4a §3.2
+    "reservation_quantity_valid", "reservation_order_id_valid",  # U5.7 §3
+    "release_quantity_valid", "release_reason_valid",
 ] + [
     f"event_{action}_shape"
     for action in [

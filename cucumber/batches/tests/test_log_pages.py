@@ -615,8 +615,8 @@ def test_ac20_the_history_costs_the_same_queries_however_many_events(
     with CaptureQueriesContext(connection) as few:
         tech_client.get(batch_page(batch))
 
-    for _ in range(4):
-        logged(tech, batch, "sale", 1)
+    for n in range(4):
+        logged(tech, batch, "sale", 1, order_id=f"SO-{n}")  # one each (U5.7 F2)
         logged(tech, batch, "contamination", 1)
         logged(tech, batch, "count", live_count(batch))
     with CaptureQueriesContext(connection) as many:

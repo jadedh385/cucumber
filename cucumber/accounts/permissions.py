@@ -53,6 +53,7 @@ class Permission(StrEnum):
     # U1.11 design §7
     CORRECT_BATCH_CONTAINER = "correct_batch_container"
     FIX_OWN_BATCH_CONTAINER = "fix_own_batch_container"
+    RESERVE = "reserve"  # U5.7 design §7
     ZOHO_LINK = "zoho_link"
     EDIT_REFERENCE_LISTS = "edit_reference_lists"
     # U3.4a design §7
@@ -199,6 +200,12 @@ MATRIX: tuple[Row, ...] = (
         "Change the container of a batch they saved, within 10 minutes",
         WORKERS,
         narrowed_by="batch_container_too_late",
+        built=Built.BOTH,
+    ),
+    Row(
+        Permission.RESERVE,
+        "Reserve plants and release reservations",
+        REVIEWERS,
         built=Built.BOTH,
     ),
     Row(
