@@ -18,6 +18,7 @@ from cucumber.batches.tests.test_batch_pages import (
     links,
     words,
 )
+from cucumber.core.tests.rows import as_system
 from cucumber.core.tests.stock import refused
 from cucumber.reservations.ledger import FLAG, is_on
 from cucumber.reservations.tests.support import (
@@ -51,7 +52,8 @@ def test_q5_a_missing_flag_is_off() -> None:
     switch(on=True)
     assert is_on() is True
 
-    Flag.objects.all()._raw_delete("default")
+    with as_system():
+        Flag.objects.all()._raw_delete("default")
 
     assert is_on() is False
 

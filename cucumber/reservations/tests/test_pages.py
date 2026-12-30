@@ -1,7 +1,7 @@
 """U5.7 AC10, AC12–AC14, design §4–§6: the three pages, and what the plant,
 list, sale and Home pages say about reservations.
 
-Contracts settled at G2 (design §15): the fields are `qty`, `sale_channel`,
+Contracts settled at G2 (design §14): the fields are `qty`, `sale_channel`,
 `order_id` (Reserve) and `qty`, `reason` (Release), each with `operation_id`
 and `step` (`check`, `save`, `change`) as on the log pages. Reserve lands on the
 plant's page, Release on `/reservations/`. The plant page and the sale page have

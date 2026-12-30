@@ -1,7 +1,7 @@
 """What is still reserved, worked out from the rows (U5.7 design F1, F5).
 
 Reads only, and always the truth: the off switch is asked by the callers
-(design §15). Only `batches/availability.py` takes these numbers from stock.
+(design §14). Only `batches/availability.py` takes these numbers from stock.
 """
 
 from collections.abc import Iterable

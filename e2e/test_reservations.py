@@ -37,6 +37,7 @@ def as_supervisor(site_url: str, page: Page, account: tuple[str, str]) -> Page:
 def reserve_five(page: Page) -> None:
     """From the plant's page: Reserve, check, save, and back."""
     tap(page, page.get_by_role("link", name="Reserve", exact=True))
+    expect(page.get_by_role("heading", name="Reserve PHL004")).to_be_visible()
     fits_one_hand(page)
     page.locator(field("sale_channel")).select_option("shopify")
     page.locator(field("order_id")).fill("SO-112")

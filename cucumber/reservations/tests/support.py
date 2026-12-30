@@ -1,4 +1,4 @@
-"""What the U5.7 tests share (design §9, contracts in design §15).
+"""What the U5.7 tests share (design §9, contracts in design §14).
 
 A test that needs the pages or the subtraction asks for `reservations_on`: the
 flag is made off by `reservations 0001`, and a committing test's flush removes
@@ -148,7 +148,7 @@ def release_url(reservation: int) -> str:
     return f"/reservations/{reservation}/release/"
 
 
-def reserve_form(qty: object = 5, **overrides: object) -> dict[str, object]:
+def reserve_form(qty: object = 5, /, **overrides: object) -> dict[str, object]:
     return {
         "operation_id": str(uuid.uuid4()),
         "step": "save",
@@ -159,7 +159,7 @@ def reserve_form(qty: object = 5, **overrides: object) -> dict[str, object]:
     }
 
 
-def release_form(qty: object, **overrides: object) -> dict[str, object]:
+def release_form(qty: object, /, **overrides: object) -> dict[str, object]:
     return {
         "operation_id": str(uuid.uuid4()),
         "step": "save",
