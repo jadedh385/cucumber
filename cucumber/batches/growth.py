@@ -282,6 +282,8 @@ def factors(
     family = family or read_family()
     found = []
     for each in taken:
+        if each.event.qty_out == 0:
+            continue  # cuttings use no unit (U5.11 F4)
         parent = family.nodes[each.batch_id]
         children = [family.nodes[child] for child, _ in each.made]
         if {child.count_unit for child in children} != {parent.count_unit}:

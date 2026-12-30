@@ -74,6 +74,14 @@ DESIGN_MESSAGES = {
         " switched back on."
     ),
     "account_is_system": "The System account can't be changed.",
+    # Cuttings (U5.11 design §6)
+    "subculture_none_taken": (
+        "No units were taken, so none can be contaminated. Leave this empty, or"
+        " log a Contamination or Quarantine on the batch."
+    ),
+    "subculture_nothing_to_cut": (
+        "The batch would hold nothing when cuttings were taken from it."
+    ),
 }
 
 

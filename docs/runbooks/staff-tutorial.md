@@ -63,6 +63,7 @@ Open your batch. Buttons only appear when the action is allowed.
 
 1. **Subculture:** enter *Units taken*, how many new batches, how many go in each,
    the medium and stage. Use *Contaminated, thrown away* / *kept* here, never as a separate number.
+   For cuttings, where the plants stay in your batch, *Units taken* is 0.
    **Expected:** the new batches appear under "children", and the numbers add up.
 2. **Change stage:** move one child, for example P1 to P2.
 3. **Split:** move some units of one child into a new batch, and write why in the note.
