@@ -16,6 +16,7 @@ suppliers, storage locations. Prices stay in Zoho Books (SOP principle 2).
 - **Acceptance:** existing Lab / Nursery values become top-level sites;
   moving a batch is a `Transfer` event.
 - **Gate focus:** G1 migration of existing location values.
+- **Unit files:** [spec (G0 draft)](units/u3.1-spec.md)
 
 ### U3.2 · Supplier & contact directory
 - **Size:** S · **Deps:** U0.6 · **Decisions:** D-04
