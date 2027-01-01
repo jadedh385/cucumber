@@ -69,7 +69,7 @@ Gate log: [Phase 2](gate-log/phase-2.md)
 
 | Unit | Name | Size | Blocked by | G0 | G1 | G2 | G3 | G4 | G5 | G6 |
 |---|---|:-:|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| U3.1 | Storage location hierarchy | M | | · | · | · | · | · | · | · |
+| U3.1 | Storage location hierarchy | M | | ▶ | · | · | · | · | · | · |
 | U3.2 | Zoho vendor copy (read-only) | S | D-30, D-31 | · | · | · | · | · | · | · |
 | U3.3 | Materials & chemical lots | L | | · | · | · | · | · | · | · |
 | U3.4a | Media formulation templates: recipes, versions, permission | M | | 11-23 | 11-25 | 11-25 | 11-25 | 11-26 | 11-27 | 11-27 |
