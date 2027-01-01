@@ -12,6 +12,7 @@ import uuid
 
 import timing_u0_10a as t  # noqa: E402  (sets Django up)
 import timing_u5_2 as u52  # noqa: E402
+from django.contrib.auth.models import User  # noqa: E402
 from django.db import connection  # noqa: E402
 from django.urls import reverse  # noqa: E402
 
@@ -55,7 +56,7 @@ SELECT op, id, quantity, 'cancelled', %(tech)s FROM asked
 
 def load_orders(tech_id: int, busy: int, channel: str) -> None:
     plants = base.column("SELECT id FROM plants ORDER BY id")
-    params = {"tech": tech_id, "channel": channel}
+    params: base.SqlParams = {"tech": tech_id, "channel": channel}
     base.run_sql(RESERVE_SQL, {**params, "plants": plants, "first": 1, "last": ORDERS})
     base.run_sql(
         RESERVE_SQL,
@@ -66,7 +67,7 @@ def load_orders(tech_id: int, busy: int, channel: str) -> None:
     base.run_sql("UPDATE waffle_flag SET everyone = true WHERE name = 'reservations'")
 
 
-def sell(tech, plant: int, batch: int, channel: str) -> None:
+def sell(tech: User, plant: int, batch: int, channel: str) -> None:
     save_operation(
         uuid.uuid4(),
         tech,
