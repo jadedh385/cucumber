@@ -346,6 +346,22 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
   open" list. A closed batch never takes new stock; to fix a wrong close,
   see SOP-10.
 
+**SOP-14 · Reserve and pack an order** (reserve: Supervisor or Admin; pack: Tech or above)
+- Zoho Books holds the order, the customer and the price. Cucumber keeps only
+  the sales channel, order ID and number of plants (D-04, D-29).
+1. On the plant page choose **Reserve**. Those plants stop counting as available.
+   There is one open reservation per channel, order ID and plant.
+2. Pack the order by logging a `Sale` on the batch with the **same channel and
+   order ID**. The reservation is released by itself. One order may take from
+   several batches, but only one sale per channel, order ID and batch.
+3. Order cancelled or reduced: **Release** on the Reservations page, with a
+   reason (Supervisor or Admin).
+4. Stock below what is reserved shows 0 available and marks the newest orders
+   **short**. Call the customer before packing day.
+5. After correcting or voiding a sale, check the Reservations page. A correction
+   can leave plants reserved: release them by hand. A sale that is voided and
+   logged again counts after later reservations of the same order.
+
 ## 7. Roles (D-03)
 
 | Role | Who | Summary |
@@ -359,6 +375,7 @@ away) · `Loss` (died or damaged, not contamination; reason required) ·
 |---|:-:|:-:|:-:|:-:|
 | Register plant, create batch, log events | ✅ | ✅ | ✅ | — |
 | Undo own event (10 min) | ✅ | ✅ | ✅ | — |
+| Reserve and release plants for an order (SOP-14) | ✅ | ✅ | — | — |
 | Change any batch's container type, any time | ✅ | ✅ | — | — |
 | Change the container of a batch they saved, within 10 minutes | ✅ | ✅ | ✅ | — |
 | Review / correct / void others' events | ✅ | ✅ (not own) | — | — |
@@ -379,6 +396,7 @@ available_to_sell (per plant) = status = Portfolio
 units             = sum of live_count over the plant's open batches that are
                     not quarantined AND at stage sort order >= P4     -- Q7
 min_saleable_qty  = plant's own value if set, else the global default   -- T-2
+units available   = max(0, units - open reserved plants)                -- U5.7
 ```
 
 **Subculture due:** an open Lab batch (not quarantined, not empty) is due when the days
@@ -425,6 +443,7 @@ a subculture, or a stage change to a stage with other days, clears or moves it a
 |---|---|---|
 | V.1 | — | First consolidated SOP |
 | V.2 | 2026-10-10 | Standalone **Cucumber** app (D-01); four roles (D-03); Void / Correction / Undo, no hard deletes (D-07); locations Lab / Nursery (D-14); new stage `A1`, potted = `P4`, stage sort order (D-06, D-15); Protocol plan shelved (D-08); quarantine-by-split (D-02); Zoho vendor copy (D-04); `Candidate` status (T-1); global + per-SKU `min_saleable_qty` (T-2); monthly counts (T-3); Zoho reference text (T-4); clean start (T-5); per-stage subculture intervals (D-11); optional media lot (D-12); online only (D-17); translation-ready (D-16). All §9 TBDs closed. |
+| V.2 (amended) | 2027-01-01 | Reservations: plants held for an order by channel and order ID; a matching sale releases them; available = stock minus reserved (U5.7). §7, §8, SOP-14. |
 | V.2 (amended) | 2026-12-29 | A subculture may take 0 units: cuttings, where the plants stay in the parent and only the new batches are recorded (U5.11). SOP-4. |
 | V.2 (amended) | 2026-12-09 | A bought plant joins the Portfolio without a vendor or Zoho reference; the "Zoho link missing" list stays (D-43, U1.12). §3, §5 rule 4. |
 | V.2 (amended) | 2026-12-24 | Subculture due alerts: the Admin sets days between subcultures per stage; due list and Home tile for Tech and above, list for Read-only (U2.2). §3, §8. |
