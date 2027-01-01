@@ -73,13 +73,15 @@ data entry (SOP §8).
   the phone's map app.
 - **Gate focus:** G4 location data visible only to permitted roles.
 
-### U5.6 · Environmental telemetry (UbiBot)
-- **Size:** M · **Deps:** U3.1 · **Decisions:** D-09
+### U5.6 · Environmental telemetry (SmartLife / Tuya)
+- **Size:** M · **Deps:** U3.1 · **Decisions:** D-09, D-30, D-31
 - **Source:** deck 04 "Environmental Telemetry"
-- **Scope:** pull temperature, humidity, light per growth room; charts; out-of-range alerts.
+- **Scope:** pull temperature, humidity, light per growth room from SmartLife (Tuya) sensors
+  (Owner, 2027-01-01; was UbiBot); history and charts; out-of-range alerts to Discord.
 - **Acceptance:** API failures logged and shown as "data stale", never silently
   ignored; API key stored as a secret.
 - **Gate focus:** G4 security review (external API, secret) · G5 one week of live readings.
+- **Unit files:** [spec (G0 passed)](units/u5.6-spec.md)
 
 ### U5.8 · One count unit for plants and vessels
 - **Size:** L (estimate, confirm at G0) · **Deps:** U5.3
