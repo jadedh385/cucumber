@@ -58,7 +58,7 @@ GENUS = "PHL"
 COUNT_EVERY = 10  # every 10th entry after the intake is a count
 P95 = 95
 AppConnection = psycopg.Connection[tuple[object, ...]]
-SqlParams = dict[str, int | str | None]
+SqlParams = dict[str, int | str | list[int] | list[str] | None]
 
 LABELS = (
     "Save an entry, typical batch",
@@ -316,7 +316,7 @@ def timed(action: Callable[[int], object], runs: int) -> Summary:
     return summarize(samples)
 
 
-def column(query: str, params: Sequence[int] = ()) -> list[int]:
+def column(query: str, params: Sequence[int | uuid.UUID] = ()) -> list[int]:
     with connection.cursor() as cursor:
         cursor.execute(query, params)
         return [row[0] for row in cursor.fetchall()]
